@@ -1068,6 +1068,45 @@
         }
         .vero-drawer-social .vero-drawer-add svg { width: 18px; height: 18px; }
 
+        /* ===== Menu, layout E ===== */
+        .vero-drawer.vd-e { width: 340px; max-width: 86vw; padding: calc(22px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));
+            border-radius: 0; font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; overflow-y: auto; }
+        .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
+        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Pinyon Script', cursive !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
+        .vd-e .vd-logo { font-size: 28px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
+        .vd-e .vero-drawer-close { margin: 0 -4px 0 0; }
+        .vd-e .vero-drawer-close svg { width: 20px; height: 20px; }
+        .vd-e .vero-drawer-close:hover { transform: none; }
+        .vd-e .vero-drawer-nav { flex: 0 0 auto; }
+        .vd-e .vero-drawer-nav a { font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; text-transform: none; letter-spacing: .2px; }
+        .vd-e .vero-drawer-nav a:hover { transform: none; }
+        /* The account card */
+        .vd-e .vero-drawer-nav a.vd-me { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: #fff;
+            border: 1px solid #e4e0da; color: #1b1916; }
+        .vd-e .vd-av { flex: none; width: 42px; height: 42px; border-radius: 50% !important; overflow: hidden; background: #ddd6cb center / cover no-repeat;
+            display: grid; place-items: center; font-size: 13px; font-weight: 600; letter-spacing: .5px; color: #1b1916; }
+        .vd-e .vd-me-t { display: grid; gap: 3px; min-width: 0; }
+        .vd-e .vd-me-t b { font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vd-e .vd-me-t small { font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: #b8433a; }
+        .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
+        /* The four shops in one row */
+        .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); margin: 14px 0 6px; border: 1px solid #e4e0da; }
+        .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; padding: 11px 0; font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px;
+            text-transform: uppercase; color: #1b1916; }
+        .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 1px solid #e4e0da; }
+        .vd-e .vero-drawer-nav .vd-seg a:hover { background: #efece7; }
+        /* The list */
+        .vd-e .vero-drawer-nav a.vd-row { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-bottom: 1px solid #e4e0da;
+            font-size: 14px; color: #1b1916; }
+        .vd-e .vero-drawer-nav a.vd-row:hover { color: #6e5a3a; }
+        .vd-e .vd-ic { flex: none; width: 19px; height: 19px; }
+        /* Foot */
+        .vd-e .vero-drawer-social { padding-top: 22px; }
+        .vd-e .vero-drawer-social a.vd-out { display: inline-flex; align-items: center; gap: 10px; font-size: 10.5px; font-weight: 500;
+            letter-spacing: 2px; text-transform: uppercase; color: #8a847a; cursor: pointer; }
+        .vd-e .vero-drawer-social a.vd-out:hover { color: #1b1916; }
+        .vd-e a:focus-visible { outline: 1px solid #1b1916; outline-offset: 2px; }
+
         @media (max-width: 768px) {
             #siteHeader .logo { font-size: 16.67px; letter-spacing: 3px; justify-self: center; }
             #siteHeader .logo .logo-img { height: 32px; }
@@ -1557,33 +1596,41 @@
         wishlist: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path></svg>',
         plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>'
     };
+    // Menu, layout E: the account in one card at the top (it replaces the old
+    // "Personal / Seller Area" heading + link pair), the four shops in one row, then
+    // a short list with icons and chevrons, and Log out at the foot.
+    const DI = (d) => `<svg class="vd-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+    const DRAWER_CH = '<svg class="vd-ch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
     const DRAWER_MARKUP = `
         <div class="vero-drawer-overlay" id="veroDrawerOverlay" onclick="veroCloseDrawer()"></div>
-        <aside class="vero-drawer" id="veroDrawer" aria-hidden="true">
+        <aside class="vero-drawer vd-e" id="veroDrawer" aria-hidden="true">
             <div class="vero-drawer-head">
-                <button class="vero-drawer-close" aria-label="Back" onclick="veroCloseDrawer()">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"></polyline></svg>
+                <a class="vd-logo" href="index.html" aria-label="moravchick — home">moravchick</a>
+                <button class="vero-drawer-close" aria-label="Close menu" onclick="veroCloseDrawer()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
                 </button>
-                <img class="vero-drawer-logo" src="peacock-logo.png?v=1" alt="moravchick" />
             </div>
-            <nav class="vero-drawer-nav">
-                <a class="primary" onclick="veroCloseDrawer(); showMain()">Home</a>
-                <a class="primary" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
-                <a class="primary" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
-                <a class="primary" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
-                <a class="primary" onclick="veroCloseDrawer(); (window.openMagazine ? window.openMagazine() : (location.href = 'feed.html#magazine'))">Magazine</a>
-                <a class="primary" onclick="veroCloseDrawer(); openUploadProduct()">Sell a piece</a>
-                <a class="primary" href="about.html">About</a>
-                <a class="primary" href="plans.html">DME Plans</a>
-                <span class="vero-drawer-heading">Events</span>
-                <a class="secondary" href="events.html" onclick="veroCloseDrawer()">Calendar &amp; happenings</a>
-                <span class="vero-drawer-heading" id="veroAreaHeading">Personal Area</span>
-                <a class="secondary" id="veroAreaLink" onclick="veroCloseDrawer(); veroGoAccount('buyer','profile.html')">My Profile</a>
-                <a class="secondary" id="veroChatsLink" onclick="veroCloseDrawer(); location.href = (localStorage.getItem('vero_active_account')==='seller' ? 'chats.html?from=seller' : 'chats.html')">Chats</a>
-                <a class="secondary" id="veroLogoutLink" onclick="veroCloseDrawer(); veroLogout()">Log out</a>
+            <nav class="vero-drawer-nav" aria-label="Menu">
+                <a class="vd-me" id="veroAreaLink" role="button" tabindex="0" onclick="veroCloseDrawer(); veroGoAccount('buyer','profile.html')">
+                    <span class="vd-av" id="veroMeAv"></span>
+                    <span class="vd-me-t"><b id="veroMeName">My Profile</b><small id="veroAreaHeading">Personal area</small></span>
+                    ${DRAWER_CH}
+                </a>
+                <div class="vd-seg" role="group" aria-label="Shop">
+                    <a onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
+                    <a onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
+                    <a onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
+                    <a href="feed.html?mode=art">Art</a>
+                </div>
+                <a class="vd-row" onclick="veroCloseDrawer(); openUploadProduct()">${DI('<path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>')}<span>Sell a piece</span>${DRAWER_CH}</a>
+                <a class="vd-row" id="veroChatsLink" onclick="veroCloseDrawer(); location.href = (localStorage.getItem('vero_active_account')==='seller' ? 'chats.html?from=seller' : 'chats.html')">${DI('<path d="M4 5h16v11H9l-5 4z"/>')}<span>Chats</span>${DRAWER_CH}</a>
+                <a class="vd-row" onclick="veroCloseDrawer(); (window.openMagazine ? window.openMagazine() : (location.href = 'feed.html#magazine'))">${DI('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>')}<span>Magazine</span>${DRAWER_CH}</a>
+                <a class="vd-row" href="events.html" onclick="veroCloseDrawer()">${DI('<rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/>')}<span>Events</span>${DRAWER_CH}</a>
+                <a class="vd-row" href="plans.html">${DI('<path d="m12 4 2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.2 7 19l1.2-5.6L4 9.6 9.6 9z"/>')}<span>DME Plans</span>${DRAWER_CH}</a>
+                <a class="vd-row" href="about.html">${DI('<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.01"/>')}<span>About</span>${DRAWER_CH}</a>
             </nav>
             <div class="vero-drawer-social">
-                <a class="vero-drawer-add" id="veroAddProductLink" aria-label="Add Product" onclick="veroCloseDrawer(); openUploadProduct()">${DRAWER_ICONS.plus}</a>
+                <a class="vd-out" id="veroLogoutLink" role="button" tabindex="0" onclick="veroCloseDrawer(); veroLogout()">${DI('<path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/>')}<span>Log out</span></a>
             </div>
         </aside>
     `;
@@ -1600,20 +1647,28 @@
     // buyer account it offers "Enter Seller Area". Refreshed each time it opens.
     function veroRefreshAreaLink() {
         const link = document.getElementById('veroAreaLink');
-        const heading = document.getElementById('veroAreaHeading');
         if (!link) return;
         const seller = (typeof veroActiveAccount === 'function' ? veroActiveAccount() : 'buyer') === 'seller';
-        if (seller) {
-            // Seller account → the seller hub (My Shop, My Products, Buyer Chats…).
-            link.textContent = 'Seller Area';
-            if (heading) heading.textContent = 'Seller Area';
-            link.setAttribute('onclick', "veroCloseDrawer(); veroGoAccount('seller','seller-area.html')");
-        } else {
-            // Personal account → the personal hub (My Profile, My Chats, My Cart…).
-            link.textContent = 'My Profile';
-            if (heading) heading.textContent = 'Personal Area';
-            link.setAttribute('onclick', "veroCloseDrawer(); veroGoAccount('buyer','profile.html')");
+        const acct = seller ? 'seller' : 'buyer';
+        let prof = {}, store = {}, sell = {};
+        try { prof  = JSON.parse(localStorage.getItem('vero_profile')) || {}; } catch (e) {}
+        try { store = JSON.parse(localStorage.getItem('vero_store_config')) || {}; } catch (e) {}
+        try { sell  = JSON.parse(localStorage.getItem('vero_seller_profile')) || {}; } catch (e) {}
+        const name = accountName(acct);
+        const img = seller ? (sell.avatarImg || store.avatarImg || '') : (prof.avatarImg || '');
+        const nm = document.getElementById('veroMeName'), sub = document.getElementById('veroAreaHeading'), av = document.getElementById('veroMeAv');
+        if (nm) nm.textContent = name;
+        // Seller account → the seller hub; personal account → the personal hub.
+        if (sub) sub.textContent = seller ? 'Seller area' : 'Personal area';
+        if (av) {
+            const initials = String(name || 'M').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'M';
+            av.textContent = img ? '' : initials;
+            av.style.backgroundImage = img ? `url("${String(img).replace(/"/g, '%22')}")` : '';
+            av.classList.toggle('has-img', !!img);
         }
+        link.setAttribute('onclick', seller
+            ? "veroCloseDrawer(); veroGoAccount('seller','seller-area.html')"
+            : "veroCloseDrawer(); veroGoAccount('buyer','profile.html')");
     }
 
     window.veroToggleDrawer = function () {
