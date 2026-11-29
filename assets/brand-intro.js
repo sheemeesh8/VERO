@@ -71,8 +71,8 @@
     later(function () { stage('zoom'); }, 1500);
     later(function () { stage('hero'); }, 1500 + 2850);      // the zoom has filled the screen
     later(function () { stage('logo'); }, 4500);
-    later(function () { stage('out'); }, 4500 + 3900);       // the logo has surfaced (0.3s + 2.4s) and held
-    later(end, 4500 + 3900 + 800);
+    later(function () { stage('out'); }, 4500 + 2600);       // the logo has surfaced (0.1s + 1.1s) and held
+    later(end, 4500 + 2600 + 800);
 
     ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, end, { capture: true, passive: true }); });
 })();
