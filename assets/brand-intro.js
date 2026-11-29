@@ -16,6 +16,7 @@
                of the screen, the band rises, the header and the switch fade
                in, and the captions and the garments come in.
 
+   All in five seconds, from opening to the finished hero.
    Once per visit (per tab); ?intro=1 plays it again. A tap / key / wheel
    skips to the hand-over. Scrolling is held while it runs. Skipped for
    prefers-reduced-motion, or when the page opens on a #hash.
@@ -45,7 +46,7 @@
             ? '<div class="bi-ground"></div>'
             : '<img src="' + H + t[1] + '" alt="" decoding="async">';
         zp.insertAdjacentHTML('beforeend', '<div class="bi-zt" style="--s:' + t[0] + '"><div class="bi-zi bi-zi' + i +
-            '" style="transition-delay:' + (i * 0.07).toFixed(2) + 's">' + media + '</div></div>');
+            '" style="transition-delay:' + (i * 0.04).toFixed(2) + 's">' + media + '</div></div>');
     });
 
     root.classList.add('bi-on');                    // holds the page's scroll
@@ -60,19 +61,21 @@
         timers.forEach(clearTimeout);
         stage('done');
         root.classList.remove('bi-on');
-        root.classList.add('hm-hero-in');
+        root.classList.add('bi-handover', 'hm-hero-in');
         try { window.dispatchEvent(new Event('vero:hero-in')); } catch (e) {}
         try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
         ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.removeEventListener(t, end, true); });
     }
 
-    later(function () { stage('collage'); }, 60);
-    later(function () { stage('zoom'); }, 1500);
-    later(function () { stage('hero'); }, 1500 + 2850);      // the zoom has filled the screen
-    later(function () { stage('logo'); }, 4500);
-    later(function () { stage('out'); }, 4500 + 2600);       // the logo has surfaced (0.1s + 1.1s) and held
-    later(end, 4500 + 2600 + 800);
+    // All of it in five seconds, from opening to the finished hero:
+    // pictures 0.05 · zoom 0.6–2.25 · logo 2.25–3.5 · logo away 3.5–4.0 · hand-over 4.0–5.0.
+    later(function () { stage('collage'); }, 50);
+    later(function () { stage('zoom'); }, 600);
+    later(function () { stage('hero'); }, 600 + 1650);       // the zoom (1.6s) has filled the screen
+    later(function () { stage('logo'); }, 2250);
+    later(function () { stage('out'); }, 2250 + 1250);       // the logo has surfaced (0.8s) and held
+    later(end, 2250 + 1250 + 500);
 
     ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, end, { capture: true, passive: true }); });
 })();
