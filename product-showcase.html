@@ -154,6 +154,22 @@
         .ov-price{color:var(--ink);font-size: 9.78px;letter-spacing:1.6px;}
         .ov-price .was{color:var(--muted);text-decoration:line-through;margin-inline-start:8px;}
         .ov-price .off{display:none;}
+        /* ---- Gallery label: brand left, the piece's number right; the name centred
+           in Bodoni; size, condition (or the next facts) and the price in three ruled
+           cells, each with a small label. ---- */
+        .ov-main{transform:none;}
+        .ov-main .hl-top{align-self:stretch;display:flex;justify-content:space-between;align-items:baseline;}
+        .hl-no{font-size:7.65px;letter-spacing:2.4px;text-transform:uppercase;color:#8a857c;}
+        .ov-main .brand-name{margin-top:16px;font-size:clamp(26px,7.8vw,32px);line-height:1.08;letter-spacing:0;text-transform:none;}
+        .hero-specs.hl-grid{align-self:stretch;margin-top:16px;display:flex;justify-content:center;gap:0;flex-wrap:nowrap;
+            border-top:1px solid #d6d6d6;border-bottom:1px solid #d6d6d6;}
+        .hl-cell{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;}
+        .hl-cell + .hl-cell{border-left:1px solid #d6d6d6;}
+        .hl-cell[hidden]{display:none;}
+        .hl-cell small{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:#8a857c;line-height:1;}
+        .hl-cell .ov-spec{font-size:11.5px;letter-spacing:.4px;text-transform:none;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+        .hl-cell .ov-price .was{display:block;font-size:9px;margin:4px 0 0;}
+        .hl-cell .ov-price:has(.was){color:var(--ed-sale,#B3433B);}
 
         /* which photo is showing: a thin track with a dark mark (the product
            card's own indicator) and a small count; they stay on every slide */
@@ -376,12 +392,14 @@ h3, h4, h5, h6, p,
         <!-- over the first image; fades out on the other slides -->
         <div class="hero-overlay" id="heroOverlay">
             <div class="ov-main" id="heroInfo">
-                <div class="brand-sub" id="heroBrand">Company</div>
+                <!-- A gallery label: the brand and the piece's number, the name, then
+                     two facts and the price, each in its own ruled cell. -->
+                <div class="hl-top"><span class="brand-sub" id="heroBrand">Company</span><span class="hl-no" id="heroNo"></span></div>
                 <h1 class="brand-name" id="heroName">Product name</h1>
-                <div class="hero-specs">
-                    <span class="ov-spec" id="heroSize"></span>
-                    <span class="ov-spec ov-mid" id="heroCond"></span>
-                    <span class="ov-spec ov-price" id="heroPrice">—</span>
+                <div class="hero-specs hl-grid">
+                    <div class="hl-cell"><small id="heroSizeK"></small><span class="ov-spec" id="heroSize"></span></div>
+                    <div class="hl-cell"><small id="heroCondK"></small><span class="ov-spec ov-mid" id="heroCond"></span></div>
+                    <div class="hl-cell"><small>Price</small><span class="ov-spec ov-price" id="heroPrice">—</span></div>
                 </div>
             </div>
         </div>
@@ -589,7 +607,7 @@ h3, h4, h5, h6, p,
     const TEMP_ICON = 'data:image/svg+xml,' + encodeURIComponent(
         "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" +
         "<path d='M23 7 L8 15 L13 26 L20 22 L20 57 L44 57 L44 22 L51 26 L56 15 L41 7 C41 13 23 13 23 7 Z' " +
-        "fill='none' stroke='#c7c0b5' stroke-width='2' stroke-linejoin='round'/></svg>");
+        "fill='none' stroke='#bfbfbf' stroke-width='2' stroke-linejoin='round'/></svg>");
     const seed = encodeURIComponent(product.name || 'vero');
     // On-brand, deterministic placeholder slide (no network, no layout jump) used
     // when a listing has no extra photos — replaces the old random stock images.
@@ -601,7 +619,7 @@ h3, h4, h5, h6, p,
             "</linearGradient></defs>" +
             "<rect width='900' height='1200' fill='url(#g)'/>" +
             "<path d='M340 300 L210 405 L275 520 L360 470 L360 940 L540 940 L540 470 L625 520 L690 405 L560 300 " +
-            "C560 355 340 355 340 300 Z' fill='none' stroke='#c7c0b5' stroke-width='6' stroke-linejoin='round'/>" +
+            "C560 355 340 355 340 300 Z' fill='none' stroke='#bfbfbf' stroke-width='6' stroke-linejoin='round'/>" +
             "<text x='450' y='1050' text-anchor='middle' font-family='Poppins,Arial,sans-serif' " +
             "font-size='30' letter-spacing='6' fill='#b3ac9f'>" +
             String(label || 'MORAVCHICK').toUpperCase().replace(/[<>&]/g, '') + "</text></svg>";
@@ -741,11 +759,15 @@ h3, h4, h5, h6, p,
         if(!info || !hero) return;
         const hdr = document.getElementById('topbar').getBoundingClientRect().height;
         const quarter = hero.getBoundingClientRect().height / 4;
-        info.style.top = (Math.max(hdr, 0) + Math.max(quarter, hdr + 40)) / 2 + 'px';
+        // The label hangs a comfortable step below the header (its top edge, not its middle).
+        info.style.top = (Math.max(hdr, 0) + 30) + 'px';
         // The piece: centred exactly between the bottom of the title and the slide line
         // at the foot, with the same gap above and below.
         const img = heroStack.querySelector('.st-slide.on-sand img');
-        const bar = hero.querySelector('.hero-bar');
+        // The foot: the photo line if it shows, otherwise the count / Details under the piece.
+        const bar = [hero.querySelector('.hero-bar'), document.getElementById('heroCount'), document.getElementById('scrollCue')]
+            .filter(el => el && el.getBoundingClientRect().height > 0)
+            .sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top)[0];
         if (!img || !bar) return;
         const h0 = hero.getBoundingClientRect().top;
         const top = info.getBoundingClientRect().bottom - h0, bottom = bar.getBoundingClientRect().top - h0;
@@ -766,9 +788,20 @@ h3, h4, h5, h6, p,
     },{passive:true});
     window.addEventListener('resize', renderStack);
     // Two facts under the name: the first two the listing has.
-    const heroFacts = [sSize && (isArt ? sSize : 'Size ' + sSize), sCondition, sFabric, sColor].filter(Boolean);
-    document.getElementById('heroSize').textContent = heroFacts[0] || '';
-    document.getElementById('heroCond').textContent = heroFacts[1] || '';
+    // The label's two cells: the first two facts the listing has, each with its name.
+    const heroFacts = [['Size', sSize], ['Condition', sCondition], ['Fabric', sFabric], ['Colour', sColor]].filter(f => f[1]);
+    [['heroSize', heroFacts[0]], ['heroCond', heroFacts[1]]].forEach(([id, f]) => {
+        document.getElementById(id).textContent = f ? f[1] : '';
+        document.getElementById(id + 'K').textContent = f ? f[0] : '';
+        document.getElementById(id).parentElement.hidden = !f;
+    });
+    // The piece's number, steady per listing (from its id, or its name and brand).
+    const noSeed = String(product.id || listing.id || (product.name + '|' + company));
+    let noH = 0; for (let i = 0; i < noSeed.length; i++) noH = (noH * 31 + noSeed.charCodeAt(i)) >>> 0;
+    document.getElementById('heroNo').textContent = 'N\u00b0 ' + String(noH % 1000).padStart(3, '0');
+    // The label is filled in now (and its serif may still be loading): place the piece
+    // again under it.
+    if (typeof placeInfo === 'function') { placeInfo(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeInfo); }
 
     // ---- SECTION 2 ----
     document.getElementById('detBrand').textContent = company;
