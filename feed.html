@@ -586,7 +586,7 @@
     <div id="feedHeroWrap" class="hs-om">
         <section class="hero-slider hm-lu" id="hmHeroCap" aria-roledescription="carousel" aria-label="Featured">
             <!-- The hero's video (also the stage the intro opens onto). -->
-            <video class="hm-hero-video" id="hmHeroVideo" src="assets/hero/intro.mp4?v=1" poster="assets/hero/intro-poster.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+            <video class="hm-hero-video" id="hmHeroVideo" poster="assets/hero/intro-poster.jpg" autoplay muted loop playsinline webkit-playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="assets/hero/intro.mp4?v=1" type="video/mp4"><source src="assets/hero/intro.webm?v=1" type="video/webm"></video>
             <!-- The regular hero design (not built yet) goes here, over the video. -->
             <div class="hm-lu-pic" id="hmLumina" hidden></div>
             <!-- The intro's welcome and name stay on the hero (same place, same type), and
@@ -2140,12 +2140,16 @@
 </script>
 <style id="hm-hero-video">
     /* The hero is the intro's video: it fills the hero (the light ground and the garments
-       give way to it), under a soft shade, with the captions, the header and the
+       give way to it; its first frame behind it, so the picture shows even before it plays),
+       shaded only at the top and the foot, with the captions, the header and the
        Art / Clothing switch in white over it. The intro hands over onto the same frame. */
-    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #feedHeroWrap .hero-slider.hm-lu { background: #000 !important; }
-    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroVideo { display: block !important; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #feedHeroWrap .hero-slider.hm-lu { background: #000 url("assets/hero/intro-poster.jpg") center / cover no-repeat !important; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroVideo { display: block !important; filter: contrast(1.12) saturate(1.1); }
+    /* On a tall screen the wide video is cropped hard: keep the hand and the red ribbon in
+       frame instead of the plain white of the suit in the middle. */
+    @media (max-aspect-ratio: 1/1) { html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroVideo { object-position: 64% 30%; } html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #feedHeroWrap .hero-slider.hm-lu { background-position: 64% 30% !important; } }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroCap::after { content: ""; display: block !important; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-        background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.18) 45%, rgba(0,0,0,.38) 100%); }
+        background: linear-gradient(180deg, rgba(0,0,0,.30) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 45%, rgba(0,0,0,.45) 100%); }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .hm-gstrip { display: none !important; }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .hm-hcap { top: auto; bottom: calc(74px + 9svh); }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .hm-hcap-eb { color: rgba(255,255,255,.82); }
@@ -2163,13 +2167,18 @@
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .feed-subnav.is-top .fsn-add svg { stroke: #fff !important; }
 </style>
 <script>
-    // The hero's video plays (it waited with preload="none" for the old intro).
+    // The hero's video plays: on load, when it can, and again on the first touch or scroll.
     (function () {
         var v = document.getElementById('hmHeroVideo');
         if (!v) return;
-        v.preload = 'auto'; v.muted = true; v.autoplay = true;
-        var go = function () { var p = v.play(); if (p && p.catch) p.catch(function () {}); };
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+        v.muted = true; v.defaultMuted = true; v.setAttribute('muted', '');
+        var go = function () { if (!v.paused) return; var p = v.play(); if (p && p.catch) p.catch(function () {}); };
+        go();
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
+        v.addEventListener('canplay', go);
+        // Phones that hold back autoplay (power saving, in-app browsers) start it on the first touch.
+        ['touchstart', 'pointerdown', 'scroll'].forEach(function (t) { window.addEventListener(t, go, { passive: true }); });
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) go(); });
     })();
 </script>
 </body>
