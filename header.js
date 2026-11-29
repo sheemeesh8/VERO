@@ -1571,6 +1571,8 @@
                 <a class="primary" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
                 <a class="primary" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
                 <a class="primary" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
+                <a class="primary" onclick="veroCloseDrawer(); (window.openMagazine ? window.openMagazine() : (location.href = 'feed.html#magazine'))">Magazine</a>
+                <a class="primary" onclick="veroCloseDrawer(); openUploadProduct()">Sell a piece</a>
                 <a class="primary" href="about.html">About</a>
                 <a class="primary" href="plans.html">DME Plans</a>
                 <span class="vero-drawer-heading">Events</span>
