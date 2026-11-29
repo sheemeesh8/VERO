@@ -2,12 +2,13 @@
    Brand intro — in front of the home page (feed.html).
 
    1. frame    A framed picture on a dark wall: a dark moulding, a white mat,
-               and inside it the hero's own light grey ground. In front of it a
-               clothes rack, parted in the middle: two rows of garments on hangers.
+               and inside it the hero's own light grey ground. At its sides,
+               garments on hangers the full height of the screen, half showing:
+               two a side, one behind the other.
                "Swipe up".
    2. zoom     Only a swipe up (or the wheel, or the arrow keys) moves it: the
-               zoom follows the finger into the frame, passing between the
-               garments (the near row grows fastest and leaves first). Let go past a third of
+               zoom follows the finger into the frame while the garments part
+               to the sides (the front pair fastest). Let go past a third of
                the way and it carries on by itself; short of that it settles
                back. At the end the grey fills the screen: the zoom lands
                straight on the hero.
@@ -57,29 +58,38 @@
         var f = Math.pow(S, p);
         frame.style.transform = 'scale(' + f.toFixed(4) + ')';
         if (far) {
-            far.style.transform = 'scale(' + (Math.pow(f, 1.25) * (1 + p * 0.4)).toFixed(4) + ')';
-            far.style.opacity = (1 - smooth(0.5, 0.78, p)).toFixed(3);
+            far.style.transform = 'scale(' + Math.pow(f, 1.15).toFixed(4) + ')';
+            far.style.opacity = (1 - smooth(0.6, 0.9, p)).toFixed(3);
         }
         if (near) {
-            near.style.transform = 'scale(' + (Math.pow(f, 1.6) * (1 + p * 1.0)).toFixed(4) + ')';
-            near.style.opacity = (1 - smooth(0.4, 0.68, p)).toFixed(3);
+            near.style.transform = 'scale(' + Math.pow(f, 1.5).toFixed(4) + ')';
+            near.style.opacity = (1 - smooth(0.55, 0.85, p)).toFixed(3);
         }
         el.classList.toggle('bi-moving', p > 0.02);
     }
-    // The frame hangs low, so it grows about its own centre (not the screen's): S is
-    // enough for the picture to cover the screen from there; the rack rows grow about
-    // the same point, so they rise and part as the picture comes forward.
+    // The garments at the sides: each is the screen's height; half of it shows (on a
+    // narrow screen less, so the frame stays clear in the middle). The rows grow about
+    // the screen's centre, so the garments slide out to the sides as the frame comes in.
+    function place() {
+        var W = innerWidth;
+        [].forEach.call(el.querySelectorAll('.bi-hg'), function (g) {
+            var img = g.querySelector('img'); if (!img || !img.naturalWidth) return;
+            var w = g.offsetHeight * img.naturalWidth / img.naturalHeight;
+            var back = !!g.closest('.bi-far');
+            var show = Math.min(w / 2, W * (back ? 0.42 : 0.32));
+            var left = g.dataset.side === 'l' ? show - w : W - show;
+            g.style.width = w + 'px';
+            g.style.left = left + 'px';
+            g.classList.add('is-placed');
+        });
+    }
+    [].forEach.call(el.querySelectorAll('.bi-hg img'), function (i) { i.addEventListener('load', place); });
+    addEventListener('load', place);
     function measure() {
         frame.style.transform = 'none';
-        var r = pic.getBoundingClientRect(), fr = frame.getBoundingClientRect();
-        var cx = fr.left + fr.width / 2, cy = fr.top + fr.height / 2;
-        frame.style.transformOrigin = '50% 50%';
-        var origin = cx + 'px ' + cy + 'px';
-        if (far) far.style.transformOrigin = origin;
-        if (near) near.style.transformOrigin = origin;
-        S = r.width && r.height ? Math.max(
-            cx / (r.width / 2), (innerWidth - cx) / (r.width / 2),
-            cy / (r.height / 2), (innerHeight - cy) / (r.height / 2)) * 1.04 : 4;
+        var r = pic.getBoundingClientRect();
+        S = r.width && r.height ? Math.max(innerWidth / r.width, innerHeight / r.height) * 1.04 : 4;
+        place();
         draw();
     }
     measure();
