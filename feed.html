@@ -547,6 +547,9 @@
                 <button type="button" class="hm-sc-b" data-sc="filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filter</span></button>
                 <button type="button" class="hm-sc-b" data-sc="magazine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/></svg><span>Magazine</span></button>
                 <button type="button" class="hm-sc-b" data-sc="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg><span>Sell a piece</span></button>
+                <button type="button" class="hm-sc-b" data-sc="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v4M12 16v4M4 12h4M16 12h4M6.5 6.5l2.5 2.5M15 15l2.5 2.5M6.5 17.5 9 15M15 9l2.5-2.5"/></svg><span>New in</span></button>
+                <button type="button" class="hm-sc-b" data-sc="sale"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.3"/></svg><span>Sale</span></button>
+                <button type="button" class="hm-sc-b" data-sc="events"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Events</span></button>
             </nav>
             <!-- White band across the foot of the hero: the hero's options
                  (Filter / Magazine / Sell a piece), three to a view. A tap fires
@@ -1132,6 +1135,9 @@
                 if (act === 'filter') { var f = document.getElementById('hmFilterBtn'); if (f) f.click(); }
                 else if (act === 'upload') { (window.openUploadProduct ? window.openUploadProduct() : (location.href = 'upload-start.html')); }
                 else if (act === 'magazine') { if (window.openMagazine) window.openMagazine(); }
+                else if (act === 'new') { location.href = 'category.html?cat=new'; }
+                else if (act === 'sale') { var t = document.querySelector('.hm-sale'); if (t) window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' }); else location.href = 'feed.html?view=sale'; }
+                else if (act === 'events') { location.href = 'events.html'; }
             });
         })();
 
@@ -2006,10 +2012,21 @@
         color: #000 !important; cursor: pointer; font-family: 'Cormorant Garamond', 'Bodoni Moda', Georgia, serif !important;
         font-size: 14px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase !important; }
     .hm-band-item svg { display: none !important; }   /* text only */
+    /* ---- Icon cells (B), as a slider: three to a view, split by hairlines, a fine
+       line icon over a small label; the track moves on by a view every 6 seconds. ---- */
+    .hm-band { height: 74px; border-bottom: 1px solid #e2e2e2; }
+    .hm-band-track { scroll-behavior: smooth; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) .hm-band-item {
+        flex-direction: column; gap: 9px; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 8.5px; font-weight: 500;
+        letter-spacing: 2.4px; color: #16150f !important; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) .hm-band-item + .hm-band-item { border-left: 1px solid #e2e2e2; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) .hm-band-item svg {
+        display: block !important; width: 20px; height: 20px; fill: none; stroke: #16150f; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+    .hm-band-item:active { opacity: .6; }
     /* The garments, sitting on the band inside the hero picture: the four pieces cut
        out and scattered in overlapping layers over the video, each at its own angle
        with a soft shadow. Their cut-off hems run below the strip's foot, hidden by the band. */
-    .hm-gstrip { position: absolute; left: 0; right: 0; bottom: 42px; z-index: 6; height: 330px;
+    .hm-gstrip { position: absolute; left: 0; right: 0; bottom: 74px; z-index: 6; height: 330px;
         background: transparent; overflow: hidden; pointer-events: none; }
     .hm-gstrip button { pointer-events: auto; }
     .hm-gs-in { position: relative; height: 100%; max-width: 600px; margin: 0 auto; }
@@ -2045,6 +2062,19 @@
         var b = sc.querySelector('[data-sc="' + it.dataset.band + '"]');
         if (b) b.click();
     });
+    // Every 6 seconds the band moves on by a view (three cells), back to the start
+    // after the last. It holds while a finger or the pointer is on it (and a little
+    // after), while the page is hidden, and not at all for reduced motion.
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var held = 0;
+    function hold() { held = Date.now() + 9000; }
+    ['pointerdown', 'touchstart', 'wheel', 'mouseenter'].forEach(function (ev) { track.addEventListener(ev, hold, { passive: true }); });
+    setInterval(function () {
+        if (document.hidden || Date.now() < held) return;
+        var w = track.clientWidth; if (!w || track.scrollWidth <= w + 2) return;
+        var next = track.scrollLeft + w;
+        track.scrollTo({ left: next >= track.scrollWidth - 2 ? 0 : next, behavior: 'smooth' });
+    }, 6000);
 })();
 </script>
 </body>
