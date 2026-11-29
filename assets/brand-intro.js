@@ -29,11 +29,11 @@
     try { sessionStorage.setItem('vero_intro_seen', '1'); } catch (e) {}
 
     var H = 'assets/hero/';
-    // [the scale it zooms to, picture]; the centre (first) goes ×3.4, just past the screen.
+    // [the scale it zooms to, picture]; the centre (first) goes ×2.35, just past the screen.
     var TILES = [
-        [3.4, 'video'], [4.2, 'women-editorial.jpg'], [4.6, 'art-sculpture.jpg'],
-        [5.0, 'men-slide.jpg'], [4.4, 'art-canvas.jpg'], [5.4, 'unisex-slide.jpg'],
-        [5.2, 'art-home-glass.jpg'], [4.5, 'kids-slide.jpg'], [5.6, 'women-slide.jpg']
+        [2.35, 'video'], [3.0, 'women-editorial.jpg'], [3.3, 'art-sculpture.jpg'],
+        [3.6, 'men-slide.jpg'], [3.2, 'art-canvas.jpg'], [3.9, 'unisex-slide.jpg'],
+        [3.7, 'art-home-glass.jpg'], [3.4, 'kids-slide.jpg'], [4.0, 'women-slide.jpg']
     ];
     var zp = el.querySelector('.bi-zp');
     TILES.forEach(function (t, i) {
