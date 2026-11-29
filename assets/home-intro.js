@@ -49,7 +49,8 @@
     })();
 
     // The hero's own parts (link, shortcuts) join the words once the intro is over.
-    function heroIn() { root.classList.add('hm-hero-in'); }
+    // (While the brand intro plays, it brings the hero in itself when it is done.)
+    function heroIn() { if (!root.classList.contains('bi-on')) root.classList.add('hm-hero-in'); }
 
     if (!el) { heroIn(); return; }
     if (reduce || location.hash) { el.parentNode.removeChild(el); heroIn(); return; }

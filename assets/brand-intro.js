@@ -1,19 +1,23 @@
 /* ==========================================================================
-   Brand intro — in front of the home page (feed.html), option 5 of
-   intro-options.html ("Zoom + smoke").
+   Brand intro — in front of the home page (feed.html).
 
-   1. collage  Nine of the house's pictures, in black and white, cover the
-               screen and run past its edges with narrow gaps; the home
-               page's video sits in the centre.
-   2. zoom     Zoom parallax: every picture grows at its own rate, the outer
-               ones flying out past the edges, until the centre one (the
-               video) fills the screen; the colour comes up as it goes.
-   3. logo     Over the darkened video, smoke drifts and the logo surfaces
-               out of a blur, with "Straight fashion" under it.
-   4. done     The layer fades away onto the hero, which runs the same video.
+   1. collage  Nine tiles cover the screen and run past its edges with narrow
+               gaps: eight of the house's pictures in black and white, and in
+               the centre the hero's own light grey ground.
+   2. zoom     Zoom parallax: every tile grows at its own rate, the outer ones
+               flying out past the edges, until the centre one fills the
+               screen: the zoom lands straight on the hero.
+   3. hero     The layer goes see-through over the real hero (bare for now).
+   4. logo     The logo surfaces out of a blur on the hero, with "Straight
+               fashion" under it, over a faint drifting smoke.
+   5. out      The logo lifts away.
+   6. done     Hand-over (html.hm-hero-in + the 'vero:hero-in' event): the
+               part of the home page under the hero slides up into the last
+               of the screen, the band rises, the header and the switch fade
+               in, and the captions and the garments come in.
 
    Once per visit (per tab); ?intro=1 plays it again. A tap / key / wheel
-   skips it. Scrolling is held while it runs. Skipped for
+   skips to the hand-over. Scrolling is held while it runs. Skipped for
    prefers-reduced-motion, or when the page opens on a #hash.
    ========================================================================== */
 (function () {
@@ -29,16 +33,16 @@
     try { sessionStorage.setItem('vero_intro_seen', '1'); } catch (e) {}
 
     var H = 'assets/hero/';
-    // [the scale it zooms to, picture]; the centre (first) goes ×2.35, just past the screen.
+    // [the scale it zooms to, picture]; the centre (first, the hero's ground) goes ×2.35, just past the screen.
     var TILES = [
-        [2.35, 'video'], [3.0, 'women-editorial.jpg'], [3.3, 'art-sculpture.jpg'],
+        [2.35, 'ground'], [3.0, 'women-editorial.jpg'], [3.3, 'art-sculpture.jpg'],
         [3.6, 'men-slide.jpg'], [3.2, 'art-canvas.jpg'], [3.9, 'unisex-slide.jpg'],
         [3.7, 'art-home-glass.jpg'], [3.4, 'kids-slide.jpg'], [4.0, 'women-slide.jpg']
     ];
     var zp = el.querySelector('.bi-zp');
     TILES.forEach(function (t, i) {
-        var media = t[1] === 'video'
-            ? '<video src="' + H + 'intro.mp4?v=1" poster="' + H + 'intro-poster.jpg" muted loop playsinline autoplay preload="auto"></video>'
+        var media = t[1] === 'ground'
+            ? '<div class="bi-ground"></div>'
             : '<img src="' + H + t[1] + '" alt="" decoding="async">';
         zp.insertAdjacentHTML('beforeend', '<div class="bi-zt" style="--s:' + t[0] + '"><div class="bi-zi bi-zi' + i +
             '" style="transition-delay:' + (i * 0.07).toFixed(2) + 's">' + media + '</div></div>');
@@ -56,14 +60,19 @@
         timers.forEach(clearTimeout);
         stage('done');
         root.classList.remove('bi-on');
+        root.classList.add('hm-hero-in');
+        try { window.dispatchEvent(new Event('vero:hero-in')); } catch (e) {}
+        try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
         ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.removeEventListener(t, end, true); });
     }
 
     later(function () { stage('collage'); }, 60);
     later(function () { stage('zoom'); }, 1500);
-    later(function () { stage('logo'); }, 4000);
-    later(end, 4000 + 5200);
+    later(function () { stage('hero'); }, 1500 + 2850);      // the zoom has filled the screen
+    later(function () { stage('logo'); }, 4500);
+    later(function () { stage('out'); }, 4500 + 3900);       // the logo has surfaced (0.3s + 2.4s) and held
+    later(end, 4500 + 3900 + 800);
 
     ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, end, { capture: true, passive: true }); });
 })();

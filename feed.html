@@ -442,6 +442,11 @@
         .bi { position: fixed; inset: 0; z-index: 2147483100; background: #000; overflow: hidden; cursor: pointer;
               transition: opacity 0.9s ease; }
         .bi[data-stage="done"] { opacity: 0; pointer-events: none; }
+        /* Once the zoom has filled the screen with the hero's ground, the layer turns see-through
+           over the real hero: only the logo is left on it. */
+        .bi[data-stage="hero"], .bi[data-stage="logo"], .bi[data-stage="out"], .bi[data-stage="done"] { background: transparent; }
+        .bi[data-stage="hero"] .bi-zp, .bi[data-stage="logo"] .bi-zp, .bi[data-stage="out"] .bi-zp, .bi[data-stage="done"] .bi-zp { display: none; }
+        .bi-ground { width: 100%; height: 100%; background: #F0F0F0; }
         .bi-zp { position: absolute; inset: 0; }
         .bi-zt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
               transform: scale(1); transition: transform 2.8s cubic-bezier(.7,0,.3,1); will-change: transform; }
@@ -462,29 +467,38 @@
         .bi-zi8 { left: 54.6vw; top: 43vh; width: 56vw; height: 56vh; }
         .bi:not([data-stage]) .bi-zi { transition: none; }
         .bi[data-stage] .bi-zi { opacity: 1; transform: none; }
-        .bi[data-stage="zoom"] .bi-zt, .bi[data-stage="logo"] .bi-zt, .bi[data-stage="done"] .bi-zt { transform: scale(var(--s)); }
+        .bi[data-stage="zoom"] .bi-zt { transform: scale(var(--s)); }
         .bi[data-stage="zoom"] .bi-zi img, .bi[data-stage="zoom"] .bi-zi video,
-        .bi[data-stage="logo"] .bi-zi video, .bi[data-stage="done"] .bi-zi video { filter: none; }
+
         /* The logo over the darkened video, out of smoke. */
         .bi-top { position: absolute; inset: 0; display: none; }
-        .bi[data-stage="logo"] .bi-top, .bi[data-stage="done"] .bi-top { display: block; animation: biDim 1.6s ease forwards; }
-        @keyframes biDim { from { background: rgba(0,0,0,0); } to { background: rgba(0,0,0,.55); } }
+        .bi[data-stage="logo"] .bi-top, .bi[data-stage="out"] .bi-top { display: block; }
         .bi-smoke { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50% !important; filter: blur(60px); opacity: 0;
-              background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%); animation: biDrift 7s ease-in-out forwards; }
+              background: radial-gradient(circle, rgba(27,25,22,.10), transparent 65%); animation: biDrift 7s ease-in-out forwards; }
         .bi-s1 { left: -30vmax; top: -10vmax; }
         .bi-s2 { right: -35vmax; bottom: -20vmax; animation-delay: .4s; }
         .bi-s3 { left: 10vmax; bottom: -45vmax; animation-delay: .8s; }
         @keyframes biDrift { 0% { opacity: 0; transform: translate(0,0) scale(.8); } 40% { opacity: 1; } 100% { opacity: .35; transform: translate(14vmax, -8vmax) scale(1.2); } }
-        .bi-words { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; }
+        .bi-words { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #1b1916;
+              transition: opacity .8s ease, transform .9s cubic-bezier(.55,0,.75,.2), filter .8s ease; }
+        .bi[data-stage="out"] .bi-words { opacity: 0; transform: translateY(-18px); filter: blur(8px); }
+        .bi[data-stage="out"] .bi-smoke { transition: opacity .8s ease; opacity: 0 !important; }
         .bi .bi-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Pinyon Script', cursive !important; font-weight: 400 !important;
               letter-spacing: 0 !important; text-transform: none !important; }
         .bi-logo { font-size: clamp(56px, 17vw, 130px); line-height: 1.15; white-space: nowrap; opacity: 0; filter: blur(24px); transform: scale(1.12);
-              animation: biLogo 3.2s 1.4s cubic-bezier(0.22,1,0.36,1) forwards; }
+              animation: biLogo 2.4s .3s cubic-bezier(0.22,1,0.36,1) forwards; }
         @keyframes biLogo { to { opacity: 1; filter: blur(0); transform: none; } }
         .bi-tag { margin-top: 10px; font-size: 10px; letter-spacing: 6px; text-transform: uppercase; opacity: 0;
-              animation: biTag 1.2s 4.2s cubic-bezier(0.22,1,0.36,1) forwards; }
+              animation: biTag 1.2s 1.6s cubic-bezier(0.22,1,0.36,1) forwards; }
         @keyframes biTag { from { opacity: 0; transform: translateY(8px); } to { opacity: .75; transform: none; } }
         html.bi-on, html.bi-on body { overflow: hidden !important; overscroll-behavior: none; }
+        /* While it plays, the hero waits bare: no header, switch, captions, garments or band;
+           they come in when the logo has gone (brand-intro.js adds hm-hero-in). */
+        #siteHeader, .feed-subnav { transition: opacity .7s ease; }
+        html.bi-on #siteHeader, html.bi-on .feed-subnav { opacity: 0 !important; pointer-events: none !important; }
+        html.bi-on .hm-hcap, html.bi-on .hm-gstrip { opacity: 0; }
+        .hm-band { transition: transform .9s cubic-bezier(.22,.8,.24,1) .25s; }
+        html.bi-on .hm-band { transform: translateY(100%); }
         @media (prefers-reduced-motion: reduce) { .bi { display: none; } }
     </style>
     <div class="bi" id="brandIntro" role="presentation" aria-hidden="true">
@@ -494,7 +508,7 @@
             <div class="bi-words"><div class="bi-logo">moravchick</div><div class="bi-tag">Straight fashion</div></div>
         </div>
     </div>
-    <script src="assets/brand-intro.js?v=1"></script>
+    <script src="assets/brand-intro.js?v=3"></script>
 
     <!-- Home intro (assets/home-intro.js) — a spy-film opening: black screen, white
          dots slide across, the last stops in the centre and opens as a lens iris onto
@@ -549,7 +563,7 @@
     </style>
     <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&display=swap" rel="stylesheet">
     <!-- The intro is off: without #homeIntro, home-intro.js just hands over to the hero at once. -->
-    <script src="assets/home-intro.js?v=4"></script>
+    <script src="assets/home-intro.js?v=5"></script>
     <!-- Keep the header transparent over the hero, solid once the feed rises in. -->
     <script>
         // Transparent (white icons) while the home hero is in view; goes solid
@@ -2050,14 +2064,22 @@
 <script>
 (function garmentsEnter() {
     var el = document.getElementById('hmGStrip'); if (!el) return;
+    // Under the brand intro, wait for its hand-over.
+    if (document.documentElement.classList.contains('bi-on')) {
+        window.addEventListener('vero:hero-in', function go() { window.removeEventListener('vero:hero-in', go); enter(true); });
+        return;
+    }
+    enter(false);
+    function enter(force) {
     var seen = false;
     try { seen = sessionStorage.getItem('vero_gs_in') === '1'; sessionStorage.setItem('vero_gs_in', '1'); } catch (e) {}
-    if (seen) return;
+    if (seen && !force) return;
     el.classList.add('is-enter');
     var cap = document.getElementById('hmHCap'); if (cap) cap.classList.add('is-enter');
     // Drop the class once the last one lands so hover / press work as before.
     setTimeout(function () { el.classList.remove('is-enter'); }, 1800);
     setTimeout(function () { if (cap) cap.classList.remove('is-enter'); }, 2400);
+    }
 })();
 </script>
 <style id="hm-band-css">
