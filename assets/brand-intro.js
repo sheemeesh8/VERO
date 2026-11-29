@@ -1,24 +1,23 @@
 /* ==========================================================================
    Brand intro — in front of the home page (feed.html).
 
-   1. collage  Nine tiles cover the screen and run past its edges with narrow
-               gaps: eight of the house's pictures in black and white, and in
-               the centre the hero's own light grey ground.
-   2. zoom     Zoom parallax: every tile grows at its own rate, the outer ones
-               flying out past the edges, until the centre one fills the
-               screen: the zoom lands straight on the hero.
-   3. hero     The layer goes see-through over the real hero (bare for now).
-   4. logo     The logo surfaces out of a blur on the hero, with "Straight
-               fashion" under it, over a faint drifting smoke.
+   1. frame    A framed picture on a dark wall: a dark moulding, a white mat,
+               and inside it the hero's own light grey ground. "Swipe up".
+   2. zoom     Only a swipe up (or the wheel, or the arrow keys) moves it: the
+               zoom follows the finger into the frame. Let go past a third of
+               the way and it carries on by itself; short of that it settles
+               back. At the end the grey fills the screen: the zoom lands
+               straight on the hero.
+   3. hero     The layer goes see-through over the real (bare) hero.
+   4. logo     The logo surfaces on the hero, with "Straight fashion" under it.
    5. out      The logo lifts away.
    6. done     Hand-over (html.hm-hero-in + the 'vero:hero-in' event): the
-               part of the home page under the hero slides up into the last
-               of the screen, the band rises, the header and the switch fade
-               in, and the captions and the garments come in.
+               part of the home page under the hero slides up, the band rises,
+               the header and the switch fade in, and the captions and the
+               garments come in.
 
-   All in five seconds, from opening to the finished hero.
-   Once per visit (per tab); ?intro=1 plays it again. A tap / key / wheel
-   skips to the hand-over. Scrolling is held while it runs. Skipped for
+   Once per visit (per tab); ?intro=1 plays it again. "Skip" (or Esc) goes
+   straight to the hand-over. Scrolling is held while it runs. Skipped for
    prefers-reduced-motion, or when the page opens on a #hash.
    ========================================================================== */
 (function () {
@@ -33,33 +32,107 @@
     if (reduce || location.hash || (seen && !force)) { el.parentNode.removeChild(el); return; }
     try { sessionStorage.setItem('vero_intro_seen', '1'); } catch (e) {}
 
-    var H = 'assets/hero/intro-tiles/';              // small black-and-white copies, quick to load
-    // [the scale it zooms to, picture]; the centre (first, the hero's ground) goes ×2.35, just past the screen.
-    // Every picture grows nearly as fast as the centre, so they stay round it all the way
-    // and leave the screen only as the centre fills it (a touch faster each, for the depth).
-    var TILES = [
-        [2.35, 'ground'], [2.5, 'women-editorial.jpg'], [2.6, 'art-sculpture.jpg'],
-        [2.55, 'men-slide.jpg'], [2.45, 'art-canvas.jpg'], [2.65, 'unisex-slide.jpg'],
-        [2.6, 'art-home-glass.jpg'], [2.5, 'kids-slide.jpg'], [2.7, 'women-slide.jpg']
-    ];
-    var zp = el.querySelector('.bi-zp');
-    TILES.forEach(function (t, i) {
-        var media = t[1] === 'ground'
-            ? '<div class="bi-ground"></div>'
-            : '<img src="' + H + t[1] + '" alt="" decoding="async">';
-        zp.insertAdjacentHTML('beforeend', '<div class="bi-zt" style="--s:' + t[0] + '"><div class="bi-zi bi-zi' + i +
-            '">' + media + '</div></div>');
-    });
+    var frame = document.getElementById('biFrame'), pic = document.getElementById('biPic');
+    var hintT = el.querySelector('.bi-hint-t');
+    if (hintT && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) hintT.textContent = 'Scroll to enter';
 
     root.classList.add('bi-on');                    // holds the page's scroll
 
-    var timers = [], ended = false;
+    var timers = [], ended = false, landed = false;
     function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
     function stage(s) { el.setAttribute('data-stage', s); }
+    stage('frame');
+
+    // ----- The zoom: p runs 0 → 1; the scale grows evenly in depth (S^p) ------
+    // S is how far the picture must grow to cover the screen.
+    var p = 0, S = 1;
+    function draw() {
+        frame.style.transform = 'scale(' + Math.pow(S, p).toFixed(4) + ')';
+        el.classList.toggle('bi-moving', p > 0.02);
+    }
+    function measure() {
+        frame.style.transform = 'none';
+        var r = pic.getBoundingClientRect();
+        S = r.width && r.height ? Math.max(innerWidth / r.width, innerHeight / r.height) * 1.04 : 4;
+        draw();
+    }
+    measure();
+    addEventListener('resize', function () { if (!landed) measure(); });
+
+    var anim = 0;
+    function animateTo(to, ms) {
+        cancelAnimationFrame(anim);
+        var from = p, t0 = performance.now();
+        ms = Math.max(160, ms);
+        anim = requestAnimationFrame(function step(now) {
+            var k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);   // ease-out
+            p = from + (to - from) * e; draw();
+            if (k < 1) anim = requestAnimationFrame(step);
+            else if (to === 1) land();
+        });
+    }
+    function settle() {
+        if (landed) return;
+        if (p >= 0.33) animateTo(1, (1 - p) * 1100);
+        else animateTo(0, p * 900);
+    }
+    function nudge(dp) {
+        if (landed) return;
+        cancelAnimationFrame(anim);
+        p = Math.min(1, Math.max(0, p + dp)); draw();
+        if (p >= 1) land();
+    }
+
+    // Touch: a swipe up of about half the screen takes it all the way.
+    var y0 = null, p0 = 0;
+    el.addEventListener('touchstart', function (e) {
+        if (landed || e.target.closest('.bi-skip')) return;
+        cancelAnimationFrame(anim);
+        y0 = e.touches[0].clientY; p0 = p;
+    }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+        if (y0 === null || landed) return;
+        e.preventDefault();
+        var dy = y0 - e.touches[0].clientY;
+        p = Math.min(1, Math.max(0, p0 + dy / (innerHeight * 0.5))); draw();
+        if (p >= 1) { y0 = null; land(); }
+    }, { passive: false });
+    function release() { if (y0 === null) return; y0 = null; settle(); }
+    el.addEventListener('touchend', release);
+    el.addEventListener('touchcancel', release);
+
+    // Wheel / trackpad: scrolling down zooms in; a pause settles it.
+    var wheelT = 0;
+    el.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        if (landed) return;
+        nudge(e.deltaY / (innerHeight * 1.1));
+        clearTimeout(wheelT); wheelT = setTimeout(settle, 160);
+    }, { passive: false });
+
+    addEventListener('keydown', function (e) {
+        if (landed) return;
+        if (e.key === 'Escape') { end(); return; }
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') {
+            e.preventDefault(); animateTo(1, (1 - p) * 1100);
+        }
+    });
+    document.getElementById('biSkip').addEventListener('click', function () { end(); });
+
+    // ----- After the zoom: the logo, then the hand-over ------------------------
+    function land() {
+        if (landed) return;
+        landed = true;
+        clearTimeout(wheelT);
+        stage('logo');
+        later(function () { stage('out'); }, 1000);     // the logo has surfaced (0.7s) and held
+        later(end, 1000 + 400);
+    }
 
     function end() {
         if (ended) return;
-        ended = true;
+        ended = true; landed = true;
+        cancelAnimationFrame(anim);
         timers.forEach(clearTimeout);
         stage('done');
         root.classList.remove('bi-on');
@@ -67,32 +140,5 @@
         try { window.dispatchEvent(new Event('vero:hero-in')); } catch (e) {}
         try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
-        ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.removeEventListener(t, end, true); });
     }
-
-    // The clock starts once the pictures are in (at most 1s of waiting, on a slow line), so
-    // they are seen before the zoom takes them away. Then, in under five seconds in all:
-    // pictures 0–0.9 · zoom 0.9–2.35 · logo 2.35–3.35 · logo away 3.35–3.75 · hand-over 3.75–4.75.
-    function run() {
-        stage('collage');
-        later(function () { stage('zoom'); }, 900);
-        later(function () { stage('hero'); }, 900 + 1450);   // the zoom (1.4s) has filled the screen
-        later(function () { stage('logo'); }, 2350);
-        later(function () { stage('out'); }, 2350 + 1000);   // the logo has surfaced (0.7s) and held
-        later(end, 2350 + 1000 + 400);
-    }
-    var imgs = [].slice.call(el.querySelectorAll('.bi-zp img')), left = imgs.length, started = false;
-    function start() {
-        if (started || ended) return; started = true;
-        requestAnimationFrame(function () { requestAnimationFrame(run); });
-    }
-    imgs.forEach(function (im) {
-        if (im.complete) { if (--left === 0) start(); return; }
-        im.addEventListener('load', function () { if (--left === 0) start(); });
-        im.addEventListener('error', function () { if (--left === 0) start(); });
-    });
-    if (!imgs.length) start();
-    later(start, 1000);
-
-    ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, end, { capture: true, passive: true }); });
 })();
