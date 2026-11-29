@@ -10,8 +10,7 @@
                video) fills the screen; the colour comes up as it goes.
    3. logo     Over the darkened video, smoke drifts and the logo surfaces
                out of a blur, with "Straight fashion" under it.
-   4. done     The layer fades away onto the hero, which is the same video,
-               picked up at the same frame.
+   4. done     The layer fades away onto the hero, which runs the same video.
 
    Once per visit (per tab); ?intro=1 plays it again. A tap / key / wheel
    skips it. Scrolling is held while it runs. Skipped for
@@ -56,11 +55,6 @@
         ended = true;
         timers.forEach(clearTimeout);
         stage('done');
-        // The hero runs the same video: pick it up at the frame the intro reached.
-        try {
-            var a = el.querySelector('.bi-zi0 video'), b = document.getElementById('hmHeroVideo');
-            if (a && b && a.currentTime) { b.currentTime = a.currentTime; var p = b.play(); if (p && p.catch) p.catch(function () {}); }
-        } catch (e) {}
         root.classList.remove('bi-on');
         setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 900);
         ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.removeEventListener(t, end, true); });
