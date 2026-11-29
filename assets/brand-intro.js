@@ -35,10 +35,12 @@
 
     var H = 'assets/hero/intro-tiles/';              // small black-and-white copies, quick to load
     // [the scale it zooms to, picture]; the centre (first, the hero's ground) goes ×2.35, just past the screen.
+    // Every picture grows nearly as fast as the centre, so they stay round it all the way
+    // and leave the screen only as the centre fills it (a touch faster each, for the depth).
     var TILES = [
-        [2.35, 'ground'], [3.0, 'women-editorial.jpg'], [3.3, 'art-sculpture.jpg'],
-        [3.6, 'men-slide.jpg'], [3.2, 'art-canvas.jpg'], [3.9, 'unisex-slide.jpg'],
-        [3.7, 'art-home-glass.jpg'], [3.4, 'kids-slide.jpg'], [4.0, 'women-slide.jpg']
+        [2.35, 'ground'], [2.5, 'women-editorial.jpg'], [2.6, 'art-sculpture.jpg'],
+        [2.55, 'men-slide.jpg'], [2.45, 'art-canvas.jpg'], [2.65, 'unisex-slide.jpg'],
+        [2.6, 'art-home-glass.jpg'], [2.5, 'kids-slide.jpg'], [2.7, 'women-slide.jpg']
     ];
     var zp = el.querySelector('.bi-zp');
     TILES.forEach(function (t, i) {
