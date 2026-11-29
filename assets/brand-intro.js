@@ -2,9 +2,12 @@
    Brand intro — in front of the home page (feed.html).
 
    1. frame    A framed picture on a dark wall: a dark moulding, a white mat,
-               and inside it the hero's own light grey ground. "Swipe up".
+               and inside it the hero's own light grey ground. In front of it a
+               clothes rack, parted in the middle: two rows of garments on hangers.
+               "Swipe up".
    2. zoom     Only a swipe up (or the wheel, or the arrow keys) moves it: the
-               zoom follows the finger into the frame. Let go past a third of
+               zoom follows the finger into the frame, passing between the
+               garments (the near row grows fastest and leaves first). Let go past a third of
                the way and it carries on by itself; short of that it settles
                back. At the end the grey fills the screen: the zoom lands
                straight on the hero.
@@ -46,14 +49,37 @@
     // ----- The zoom: p runs 0 → 1; the scale grows evenly in depth (S^p) ------
     // S is how far the picture must grow to cover the screen.
     var p = 0, S = 1;
+    // The clothes rack in front of the frame: the rows grow faster than the frame
+    // (the near one fastest), so the camera seems to pass between the garments.
+    var far = document.getElementById('biFar'), near = document.getElementById('biNear');
+    function smooth(a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
     function draw() {
-        frame.style.transform = 'scale(' + Math.pow(S, p).toFixed(4) + ')';
+        var f = Math.pow(S, p);
+        frame.style.transform = 'scale(' + f.toFixed(4) + ')';
+        if (far) {
+            far.style.transform = 'scale(' + (Math.pow(f, 1.25) * (1 + p * 0.4)).toFixed(4) + ')';
+            far.style.opacity = (1 - smooth(0.55, 0.9, p)).toFixed(3);
+        }
+        if (near) {
+            near.style.transform = 'scale(' + (Math.pow(f, 1.6) * (1 + p * 1.0)).toFixed(4) + ')';
+            near.style.opacity = (1 - smooth(0.45, 0.8, p)).toFixed(3);
+        }
         el.classList.toggle('bi-moving', p > 0.02);
     }
+    // The frame hangs low, so it grows about its own centre (not the screen's): S is
+    // enough for the picture to cover the screen from there; the rack rows grow about
+    // the same point, so they rise and part as the picture comes forward.
     function measure() {
         frame.style.transform = 'none';
-        var r = pic.getBoundingClientRect();
-        S = r.width && r.height ? Math.max(innerWidth / r.width, innerHeight / r.height) * 1.04 : 4;
+        var r = pic.getBoundingClientRect(), fr = frame.getBoundingClientRect();
+        var cx = fr.left + fr.width / 2, cy = fr.top + fr.height / 2;
+        frame.style.transformOrigin = '50% 50%';
+        var origin = cx + 'px ' + cy + 'px';
+        if (far) far.style.transformOrigin = origin;
+        if (near) near.style.transformOrigin = origin;
+        S = r.width && r.height ? Math.max(
+            cx / (r.width / 2), (innerWidth - cx) / (r.width / 2),
+            cy / (r.height / 2), (innerHeight - cy) / (r.height / 2)) * 1.04 : 4;
         draw();
     }
     measure();
