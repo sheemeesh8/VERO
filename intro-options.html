@@ -90,6 +90,8 @@
     @keyframes credit { 0% { opacity: 0; letter-spacing: 10px; } 30%, 70% { opacity: 1; } 100% { opacity: 0; letter-spacing: 7px; } }
 
     /* ===== 5. Smoke — slow smoke drifts; the logo surfaces out of the blur ===== */
+    .o5 { animation: o5Dim 1.6s ease forwards; }
+    @keyframes o5Dim { from { background: rgba(0,0,0,0); } to { background: rgba(0,0,0,.55); } }
     .o5 .smoke { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(60px); opacity: 0;
         background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%); animation: o5Drift 7s ease-in-out forwards; }
     .o5 .s1 { left: -30vmax; top: -10vmax; }
@@ -105,24 +107,26 @@
        the house's pictures opens behind it, and every picture zooms at its own rate until the
        centre one (the home page's video) fills the screen, where the site begins. ===== */
     .ow { position: absolute; inset: 0; transition: transform 1.1s cubic-bezier(.55,0,.75,.2), opacity .9s ease, filter .9s ease; }
-    .stage.zp-out .ow { transform: scale(2.2); opacity: 0; filter: blur(8px); }
+    .stage.zp-away .ow { transform: scale(2.2); opacity: 0; filter: blur(8px); }
     .zp { position: absolute; inset: 0; pointer-events: none; }
     .zt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         transform: scale(1); transition: transform 2.8s cubic-bezier(.7,0,.3,1); will-change: transform; }
-    .zi { position: relative; width: 25vw; height: 25vh; overflow: hidden; opacity: 0; transform: scale(.9);
+    .zi { position: relative; overflow: hidden; opacity: 0; transform: scale(.9);
         transition: opacity .9s ease, transform 1.2s var(--ease); }
     .zi img, .zi video { width: 100%; height: 100%; object-fit: cover; display: block;
         filter: grayscale(1) brightness(.8) contrast(1.1); transition: filter 2.8s ease; }
-    .zi1 { top: -30vh; left: 5vw; width: 35vw; height: 30vh; }
-    .zi2 { top: -10vh; left: -25vw; width: 20vw; height: 45vh; }
-    .zi3 { left: 27.5vw; width: 25vw; height: 25vh; }
-    .zi4 { top: 27.5vh; left: 5vw; width: 20vw; height: 25vh; }
-    .zi5 { top: 27.5vh; left: -22.5vw; width: 30vw; height: 25vh; }
-    .zi6 { top: 22.5vh; left: 25vw; width: 15vw; height: 15vh; }
+    /* Nine pictures that cover the screen and run past its edges, with narrow gaps: a middle
+       column (the video in the centre) and two staggered outer columns. */
+    .zi0 { width: 34vw; height: 30vh; }
+    .zi1 { left: 0; top: -38.2vh; width: 34vw; height: 44vh; }
+    .zi2 { left: 0; top: 38.2vh; width: 34vw; height: 44vh; }
+    .zi3 { left: -41vw; top: -32.2vh; width: 44vw; height: 44vh; }
+    .zi4 { left: -41vw; top: 6vh; width: 44vw; height: 30vh; }
+    .zi5 { left: -41vw; top: 44.2vh; width: 44vw; height: 44vh; }
+    .zi6 { left: 41vw; top: -44.2vh; width: 44vw; height: 44vh; }
+    .zi7 { left: 41vw; top: -6vh; width: 44vw; height: 30vh; }
+    .zi8 { left: 41vw; top: 32.2vh; width: 44vw; height: 44vh; }
     .stage.zp-out .zi { opacity: 1; transform: none; }
-    .stage.zp-out .zt:nth-child(2) .zi { transition-delay: .15s; } .stage.zp-out .zt:nth-child(3) .zi { transition-delay: .25s; }
-    .stage.zp-out .zt:nth-child(4) .zi { transition-delay: .35s; } .stage.zp-out .zt:nth-child(5) .zi { transition-delay: .45s; }
-    .stage.zp-out .zt:nth-child(6) .zi { transition-delay: .55s; } .stage.zp-out .zt:nth-child(7) .zi { transition-delay: .65s; }
     .stage.zp-zoom .zt { transform: scale(var(--s)); }
     .stage.zp-zoom .zi img, .stage.zp-zoom .zi video { filter: none; }
     .menu label { margin-top: 10px; color: var(--dim); font-size: 13px; display: flex; gap: 8px; align-items: center; cursor: pointer; }
@@ -136,13 +140,13 @@
 <body>
 <div class="menu" id="menu">
     <h1>Intro options</h1>
-    <p>Five openings in a spy-film style, built round the logo, each ending in a zoom parallax onto the home page. Tap one to play it; tap the screen to go back.</p>
+    <p>Five openings in a spy-film style, built round the logo, with a zoom parallax onto the home page (5 opens on it). Tap one to play it; tap the screen to go back.</p>
     <button data-o="1"><b>1 · Light sweep</b><small>A beam of light passes over the logo in the dark</small></button>
     <button data-o="2"><b>2 · Ink</b><small>The logo written by hand in a fine line</small></button>
     <button data-o="3"><b>3 · Kaleidoscope</b><small>Twelve logos turning, gathering into one</small></button>
     <button data-o="4"><b>4 · Credits</b><small>A line opens into a film-wide window of titles</small></button>
-    <button data-o="5"><b>5 · Smoke</b><small>The logo surfaces out of drifting smoke</small></button>
-    <label><input type="checkbox" id="zpOn" checked> End with the zoom parallax</label>
+    <button data-o="5"><b>5 · Zoom + smoke</b><small>A zoom parallax onto the home video, then the logo surfaces out of smoke</small></button>
+    <label><input type="checkbox" id="zpOn" checked> Zoom parallax</label>
 </div>
 <div class="stage" id="stage"></div>
 
@@ -173,12 +177,14 @@
             return '<div class="smoke s1"></div><div class="smoke s2"></div><div class="smoke s3"></div><div class="center">' + LOGO + TAG + '</div>';
         }
     };
+    var ZOOM_FIRST = { 5: true };   // these open on the zoom parallax and end on the logo
     var LEN = { 1: 5200, 2: 5400, 3: 6000, 4: 7400, 5: 5600 };   // when each one's logo is fully shown
     // The collage: [scale it zooms to, picture]. The first (centre) is the home page's video.
+    // The centre zooms ×3.4 (just past the screen); the rest faster, so they fly out past the edges.
     var TILES = [
-        [4, 'video'], [5, 'assets/hero/women-editorial.jpg'], [6, 'assets/hero/art-sculpture.jpg'],
-        [5, 'assets/hero/men-slide.jpg'], [6, 'assets/hero/art-canvas.jpg'], [8, 'assets/hero/unisex-slide.jpg'],
-        [9, 'assets/hero/art-home-glass.jpg']
+        [3.4, 'video'], [4.2, 'assets/hero/women-editorial.jpg'], [4.6, 'assets/hero/art-sculpture.jpg'],
+        [5, 'assets/hero/men-slide.jpg'], [4.4, 'assets/hero/art-canvas.jpg'], [5.4, 'assets/hero/unisex-slide.jpg'],
+        [5.2, 'assets/hero/art-home-glass.jpg'], [4.5, 'assets/hero/kids-slide.jpg'], [5.6, 'assets/hero/women-slide.jpg']
     ];
     function collage() {
         var z = document.createElement('div'); z.className = 'zp';
@@ -186,7 +192,7 @@
             var media = t[1] === 'video'
                 ? '<video src="assets/hero/intro.mp4" poster="assets/hero/intro-poster.jpg" muted loop playsinline autoplay preload="auto"></video>'
                 : '<img src="' + t[1] + '" alt="">';
-            z.insertAdjacentHTML('beforeend', '<div class="zt" style="--s:' + t[0] + '"><div class="zi zi' + i + '">' + media + '</div></div>');
+            z.insertAdjacentHTML('beforeend', '<div class="zt" style="--s:' + t[0] + '"><div class="zi zi' + i + '" style="transition-delay:' + (i * 0.07).toFixed(2) + 's">' + media + '</div></div>');
         });
         return z;
     }
@@ -195,16 +201,28 @@
         timers.forEach(clearTimeout); timers = [];
         stage.className = 'stage on';
         stage.innerHTML = '';
-        var wrap = document.createElement('div');
-        wrap.className = 'ow o' + n;
-        stage.appendChild(wrap);
-        wrap.innerHTML = build[n]();
         var zp = document.getElementById('zpOn').checked, end = LEN[n];
-        if (zp) {
+        function logo() {
+            var wrap = document.createElement('div');
+            wrap.className = 'ow o' + n;
+            stage.appendChild(wrap);
+            wrap.innerHTML = build[n]();
+        }
+        if (zp && ZOOM_FIRST[n]) {
+            // The zoom first: the pictures, then the zoom onto the video, then the logo over it.
             stage.appendChild(collage());
-            timers.push(setTimeout(function () { stage.classList.add('zp-out'); }, LEN[n]));
-            timers.push(setTimeout(function () { stage.classList.add('zp-zoom'); }, LEN[n] + 1700));
-            end = LEN[n] + 1700 + 2900;
+            timers.push(setTimeout(function () { stage.classList.add('zp-out'); }, 60));
+            timers.push(setTimeout(function () { stage.classList.add('zp-zoom'); }, 1500));
+            timers.push(setTimeout(logo, 1500 + 2500));
+            end = 1500 + 2500 + LEN[n];
+        } else {
+            logo();
+            if (zp) {
+                stage.appendChild(collage());
+                timers.push(setTimeout(function () { stage.classList.add('zp-out', 'zp-away'); }, LEN[n]));
+                timers.push(setTimeout(function () { stage.classList.add('zp-zoom'); }, LEN[n] + 1700));
+                end = LEN[n] + 1700 + 2900;
+            }
         }
         // (option 3 reaches for stage.firstChild — the wrap — when it gathers)
         var hint = document.createElement('div'); hint.className = 'hint'; hint.textContent = 'Tap to go back';
