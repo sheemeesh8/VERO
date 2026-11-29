@@ -76,7 +76,7 @@
             var img = g.querySelector('img'); if (!img || !img.naturalWidth) return;
             var w = g.offsetHeight * img.naturalWidth / img.naturalHeight;
             var back = !!g.closest('.bi-far');
-            var show = Math.min(w / 2, W * (back ? 0.42 : 0.32));
+            var show = Math.min(w / 2, W * (back ? 0.36 : 0.30));
             var left = g.dataset.side === 'l' ? show - w : W - show;
             g.style.width = w + 'px';
             g.style.left = left + 'px';
