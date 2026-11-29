@@ -58,11 +58,11 @@
         frame.style.transform = 'scale(' + f.toFixed(4) + ')';
         if (far) {
             far.style.transform = 'scale(' + (Math.pow(f, 1.25) * (1 + p * 0.4)).toFixed(4) + ')';
-            far.style.opacity = (1 - smooth(0.55, 0.9, p)).toFixed(3);
+            far.style.opacity = (1 - smooth(0.5, 0.78, p)).toFixed(3);
         }
         if (near) {
             near.style.transform = 'scale(' + (Math.pow(f, 1.6) * (1 + p * 1.0)).toFixed(4) + ')';
-            near.style.opacity = (1 - smooth(0.45, 0.8, p)).toFixed(3);
+            near.style.opacity = (1 - smooth(0.4, 0.68, p)).toFixed(3);
         }
         el.classList.toggle('bi-moving', p > 0.02);
     }
