@@ -1081,8 +1081,10 @@
         .vd-e .vero-drawer-nav a { font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; text-transform: none; letter-spacing: .2px; }
         .vd-e .vero-drawer-nav a:hover { transform: none; }
         /* The account card */
-        .vd-e .vero-drawer-nav a.vd-me { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: #fff;
-            border: 1px solid #1b1916; color: #1b1916; }
+        .vd-e .vero-drawer-nav a.vd-me { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: #1b1916;
+            border: 1px solid #1b1916; color: #fff; }
+        .vd-e .vero-drawer-nav a.vd-me .vd-me-t small { color: rgba(255,255,255,0.62); }
+        .vd-e .vero-drawer-nav a.vd-me .vd-ch { color: rgba(255,255,255,0.7); }
         .vd-e .vd-av { flex: none; width: 42px; height: 42px; border-radius: 50% !important; overflow: hidden; background: #ddd6cb center / cover no-repeat;
             display: grid; place-items: center; font-size: 13px; font-weight: 600; letter-spacing: .5px; color: #1b1916; }
         .vd-e .vd-me-t { display: grid; gap: 3px; min-width: 0; }
