@@ -33,7 +33,7 @@
     if (reduce || location.hash || (seen && !force)) { el.parentNode.removeChild(el); return; }
     try { sessionStorage.setItem('vero_intro_seen', '1'); } catch (e) {}
 
-    var H = 'assets/hero/';
+    var H = 'assets/hero/intro-tiles/';              // small black-and-white copies, quick to load
     // [the scale it zooms to, picture]; the centre (first, the hero's ground) goes ×2.35, just past the screen.
     var TILES = [
         [2.35, 'ground'], [3.0, 'women-editorial.jpg'], [3.3, 'art-sculpture.jpg'],
@@ -46,7 +46,7 @@
             ? '<div class="bi-ground"></div>'
             : '<img src="' + H + t[1] + '" alt="" decoding="async">';
         zp.insertAdjacentHTML('beforeend', '<div class="bi-zt" style="--s:' + t[0] + '"><div class="bi-zi bi-zi' + i +
-            '" style="transition-delay:' + (i * 0.04).toFixed(2) + 's">' + media + '</div></div>');
+            '">' + media + '</div></div>');
     });
 
     root.classList.add('bi-on');                    // holds the page's scroll
@@ -68,14 +68,29 @@
         ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.removeEventListener(t, end, true); });
     }
 
-    // All of it in five seconds, from opening to the finished hero:
-    // pictures 0.05 · zoom 0.6–2.25 · logo 2.25–3.5 · logo away 3.5–4.0 · hand-over 4.0–5.0.
-    later(function () { stage('collage'); }, 50);
-    later(function () { stage('zoom'); }, 600);
-    later(function () { stage('hero'); }, 600 + 1650);       // the zoom (1.6s) has filled the screen
-    later(function () { stage('logo'); }, 2250);
-    later(function () { stage('out'); }, 2250 + 1250);       // the logo has surfaced (0.8s) and held
-    later(end, 2250 + 1250 + 500);
+    // The clock starts once the pictures are in (at most 1s of waiting, on a slow line), so
+    // they are seen before the zoom takes them away. Then, in under five seconds in all:
+    // pictures 0–0.9 · zoom 0.9–2.35 · logo 2.35–3.35 · logo away 3.35–3.75 · hand-over 3.75–4.75.
+    function run() {
+        stage('collage');
+        later(function () { stage('zoom'); }, 900);
+        later(function () { stage('hero'); }, 900 + 1450);   // the zoom (1.4s) has filled the screen
+        later(function () { stage('logo'); }, 2350);
+        later(function () { stage('out'); }, 2350 + 1000);   // the logo has surfaced (0.7s) and held
+        later(end, 2350 + 1000 + 400);
+    }
+    var imgs = [].slice.call(el.querySelectorAll('.bi-zp img')), left = imgs.length, started = false;
+    function start() {
+        if (started || ended) return; started = true;
+        requestAnimationFrame(function () { requestAnimationFrame(run); });
+    }
+    imgs.forEach(function (im) {
+        if (im.complete) { if (--left === 0) start(); return; }
+        im.addEventListener('load', function () { if (--left === 0) start(); });
+        im.addEventListener('error', function () { if (--left === 0) start(); });
+    });
+    if (!imgs.length) start();
+    later(start, 1000);
 
     ['click', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { window.addEventListener(t, end, { capture: true, passive: true }); });
 })();
