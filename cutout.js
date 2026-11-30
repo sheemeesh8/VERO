@@ -239,10 +239,92 @@ function veroCutoutApplyMatte(full, cut) {
     const matte = mctx.getImageData(0, 0, w, h).data;
     const alpha = new Uint8ClampedArray(w * h);
     for (let p = 0; p < w * h; p++) alpha[p] = matte[p * 4 + 3];
+    veroCutoutSnapEdges(px, alpha, w, h);
     veroCutoutRefine(px, alpha, w, h);
     for (let p = 0; p < w * h; p++) px[p * 4 + 3] = alpha[p];
     ctx.putImageData(photo, 0, 0);
     return full;
+}
+
+/* Snap the matte's edge to the photo's own edges. The model's matte is made
+   at ~1024px and scaled up, so its edge is a soft blur that wanders a few
+   pixels off the real outline of the piece. A guided filter (He et al.) re-fits
+   the matte, in every small window, as a straight function of the photo's
+   brightness there: where the photo has an edge, the matte gets one in exactly
+   that place; where it is flat, the matte stays as it was. Run the fast way —
+   the fit is made on a quarter-size copy and applied at full size — so it costs
+   a fraction of a second and little memory, even on a phone. */
+function veroCutoutSnapEdges(px, alpha, w, h) {
+    const S = 4;                                   // fit on a 1/S copy
+    const lw = Math.max(1, Math.ceil(w / S)), lh = Math.max(1, Math.ceil(h / S)), ln = lw * lh;
+    const r = Math.max(2, Math.round(Math.min(w, h) / 160 / S));   // window radius on the copy (~13px full size at 2048)
+    const eps = 0.0004;                            // how strong an edge must be to move the matte
+    const I = new Float32Array(ln), P = new Float32Array(ln);
+    // Down-sample: average each S×S block (brightness of the photo, the matte).
+    const cnt = new Float32Array(ln);
+    for (let y = 0; y < h; y++) {
+        const ly = (y / S) | 0;
+        for (let x = 0; x < w; x++) {
+            const q = ly * lw + ((x / S) | 0), p = y * w + x;
+            I[q] += (0.299 * px[p * 4] + 0.587 * px[p * 4 + 1] + 0.114 * px[p * 4 + 2]) / 255;
+            P[q] += alpha[p] / 255;
+            cnt[q]++;
+        }
+    }
+    for (let q = 0; q < ln; q++) { I[q] /= cnt[q]; P[q] /= cnt[q]; }
+    // Box mean over a (2r+1)² window, separable, with edge clamping.
+    const tmp = new Float32Array(ln);
+    function box(src, dst) {
+        for (let y = 0; y < lh; y++) {
+            const row = y * lw;
+            let acc = 0;
+            for (let x = -r; x <= r; x++) acc += src[row + Math.min(lw - 1, Math.max(0, x))];
+            for (let x = 0; x < lw; x++) {
+                tmp[row + x] = acc / (2 * r + 1);
+                acc += src[row + Math.min(lw - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+            }
+        }
+        for (let x = 0; x < lw; x++) {
+            let acc = 0;
+            for (let y = -r; y <= r; y++) acc += tmp[Math.min(lh - 1, Math.max(0, y)) * lw + x];
+            for (let y = 0; y < lh; y++) {
+                dst[y * lw + x] = acc / (2 * r + 1);
+                acc += tmp[Math.min(lh - 1, y + r + 1) * lw + x] - tmp[Math.max(0, y - r) * lw + x];
+            }
+        }
+    }
+    const mI = new Float32Array(ln), mP = new Float32Array(ln), mII = new Float32Array(ln), mIP = new Float32Array(ln);
+    const II = new Float32Array(ln), IP = new Float32Array(ln);
+    for (let q = 0; q < ln; q++) { II[q] = I[q] * I[q]; IP[q] = I[q] * P[q]; }
+    box(I, mI); box(P, mP); box(II, mII); box(IP, mIP);
+    const A = II, B = IP, K = I;                   // reuse the buffers
+    for (let q = 0; q < ln; q++) {
+        const v = mII[q] - mI[q] * mI[q], c = mIP[q] - mI[q] * mP[q];
+        A[q] = c / (v + eps); B[q] = mP[q] - A[q] * mI[q];
+        // How much the photo itself shows an edge here (0 flat → 1 a clear edge).
+        // Where it does not (a white shirt on a white sheet), the fit would only
+        // blur the matte, so the model's own edge is kept instead.
+        K[q] = v / (v + eps * 4);
+    }
+    box(A, mII); box(B, mIP); box(K, mI);          // mean a, mean b, mean edge strength
+    // Apply at full size (a and b bilinearly up-sampled), only near the edge:
+    // where the matte is certain (fully in or fully out) it is left alone.
+    for (let y = 0; y < h; y++) {
+        const fy = Math.min(lh - 1, Math.max(0, (y + 0.5) / S - 0.5)), y0 = fy | 0, y1 = Math.min(lh - 1, y0 + 1), ty = fy - y0;
+        for (let x = 0; x < w; x++) {
+            const p = y * w + x, a0 = alpha[p];
+            const fx = Math.min(lw - 1, Math.max(0, (x + 0.5) / S - 0.5)), x0 = fx | 0, x1 = Math.min(lw - 1, x0 + 1), tx = fx - x0;
+            const q00 = y0 * lw + x0, q01 = y0 * lw + x1, q10 = y1 * lw + x0, q11 = y1 * lw + x1;
+            const mp = (P[q00] * (1 - tx) + P[q01] * tx) * (1 - ty) + (P[q10] * (1 - tx) + P[q11] * tx) * ty;
+            if (mp < 0.04 || mp > 0.96) continue;   // inside the piece or out in the backdrop: not the outline
+            const a = (mII[q00] * (1 - tx) + mII[q01] * tx) * (1 - ty) + (mII[q10] * (1 - tx) + mII[q11] * tx) * ty;
+            const b = (mIP[q00] * (1 - tx) + mIP[q01] * tx) * (1 - ty) + (mIP[q10] * (1 - tx) + mIP[q11] * tx) * ty;
+            const g = (0.299 * px[p * 4] + 0.587 * px[p * 4 + 1] + 0.114 * px[p * 4 + 2]) / 255;
+            const k = (mI[q00] * (1 - tx) + mI[q01] * tx) * (1 - ty) + (mI[q10] * (1 - tx) + mI[q11] * tx) * ty;
+            const v = Math.min(1, Math.max(0, a * g + b));
+            alpha[p] = Math.round(k * v * 255 + (1 - k) * a0);
+        }
+    }
 }
 
 /* The model works at about 1024px and paints its matte in soft blobs: thin
@@ -266,7 +348,12 @@ function veroCutoutRefine(px, alpha, w, h) {
     if (cnt < 200) return;
     const mr = sr / cnt, mg = sg / cnt, mb = sb / cnt;
     const sd = Math.sqrt(Math.max(0, (qr / cnt - mr * mr + qg / cnt - mg * mg + qb / cnt - mb * mb) / 3));
-    if (sd > 20) return;                                   // busy backdrop: trust the model
+    if (sd > 20) {
+        // A textured backdrop (a sheet with folds): too uneven to follow in from
+        // the outside, but plain enough to recognise inside a closed gap.
+        if (sd <= 32) veroCutoutClearHoles(px, alpha, w, h, mr, mg, mb, sd, Math.min(40, 1.8 * sd));
+        return;                                            // busy backdrop: trust the model
+    }
     const tol = Math.max(12, 2.6 * sd), tol2 = tol * tol * 3;
     const near = (p) => {
         const dr = px[p * 4] - mr, dg = px[p * 4 + 1] - mg, db = px[p * 4 + 2] - mb;
@@ -300,6 +387,53 @@ function veroCutoutRefine(px, alpha, w, h) {
         const dr = px[p * 4] - mr, dg = px[p * 4 + 1] - mg, db = px[p * 4 + 2] - mb;
         const d2 = dr * dr + dg * dg + db * db;
         if (d2 < soft2) alpha[p] = Math.min(alpha[p], Math.round(255 * (Math.sqrt(d2) - Math.sqrt(tol2)) / (Math.sqrt(soft2) - Math.sqrt(tol2))));
+    }
+    veroCutoutClearHoles(px, alpha, w, h, mr, mg, mb, sd, tol);
+}
+
+/* Backdrop seen through a closed gap — inside a bag's handle loop, between an
+   arm and the body, through a chair's back — is cut off from the backdrop
+   outside, so the flood above never reaches it, and the model often keeps it.
+   Each patch of backdrop-coloured pixels left inside the piece is looked at on
+   its own: if it is backdrop-plain (as even as the backdrop itself) and only a
+   modest part of the piece, it is a gap, and it goes clear. A white garment on
+   a white sheet is most of the piece, so it is never mistaken for a gap. */
+function veroCutoutClearHoles(px, alpha, w, h, mr, mg, mb, sd, tol) {
+    const n = w * h;
+    const t2 = tol * tol * 3 * 1.4;
+    let fg = 0;
+    for (let p = 0; p < n; p++) if (alpha[p] > 6) fg++;
+    if (!fg) return;
+    const inPatch = new Uint8Array(n);
+    for (let p = 0; p < n; p++) {
+        if (alpha[p] <= 6) continue;
+        const dr = px[p * 4] - mr, dg = px[p * 4 + 1] - mg, db = px[p * 4 + 2] - mb;
+        if (dr * dr + dg * dg + db * db <= t2) inPatch[p] = 1;
+    }
+    const seen = new Uint8Array(n), stack = new Int32Array(n), members = new Int32Array(n);
+    const minSize = Math.max(60, Math.round(n * 0.0004)), maxSize = fg * 0.2;
+    for (let s0 = 0; s0 < n; s0++) {
+        if (!inPatch[s0] || seen[s0]) continue;
+        let sp = 0, m = 0, sr = 0, sg = 0, sb = 0, qq = 0, edge = 0;
+        stack[sp++] = s0; seen[s0] = 1;
+        while (sp) {
+            const p = stack[--sp]; members[m++] = p;
+            const r = px[p * 4], g = px[p * 4 + 1], b = px[p * 4 + 2];
+            sr += r; sg += g; sb += b; qq += r * r + g * g + b * b;
+            const x = p % w;
+            const nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p >= w ? p - w : -1, p + w < n ? p + w : -1];
+            for (let k = 0; k < 4; k++) {
+                const q = nb[k];
+                if (q < 0) { edge++; continue; }
+                if (inPatch[q] && !seen[q]) { seen[q] = 1; stack[sp++] = q; }
+            }
+        }
+        if (m < minSize || m > maxSize || edge) continue;   // too small, too big, or on the photo's border
+        const cr = sr / m, cg = sg / m, cb = sb / m;
+        const csd = Math.sqrt(Math.max(0, (qq / m - cr * cr - cg * cg - cb * cb) / 3));
+        const dm = Math.sqrt(((cr - mr) ** 2 + (cg - mg) ** 2 + (cb - mb) ** 2) / 3);
+        if (dm > tol * 0.5 || csd > Math.max(10, sd * 1.8)) continue;   // a print or a pale part of the piece, not backdrop
+        for (let k = 0; k < m; k++) alpha[members[k]] = 0;
     }
 }
 
