@@ -983,7 +983,7 @@ h3, h4, h5, h6, p,
                         <button class="pfx-msg" type="button" aria-label="Message"
                             onclick="var m=document.getElementById('messageBtn');if(m)m.click();">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="currentColor" stroke="none"/><path d="M3 5l9 7 9-7" stroke="#fff"/></svg>
-                            <span class="pfx-msg-label">Message</span>
+                            <span class="pfx-msg-label">Send message</span>
                         </button>
                         <button class="pfx-follow" id="pfPlus" type="button" aria-label="Follow"
                             onclick="var fb=document.getElementById('followBtn');if(fb){fb.click();var on=fb.classList.contains('following');this.classList.toggle('is-following',on);this.querySelector('.dn-follow-label').textContent=on?'Following':'Follow';}">
@@ -1347,7 +1347,9 @@ h3, h4, h5, h6, p,
         // Message — open the chats page to start a conversation with this member.
         (function wireMessage(){
             const btn = document.getElementById('messageBtn');
-            if (btn) btn.addEventListener('click', function(){ location.href = 'chats.html'; });
+            if (btn) btn.addEventListener('click', function(){
+                location.href = 'chats.html' + (BUYER.name ? '?with=' + encodeURIComponent(BUYER.name) : '');
+            });
         })();
         // Share — use the native share sheet when available, else copy the link.
         (function wireShare(){
@@ -1513,18 +1515,66 @@ h3, h4, h5, h6, p,
             return String(v).trim();
         }
         function escAttr(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+        // A carousel: the slide in the middle is the chosen gender (full size); the ones
+        // beside it shrink and go under glass as they move away. Swiping or tapping a
+        // slide brings it to the middle and filters the products below.
         function renderGenderRail(list) {
             const host = document.getElementById('pfxGender'), rail = document.getElementById('pfxGenderRail');
             if (!host) return;
             host.hidden = !PRODUCTS.length;
-            rail.innerHTML = GENDERS.map(g => {
-                const mine = g.id === 'all' ? list : list.filter(p => genderOf(p) === g.id);
-                return `<button type="button" class="pfx-gtile${g.id === pfxGenderSel ? ' is-on' : ''}" data-g="${g.id}"
-                            style="background-image:url('${escAttr(g.img)}')">
-                            <span class="pfx-gname">${g.label}</span><span class="pfx-gcount">${mine.length} item${mine.length === 1 ? '' : 's'}</span>
-                        </button>`;
-            }).join('');
+            if (rail.children.length !== GENDERS.length) {
+                rail.innerHTML = GENDERS.map(g =>
+                    `<button type="button" class="pfx-gtile" data-g="${g.id}" aria-label="${g.label}">` +
+                        `<span class="pfx-gphoto" style="background-image:url('${escAttr(g.img)}')"></span>` +
+                        `<span class="pfx-gglass" aria-hidden="true"></span>` +
+                        `<span class="pfx-gname">${g.label}</span><span class="pfx-gcount"></span></button>`).join('');
+                requestAnimationFrame(() => gCenterOn(pfxGenderSel, false));
+            }
+            [].forEach.call(rail.children, (b, i) => {
+                const g = GENDERS[i];
+                const n = (g.id === 'all' ? list : list.filter(p => genderOf(p) === g.id)).length;
+                b.querySelector('.pfx-gcount').textContent = n + ' item' + (n === 1 ? '' : 's') + ' available';
+                b.classList.toggle('is-on', g.id === pfxGenderSel);
+                b.setAttribute('aria-pressed', g.id === pfxGenderSel ? 'true' : 'false');
+            });
+            gMark();
         }
+        function gCenterOn(id, smooth) {
+            const rail = document.getElementById('pfxGenderRail');
+            const t = rail && rail.querySelector(`[data-g="${id}"]`);
+            if (!t) return;
+            rail.scrollTo({ left: t.offsetLeft + t.offsetWidth / 2 - rail.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
+            gMark();
+        }
+        // Each slide's distance from the middle (0 in the middle → 1 a slide away)
+        // drives its size and its glass.
+        function gMark() {
+            const rail = document.getElementById('pfxGenderRail');
+            if (!rail || !rail.children.length) return null;
+            const mid = rail.scrollLeft + rail.clientWidth / 2;
+            let best = null, bestD = 1e9;
+            [].forEach.call(rail.children, t => {
+                const off = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid);
+                t.style.setProperty('--d', Math.min(1, off / (t.offsetWidth || 1)).toFixed(3));
+                if (off < bestD) { bestD = off; best = t; }
+            });
+            [].forEach.call(rail.children, t => t.classList.toggle('is-center', t === best));
+            return best;
+        }
+        function gPick() {
+            const best = gMark();
+            if (best && best.dataset.g !== pfxGenderSel) { pfxGenderSel = best.dataset.g; pfxCatSel = 'all'; renderFeed(); }
+        }
+        (function () {
+            const rail = document.getElementById('pfxGenderRail');
+            if (!rail) return;
+            let raf = 0, idle = 0;
+            rail.addEventListener('scroll', () => {
+                cancelAnimationFrame(raf); raf = requestAnimationFrame(gMark);
+                clearTimeout(idle); idle = setTimeout(gPick, 180);
+            }, { passive: true });
+            window.addEventListener('resize', () => gCenterOn(pfxGenderSel, false));
+        })();
         // ---- Item-type chips ----
         function renderChips(list) {
             const host = document.getElementById('pfxChips');
@@ -1554,7 +1604,11 @@ h3, h4, h5, h6, p,
         }
         document.addEventListener('click', function (e) {
             const g = e.target.closest('.pfx-gtile');
-            if (g) { pfxGenderSel = g.dataset.g; pfxCatSel = 'all'; renderFeed(); return; }
+            if (g) {
+                if (g.classList.contains('is-center')) { pfxGenderSel = g.dataset.g; pfxCatSel = 'all'; renderFeed(); }
+                else gCenterOn(g.dataset.g, true);   // the scroll settles, then gPick() filters
+                return;
+            }
             const c = e.target.closest('.pfx-chip');
             if (c) { pfxCatSel = c.dataset.c; renderFeed(); return; }
             const b = e.target.closest('.pfx-banner-row');
@@ -2016,60 +2070,160 @@ h3, h4, h5, h6, p,
     #feed .pfx-banner-row:not(#zz) { grid-column: 1 / -1; display: block; margin: 6px -6px; max-width: none; height: 190px; }
     #feedHead:not(#zz) { display: none !important; }
 </style>
-<!-- Storefront hero — "vertical name": the store's name runs large up the left
-     edge of the cover photo (bottom → top), and the Open / On a break + location
-     line sits small, spaced and right-aligned in the bottom-right corner over a
-     thin gold hairline. Only the photo changes; the white part stays as is.
-     The name's size is fitted to the cover height by fitVerticalName() below. -->
-<style id="pfx-hero-vertical">
-    html.pfx-seller #hero.pfx .pfx-names:not(#zz):not(#zz):not(#zz) {
-        left: 4px; right: auto; bottom: calc(100% + 22px);
-        writing-mode: vertical-rl; transform: rotate(180deg); text-align: left;
+<!-- Storefront (?for=seller) — the reference layout:
+     1. the cover photo with the store's name in it, large, and under the name a
+        small slider that turns between "N Items on air" and "N Followers";
+     2. under it two buttons: Follow (black) and Send message (outlined, opens the
+        chat with this seller);
+     3. the promoted pieces, two to a slide, moving on by themselves (push);
+     4. the gender carousel: the chosen slide large, its neighbours smaller under glass;
+     5. six product cards, a banner, then the rest of the cards (renderFeed). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&display=swap">
+<style id="sf-storefront">
+    /* ---- 1. Hero ---- */
+    html.pfx-seller .pfx .pfx-cover::after {
+        background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,.30) 45%, rgba(0,0,0,.42) 100%) !important;
     }
-    html.pfx-seller #hero.pfx .pfx-name:not(#zz):not(#zz):not(#zz) {
-        font-size: var(--pfx-vname, 104px) !important; line-height: .92 !important;
-        font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important;
-        flex-wrap: nowrap !important; gap: 0 .22em; justify-content: flex-start;
+    .sf-hin { display: none; }
+    html.pfx-seller .sf-hin {
+        display: flex; flex-direction: column; align-items: center; position: absolute; z-index: 2;
+        left: 16px; right: 16px; top: 36%; transform: translateY(-50%); text-align: center; color: #fff; pointer-events: none;
     }
-    html.pfx-seller #hero.pfx .pfx-name #storeName:not(#zz),
-    html.pfx-seller #hero.pfx .pfx-name #storeLast:not(#zz) { white-space: nowrap !important; overflow: visible; }
-    html.pfx-seller #hero.pfx .pfx-handle:not(#zz) { display: none !important; }
-    html.pfx-seller #hero.pfx .pfx-store-line:not(#zz):not(#zz):not(#zz) {
-        left: auto; right: 22px; bottom: calc(100% + 30px); max-width: 58%;
-        flex-direction: column; align-items: flex-end; gap: 7px; text-align: right;
-        font-size: 10.5px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase;
-        color: rgba(255,255,255,.9);
+    html.pfx-seller .sf-hname:not(#a):not(#b):not(#c):not(#d):not(#e) {
+        font-family: 'Archivo', 'Raleway', sans-serif !important; font-stretch: 125%; font-weight: 800;
+        font-size: var(--sf-hname, 76px); line-height: .95; letter-spacing: -.01em; text-transform: uppercase;
+        white-space: nowrap; color: #fff; text-shadow: 0 2px 24px rgba(0,0,0,.18);
     }
-    html.pfx-seller #hero.pfx .pfx-store-line > *:not(#zz) { border-left: 0 !important; padding-left: 0 !important; margin-left: 0 !important; }
-    html.pfx-seller #hero.pfx .pfx-store-line::after {
-        content: ""; width: 60px; height: 1px; margin-top: 5px; background: #d9c08a;
+    html.pfx-seller .sf-hstat { position: relative; height: 26px; width: 100%; margin-top: 16px; overflow: hidden; pointer-events: auto; cursor: pointer; }
+    html.pfx-seller .sf-hs {
+        position: absolute; left: 0; right: 0; top: 0; line-height: 26px;
+        font-size: 17px; font-weight: 300; letter-spacing: .02em; color: #fff;
+        opacity: 0; transform: translateY(100%); transition: transform .6s cubic-bezier(.22,1,.36,1), opacity .6s ease;
+    }
+    html.pfx-seller .sf-hs b { font-weight: 600; margin-right: 6px; }
+    html.pfx-seller .sf-hs.is-on { opacity: 1; transform: none; }
+    html.pfx-seller .sf-hs.is-out { opacity: 0; transform: translateY(-100%); }
+    /* The old name / store line / numbers / bio under the cover give way to the buttons. */
+    html.pfx-seller .pfx .pfx-names:not(#zz):not(#zz):not(#zz),
+    html.pfx-seller .pfx .pfx-store-line:not(#zz):not(#zz):not(#zz),
+    html.pfx-seller .pfx .pfx-stats:not(#zz):not(#zz),
+    html.pfx-seller .pfx .pfx-bio:not(#zz):not(#zz),
+    html.pfx-seller .pfx .pfx-socials:not(#zz):not(#zz),
+    html.pfx-seller .pfx-chips:not(#zz),
+    html.pfx-seller #pfxPromo .pfx-sec-head,
+    html.pfx-seller #pfxGender .pfx-sec-head { display: none !important; }
+
+    /* ---- 2. Follow + Send message ---- */
+    html.pfx-seller .pfx .pfx-body:not(#zz):not(#zz):not(#zz):not(#zz) { padding: 22px 30px 6px; }
+    html.pfx-seller .pfx .pfx-actions:not(#zz):not(#zz) {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 460px; margin: 0 auto;
+    }
+    html.pfx-seller .pfx .pfx-msg:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz),
+    html.pfx-seller .pfx .pfx-follow:not(#zz):not(#zz):not(#zz):not(#zz):not(#zz):not(#zz) {
+        height: 56px; border-radius: 20px !important; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+    }
+    html.pfx-seller .pfx .pfx-follow:not(#zz):not(#zz) { background: #000; color: #fff; border: 2px solid #000; }
+    html.pfx-seller .pfx .pfx-follow.is-following:not(#zz):not(#zz) { background: #fff; color: #000; }
+    html.pfx-seller .pfx .pfx-msg:not(#zz):not(#zz) { background: #fff; color: #000; border: 2px solid #000; }
+
+    /* ---- 3. Promoted (push): a little more air above ---- */
+    html.pfx-seller .pfx-duo-sec:not(#zz) { padding-top: 34px; }
+
+    /* ---- 4. Gender carousel: the slide in the middle is full size, the ones
+       beside it shrink and sit under frosted glass (scaled by --d, 0 → 1). ---- */
+    .pfx-gender .pfx-rail:not(#zz) {
+        position: relative; gap: 0; padding: 6px 18% 10px; scroll-padding: 0; scroll-snap-type: x mandatory;
+    }
+    .pfx-gender .pfx-gtile:not(#zz) {
+        --d: 1; width: 100%; aspect-ratio: 3 / 4;   /* the rail's side padding leaves exactly one slide's width */ scroll-snap-align: center; background: none; overflow: visible; outline: 0;
+        transform: scale(calc(1 - .2 * var(--d))); transform-origin: 50% 50%; will-change: transform;
+    }
+    @media (min-width: 701px) {
+        .pfx-gender .pfx-rail:not(#zz) { padding-left: 29%; padding-right: 29%; }
+    }
+    .pfx-gender .pfx-gtile::before, .pfx-gender .pfx-gtile::after { display: none !important; }
+    .pfx-gphoto { position: absolute; inset: 0; background: #ddd center 22% / cover no-repeat; overflow: hidden; }
+    .pfx-gphoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%); }
+    .pfx-gglass {
+        position: absolute; inset: 0; z-index: 1; opacity: var(--d); pointer-events: none;
+        background: linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.12) 42%, rgba(255,255,255,.22) 100%);
+        -webkit-backdrop-filter: blur(7px) saturate(140%); backdrop-filter: blur(7px) saturate(140%);
+        box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.8);
+    }
+    .pfx-gender .pfx-gname:not(#zz), .pfx-gender .pfx-gcount:not(#zz) { z-index: 2; opacity: calc(1 - var(--d)); }
+    .pfx-gender .pfx-gname:not(#zz) {
+        left: 20px; right: 12px; bottom: 44px; font-size: 22px; font-weight: 300; letter-spacing: .28em; white-space: nowrap; text-transform: uppercase;
+    }
+    .pfx-gender .pfx-gcount:not(#zz) { left: 20px; bottom: 22px; font-size: 11px; letter-spacing: .18em; opacity: calc(.9 - var(--d)); }
+    @media (prefers-reduced-motion: no-preference) {
+        .pfx-gender .pfx-gtile:not(#zz) { transition: transform .12s linear; }
     }
 </style>
 <script>
-(function fitVerticalName() {
-    // Largest name size (up to 120px) that still fits between the bottom of the
-    // cover and the Back button at its top.
+(function sfHero() {
+    if (!document.documentElement.classList.contains('pfx-seller')) return;
+    var cover = document.getElementById('dnBg');
+    if (!cover) return;
+    var txt = function (id) { var e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
+    var box = document.createElement('div');
+    box.className = 'sf-hin';
+    box.innerHTML = '<div class="sf-hname" role="heading" aria-level="1"></div>' +
+        '<div class="sf-hstat" title="Followers"><span class="sf-hs is-on"></span><span class="sf-hs"></span></div>';
+    cover.appendChild(box);
+    var nameEl = box.querySelector('.sf-hname');
+    nameEl.textContent = [txt('storeName'), txt('storeLast')].filter(Boolean).join(' ');
+    var slides = box.querySelectorAll('.sf-hs');
+    function fill() {
+        slides[0].innerHTML = '<b>' + (txt('itemCount') || '0') + '</b>Items on air';
+        slides[1].innerHTML = '<b>' + (txt('followers') || '0') + '</b>Followers';
+    }
+    fill();
+    // The name: as large as fits on one line (up to 96px).
     function fit() {
-        var root = document.documentElement;
-        if (!root.classList.contains('pfx-seller')) return;
-        var hero = document.getElementById('hero');
-        var name = hero && hero.querySelector('.pfx-name');
-        var cover = hero && hero.querySelector('.pfx-cover');
-        if (!name || !cover) return;
-        var box = cover.getBoundingClientRect();
-        var avail = box.height - 22 - 92;
-        var fs = Math.round(Math.min(120, box.width * 0.3));
-        hero.style.setProperty('--pfx-vname', fs + 'px');
-        while (fs > 36 && name.getBoundingClientRect().height > avail) {
-            fs -= 4;
-            hero.style.setProperty('--pfx-vname', fs + 'px');
-        }
+        var w = box.clientWidth; if (!w) return;
+        var fs = Math.min(96, Math.round(w * 0.24));
+        nameEl.style.setProperty('--sf-hname', fs + 'px');
+        while (fs > 24 && nameEl.scrollWidth > w) { fs -= 2; nameEl.style.setProperty('--sf-hname', fs + 'px'); }
     }
     fit();
-    window.addEventListener('load', fit);
     window.addEventListener('resize', fit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    setTimeout(fit, 400); setTimeout(fit, 1300);
+    setTimeout(fit, 500);
+    // Turn between the two lines every 3.5 seconds.
+    var i = 0;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setInterval(function () {
+        fill();
+        if (still || document.hidden) return;
+        var cur = slides[i], nxt = slides[(i + 1) % slides.length];
+        cur.classList.remove('is-on'); cur.classList.add('is-out');
+        nxt.classList.remove('is-out'); nxt.classList.add('is-on');
+        setTimeout(function () { cur.classList.remove('is-out'); }, 650);
+        i = (i + 1) % slides.length;
+    }, 3500);
+    box.querySelector('.sf-hstat').addEventListener('click', function () {
+        location.href = 'follows.html#followers';
+    });
+})();
+
+(function sfPromoPush() {
+    // The promoted slider moves on a slide every 4.5 seconds, back to the first
+    // after the last; it holds while it is touched (and a little after).
+    var rail = document.getElementById('pfxPromoRail');
+    if (!rail) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var held = 0;
+    ['pointerdown', 'touchstart', 'wheel'].forEach(function (ev) {
+        rail.addEventListener(ev, function () { held = Date.now() + 8000; }, { passive: true });
+    });
+    setInterval(function () {
+        if (document.hidden || Date.now() < held) return;
+        var w = rail.clientWidth; if (!w || rail.scrollWidth <= w + 2) return;
+        var r = rail.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > window.innerHeight) return;
+        var next = Math.round(rail.scrollLeft / w + 1) * w;
+        rail.scrollTo({ left: next >= rail.scrollWidth - 2 ? 0 : next, behavior: 'smooth' });
+    }, 4500);
 })();
 </script>
 <style id="pfx-embed-css">
