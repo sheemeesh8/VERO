@@ -403,17 +403,35 @@ h3, h4, h5, h6, p,
         .view-front-wrap .view-front:not(#zz):not(#zz):not(#zz) { display: flex !important; width: 100% !important; margin: 0 0 6px !important; }
     </style>
     <style id="area-glass">
-        /* Frosted (milky) glass: the header and the tab bar under it let the page show
-           through, blurred and whitened, as it scrolls beneath them. */
+        /* A white fade in place of frosted glass: one layer behind the main header and the
+           tab bar under it, solid white at the top of the header and thinning to nothing at
+           the tab bar's foot (its height is set by the script below). The bars themselves
+           are see-through: no blur, no lines. */
         .page-header.ph-stuck:not(#zz):not(#zz), .page-header:not(.ph-overlay):not(#zz):not(#zz),
         .sa-nav:not(#zz):not(#zz) {
-            background: rgba(255,255,255,0.38) !important;
-            -webkit-backdrop-filter: blur(12px) saturate(140%) !important; backdrop-filter: blur(12px) saturate(140%) !important;
-            box-shadow: inset 0 -1px 0 rgba(255,255,255,0.35) !important;
+            background: transparent !important;
+            -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+            box-shadow: none !important; border-bottom: 0 !important;
         }
-        .page-header.ph-stuck:not(#zz):not(#zz) { border-bottom-color: rgba(0,0,0,0.06) !important; }
-        .sa-nav:not(#zz):not(#zz) { border-bottom: 1px solid rgba(0,0,0,0.05) !important; }
+        .area-fade { position: fixed; left: 0; right: 0; top: 0; height: var(--area-fade-h, 120px); z-index: 97; pointer-events: none;
+            background: linear-gradient(to bottom, #fff 0%, rgba(255,255,255,0.94) 35%, rgba(255,255,255,0.7) 62%, rgba(255,255,255,0) 100%); }
     </style>
+    <script>
+        // The fade runs from the top of the screen to the foot of the tab bar.
+        (function () {
+            function fit() {
+                var nav = document.querySelector('.sa-nav'); if (!nav) return;
+                var f = document.querySelector('.area-fade');
+                if (!f) { f = document.createElement('div'); f.className = 'area-fade'; f.setAttribute('aria-hidden', 'true'); document.body.appendChild(f); }
+                var r = nav.getBoundingClientRect();
+                document.documentElement.style.setProperty('--area-fade-h', Math.max(0, Math.round(r.bottom)) + 'px');
+            }
+            document.addEventListener('DOMContentLoaded', fit);
+            addEventListener('load', fit); addEventListener('resize', fit);
+            addEventListener('scroll', fit, { passive: true });
+            var n = 0; (function again() { fit(); if (++n < 20) setTimeout(again, 150); })();
+        })();
+    </script>
     <style id="no-area-hero">
         #saHero:not(#zz) { display: none !important; }
         /* With no hero to scroll past, the tab bar is always docked under the header. */
