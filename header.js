@@ -1103,6 +1103,24 @@
         .vd-e .vd-me-t { display: grid; gap: 3px; min-width: 0; }
         .vd-e .vd-me-t b { font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .vd-e .vd-me-t small { font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: #b8433a; }
+        /* The account block: a round profile picture, the numbers on a slider beside it,
+           and the Change profile button under them. */
+        .vd-e .vd-acct { display: grid; gap: 14px; padding: 2px 0 4px; }
+        .vd-e .vd-acct-row { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 50% !important; font-size: 19px;
+            font-weight: 500; letter-spacing: .5px; color: #1b1916; cursor: pointer; justify-content: center; }
+        .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: center / cover no-repeat; }
+        .vd-e .vd-stats { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory;
+            scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+        .vd-e .vd-stats::-webkit-scrollbar { display: none; }
+        .vd-e .vd-stat { flex: 0 0 calc((100% - 8px) / 2.35); scroll-snap-align: start; display: grid; gap: 4px; padding: 11px 12px;
+            border: 1px solid #e4e0da; background: #fff; }
+        .vd-e .vd-stat b { font-size: 19px; font-weight: 500; line-height: 1; color: #1b1916; font-variant-numeric: tabular-nums; }
+        .vd-e .vd-stat small { font-size: 9px; font-weight: 500; letter-spacing: 1.4px; text-transform: uppercase; color: #8a847a; }
+        .vd-e .vd-switch { display: block; width: 100%; padding: 12px 14px; background: #1b1916; color: #fff; border: 1px solid #1b1916;
+            border-radius: 0; font-size: 10.5px; font-weight: 500; letter-spacing: 1.8px; text-transform: uppercase; cursor: pointer; }
+        .vd-e .vd-switch:hover { background: #fff; color: #1b1916; }
+        .vd-e .vd-switch:focus-visible, .vd-e .vero-drawer-nav a.vd-av:focus-visible { outline: 1px solid #1b1916; outline-offset: 3px; }
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
         /* The four shops in one row */
         .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); margin: 14px 0 6px; border: 1px solid #e4e0da; }
@@ -1637,11 +1655,20 @@
                 </button>
             </div>
             <nav class="vero-drawer-nav" aria-label="Menu">
-                <a class="vd-me" id="veroAreaLink" role="button" tabindex="0" onclick="veroCloseDrawer(); veroGoAccount('buyer','profile.html')">
-                    <span class="vd-av" id="veroMeAv"></span>
-                    <span class="vd-me-t"><b id="veroMeName">My Profile</b><small id="veroAreaHeading">Personal area</small></span>
-                    ${DRAWER_CH}
-                </a>
+                <!-- The account: the profile picture (tap for its area), the numbers beside it on a
+                     slider, and a button under them to change to the other profile. -->
+                <div class="vd-acct">
+                    <div class="vd-acct-row">
+                        <a class="vd-av" id="veroAreaLink" role="button" tabindex="0" aria-label="Open my area"
+                           onclick="veroCloseDrawer(); veroGoAccount('buyer','profile.html')"><span id="veroMeAv"></span></a>
+                        <div class="vd-stats" role="list" aria-label="My numbers">
+                            <div class="vd-stat" role="listitem"><b id="veroStFollowers">0</b><small>Followers</small></div>
+                            <div class="vd-stat" role="listitem"><b id="veroStItems">0</b><small>Items</small></div>
+                            <div class="vd-stat" role="listitem"><b id="veroStFollowing">0</b><small>Following</small></div>
+                        </div>
+                    </div>
+                    <button type="button" class="vd-switch" onclick="veroCloseDrawer(); veroSwitchAccount()">Change profile</button>
+                </div>
                 <div class="vd-seg" role="group" aria-label="Shop">
                     <a onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
                     <a onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
@@ -1692,6 +1719,14 @@
             av.style.backgroundImage = img ? `url("${String(img).replace(/"/g, '%22')}")` : '';
             av.classList.toggle('has-img', !!img);
         }
+        // The numbers on the slider: followers, active listings, and the accounts followed.
+        const readJ = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+        const setN = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = (Number(n) || 0).toLocaleString('en-US'); };
+        const listings = readJ('vero_listings'), follows = readJ('vero_following');
+        setN('veroStFollowers', parseInt(localStorage.getItem('vero_followers'), 10) || 0);
+        setN('veroStItems', Array.isArray(listings) ? listings.filter(p => p && (p.status || 'active') === 'active').length : 0);
+        setN('veroStFollowing', Array.isArray(follows) ? follows.length : 0);
+        link.setAttribute('aria-label', seller ? 'Open my store' : 'Open my profile');
         link.setAttribute('onclick', seller
             ? "veroCloseDrawer(); veroGoAccount('seller','seller-area.html')"
             : "veroCloseDrawer(); veroGoAccount('buyer','profile.html')");
