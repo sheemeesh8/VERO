@@ -930,6 +930,9 @@ h3, h4, h5, h6, p,
     <header class="page-header ph-overlay ph-float" data-hero="#hero" data-stick="scroll">
         <div class="ph-name" role="heading" aria-level="1" id="phName">Profile</div>
         <div class="ph-actions">
+            <button class="tb-ico" type="button" id="pfxSearchBtn" aria-label="Search this store" aria-expanded="false">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
+            </button>
             <button class="tb-ico" type="button" aria-label="Share" onclick="var b=document.getElementById('shareBtn');if(b)b.click();">
                 <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
             </button>
@@ -1535,6 +1538,29 @@ h3, h4, h5, h6, p,
             // The search line filters the pieces, as the old search button did.
             const q = document.getElementById('pfxSearch');
             if (q) q.addEventListener('input', () => { searchTerm = q.value.trim().toLowerCase(); renderFeed(); });
+            // The search icon in the header opens the search line under it (and closes it;
+            // closing an empty search changes nothing, closing a filled one clears it).
+            const btn = document.getElementById('pfxSearchBtn');
+            if (btn && q) btn.addEventListener('click', () => {
+                const open = !bars.classList.contains('search-open');
+                bars.classList.toggle('search-open', open);
+                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) setTimeout(() => q.focus(), 60);
+                else if (q.value) { q.value = ''; searchTerm = ''; renderFeed(); }
+            });
+            // The categories show only once the cover has gone under the header.
+            const cover = document.querySelector('.pfx .pfx-cover');
+            const past = () => {
+                const b = cover ? cover.getBoundingClientRect().bottom : 0;
+                const on = b <= hdr.getBoundingClientRect().bottom + 4;
+                if (on !== bars.classList.contains('past-hero')) {
+                    bars.classList.toggle('past-hero', on);
+                    if (on) requestAnimationFrame(syncPill);   // measured now that the row shows
+                }
+            };
+            window.addEventListener('scroll', past, { passive: true });
+            window.addEventListener('resize', past);
+            past();
         })();
         // The secondary header: slide the black mark under the chosen category.
         function syncPill() {
@@ -2185,7 +2211,7 @@ h3, h4, h5, h6, p,
     .sf-hin { display: none; }
     html.pfx-seller:not(.pfx-embed) .sf-hin {
         display: flex; flex-direction: column; align-items: center; position: absolute; z-index: 2;
-        left: 16px; right: 16px; top: 52%; transform: translateY(-50%);   /* clear of the header, search line and categories */ text-align: center; color: #fff; pointer-events: none;
+        left: 16px; right: 16px; top: 40%; transform: translateY(-50%); text-align: center; color: #fff; pointer-events: none;
     }
     html.pfx-seller:not(.pfx-embed) .sf-hname:not(#a):not(#b):not(#c):not(#d):not(#e) {
         font-family: 'Archivo', 'Raleway', sans-serif !important; font-stretch: 125%; font-weight: 800;
@@ -2343,6 +2369,14 @@ h3, h4, h5, h6, p,
     .pfx-sbar input::placeholder { color: currentColor; opacity: .7; }
     .pfx-sbar input::-webkit-search-cancel-button, .pfx-sbar input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
     .pfx-subnav[hidden] { display: none !important; }
+    /* The search line is shut until the header's search icon opens it; the categories
+       appear only once the cover has scrolled under the header. */
+    .pfx-sbar { display: none !important; }
+    .pfx-bars.search-open .pfx-sbar { display: flex !important; padding-top: 6px; animation: pfxBarIn .3s ease both; }
+    .pfx-bars:not(.past-hero) .pfx-subnav { display: none !important; }
+    .pfx-bars.past-hero .pfx-subnav { animation: pfxBarIn .3s ease both; }
+    @keyframes pfxBarIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .pfx-bars .pfx-sbar, .pfx-bars .pfx-subnav { animation: none !important; } }
     .pfx-subnav { padding: 10px 17px 10px; }
     .pfx-subnav .fsn-modes { position: relative; display: flex; gap: 4px; align-items: center; overflow-x: auto;
         scrollbar-width: none; -webkit-overflow-scrolling: touch; }
