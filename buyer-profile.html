@@ -2283,6 +2283,31 @@ h3, h4, h5, h6, p,
         -webkit-backdrop-filter: blur(7px) saturate(140%); backdrop-filter: blur(7px) saturate(140%);
         box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.8);
     }
+    /* ---- The store's hero as tall as the home page's (90% of the screen) ---- */
+    html.pfx-seller:not(.pfx-embed) .pfx .pfx-cover:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),
+    html.pfx-seller:not(.pfx-embed) #hero.pfx > video.hero-video:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { height: 90vh !important; height: 90svh !important; max-height: none !important; }
+    /* ---- Under it: Message / Follow / the numbers, one band of three cells ---- */
+    html.pfx-seller:not(.pfx-embed) .pfx .pfx-actions:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { display: none !important; }
+    html.pfx-seller:not(.pfx-embed) .pfx .pfx-body:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { padding: 0 0 6px !important; }
+    .sf-row { order: -1; align-self: stretch; display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 720px; margin: 0 auto;
+        border-bottom: 1px solid #e2e2e2; background: #fff; }
+    .sf-cell:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+        height: 76px; margin: 0; padding: 0 6px; border: 0; border-radius: 0 !important; background: none; cursor: pointer; color: #16150f;
+        -webkit-tap-highlight-color: transparent; transition: opacity .2s; }
+    .sf-cell + .sf-cell:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { border-left: 1px solid #e2e2e2; }
+    .sf-cell:active { opacity: .6; }
+    .sf-cell svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+    .sf-cell .sf-fi { display: flex; }
+    .sf-cell > span:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), .sf-rs small:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500;
+        letter-spacing: 2.4px; text-transform: uppercase; color: #16150f; }
+    .sf-cell.is-on:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background: #16150f; color: #fff; }
+    .sf-cell.is-on > span:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color: #fff; }
+    .sf-stat { overflow: hidden; }
+    .sf-rs { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        opacity: 0; transform: translateY(100%); transition: transform .6s cubic-bezier(.22,1,.36,1), opacity .6s ease; }
+    .sf-rs.is-on { opacity: 1; transform: none; }
+    .sf-rs.is-out { opacity: 0; transform: translateY(-100%); }
+    .sf-rs b:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 18px; font-weight: 400; line-height: 1; color: #16150f; }
 </style>
 <script>
 (function sfHero() {
@@ -2294,17 +2319,10 @@ h3, h4, h5, h6, p,
     var txt = function (id) { var e = document.getElementById(id); return e ? e.textContent.trim() : ''; };
     var box = document.createElement('div');
     box.className = 'sf-hin';
-    box.innerHTML = '<div class="sf-hname" role="heading" aria-level="1"></div>' +
-        '<div class="sf-hstat" title="Followers"><span class="sf-hs is-on"></span><span class="sf-hs"></span></div>';
+    box.innerHTML = '<div class="sf-hname" role="heading" aria-level="1"></div>';
     cover.appendChild(box);
     var nameEl = box.querySelector('.sf-hname');
     nameEl.textContent = [txt('storeName'), txt('storeLast')].filter(Boolean).join(' ');
-    var slides = box.querySelectorAll('.sf-hs');
-    function fill() {
-        slides[0].innerHTML = '<b>' + (txt('itemCount') || '0') + '</b>Items on air';
-        slides[1].innerHTML = '<b>' + (txt('followers') || '0') + '</b>Followers';
-    }
-    fill();
     // The name: as large as fits on one line (up to 96px).
     function fit() {
         var w = box.clientWidth; if (!w) return;
@@ -2316,7 +2334,42 @@ h3, h4, h5, h6, p,
     window.addEventListener('resize', fit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     setTimeout(fit, 500);
-    // Turn between the two lines every 3.5 seconds.
+
+    // Under the cover, in place of the two buttons: one band of three cells —
+    // Send message, Follow, and the numbers (followers / items, turning).
+    var body = document.querySelector('.pfx .pfx-body');
+    if (!body) return;
+    var ICON_MSG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
+    var ICON_ADD = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    var ICON_ON  = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var row = document.createElement('div');
+    row.className = 'sf-row';
+    row.innerHTML =
+        '<button type="button" class="sf-cell" data-act="msg">' + ICON_MSG + '<span>Message</span></button>' +
+        '<button type="button" class="sf-cell" data-act="follow"><i class="sf-fi">' + ICON_ADD + '</i><span class="sf-fl">Follow</span></button>' +
+        '<button type="button" class="sf-cell sf-stat" data-act="stats" aria-label="Followers and items">' +
+            '<span class="sf-rs is-on"></span><span class="sf-rs"></span></button>';
+    body.insertBefore(row, body.firstChild);
+    var slides = row.querySelectorAll('.sf-rs');
+    function fill() {
+        slides[0].innerHTML = '<b>' + (txt('followers') || '0') + '</b><small>Followers</small>';
+        slides[1].innerHTML = '<b>' + (txt('itemCount') || '0') + '</b><small>Items</small>';
+    }
+    function syncFollow() {
+        var on = !!document.querySelector('#pfPlus.is-following');
+        var cell = row.querySelector('[data-act="follow"]');
+        cell.classList.toggle('is-on', on);
+        cell.querySelector('.sf-fi').innerHTML = on ? ICON_ON : ICON_ADD;
+        cell.querySelector('.sf-fl').textContent = on ? 'Following' : 'Follow';
+    }
+    fill(); syncFollow();
+    row.addEventListener('click', function (e) {
+        var c = e.target.closest('.sf-cell'); if (!c) return;
+        if (c.dataset.act === 'msg') { var m = document.getElementById('messageBtn'); if (m) m.click(); }
+        else if (c.dataset.act === 'follow') { var f = document.getElementById('pfPlus'); if (f) f.click(); syncFollow(); fill(); }
+        else location.href = 'follows.html#followers';
+    });
+    // The numbers turn every 3.5 seconds (still for reduced motion).
     var i = 0;
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setInterval(function () {
@@ -2328,9 +2381,6 @@ h3, h4, h5, h6, p,
         setTimeout(function () { cur.classList.remove('is-out'); }, 650);
         i = (i + 1) % slides.length;
     }, 3500);
-    box.querySelector('.sf-hstat').addEventListener('click', function () {
-        location.href = 'follows.html#followers';
-    });
 })();
 
 (function sfPromoPush() {
