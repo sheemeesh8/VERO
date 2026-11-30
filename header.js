@@ -1501,6 +1501,13 @@
            stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 26px !important; font-weight: 400 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        /* The logo is the engraved peacock (assets/brand/peacock-mark.png), drawn as a mask
+           filled with currentColor, so it takes the wordmark's colour wherever the
+           header changes it (dark on light, white over a photo). */
+        #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { display: block; width: 34px; height: 42px; font-size: 0 !important;
+            background-color: currentColor; text-decoration: none !important;
+            -webkit-mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat;
+                    mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat; }
         /* Logo: Pinyon, no underline. */
         #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { text-decoration: none !important; }
         /* Toggle knob kept in its normal (filled) state. */
@@ -1567,7 +1574,7 @@
                     </svg>
                 </a>
                 <a class="logo logo-peacock-wrap" href="index.html" aria-label="moravchick — home">
-                    <span class="logo-script" aria-hidden="true">Moravchick</span>
+                    <span class="logo-script logo-mark" aria-hidden="true"></span>
                 </a>
             </div>
             <div class="header-right">
