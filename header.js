@@ -1505,7 +1505,7 @@
            filled with currentColor, so it takes the wordmark's colour wherever the
            header changes it (dark on light, white over a photo). */
         #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { display: block; width: 34px; height: 42px; font-size: 0 !important;
-            background-color: currentColor; text-decoration: none !important;
+            --oak: #000; background-color: currentColor; text-decoration: none !important;   /* black on light pages (not the oak green); white over photos as before */
             -webkit-mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat;
                     mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat; }
         /* Logo: Pinyon, no underline. */
