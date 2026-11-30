@@ -1110,13 +1110,13 @@
         .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 50% !important; font-size: 19px;
             font-weight: 500; letter-spacing: .5px; color: #1b1916; cursor: pointer; justify-content: center; }
         .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: center / cover no-repeat; }
-        .vd-e .vd-stats { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory;
-            scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-        .vd-e .vd-stats::-webkit-scrollbar { display: none; }
-        .vd-e .vd-stat { flex: 0 0 calc((100% - 8px) / 2.35); scroll-snap-align: start; display: grid; gap: 4px; padding: 11px 12px;
-            border: 1px solid #e4e0da; background: #fff; }
-        .vd-e .vd-stat b { font-size: 19px; font-weight: 500; line-height: 1; color: #1b1916; font-variant-numeric: tabular-nums; }
-        .vd-e .vd-stat small { font-size: 9px; font-weight: 500; letter-spacing: 1.4px; text-transform: uppercase; color: #8a847a; }
+        .vd-e .vd-stats { position: relative; flex: 1; min-width: 0; height: 58px; overflow: hidden; }
+        .vd-e .vd-stat { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start;
+            opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
+        .vd-e .vd-stat.is-active { opacity: 1; transform: none; }
+        .vd-e .vd-stat b { font-size: 28.9px; font-weight: 400; letter-spacing: 2px; line-height: 40px; color: #171717; font-variant-numeric: tabular-nums; }
+        .vd-e .vd-stat small { margin-top: 2px; font-size: 9.35px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: #41403c; }
+        @media (prefers-reduced-motion: reduce) { .vd-e .vd-stat { transition: none; } }
         .vd-e .vd-switch { display: block; width: 100%; padding: 12px 14px; background: #1b1916; color: #fff; border: 1px solid #1b1916;
             border-radius: 0; font-size: 10.5px; font-weight: 500; letter-spacing: 1.8px; text-transform: uppercase; cursor: pointer; }
         .vd-e .vd-switch:hover { background: #fff; color: #1b1916; }
@@ -1661,10 +1661,11 @@
                     <div class="vd-acct-row">
                         <a class="vd-av" id="veroAreaLink" role="button" tabindex="0" aria-label="Open my area"
                            onclick="veroCloseDrawer(); veroGoAccount('buyer','profile.html')"><span id="veroMeAv"></span></a>
-                        <div class="vd-stats" role="list" aria-label="My numbers">
-                            <div class="vd-stat" role="listitem"><b id="veroStFollowers">0</b><small>Followers</small></div>
-                            <div class="vd-stat" role="listitem"><b id="veroStItems">0</b><small>Items</small></div>
-                            <div class="vd-stat" role="listitem"><b id="veroStFollowing">0</b><small>Following</small></div>
+                        <!-- The numbers slider, as in the personal area: one number at a time,
+                             Followers then Items, each rising into place in turn. -->
+                        <div class="vd-stats" id="veroStats" aria-live="off">
+                            <div class="vd-stat is-active"><b id="veroStFollowers">0</b><small>Followers</small></div>
+                            <div class="vd-stat"><b id="veroStItems">0</b><small>Items</small></div>
                         </div>
                     </div>
                     <button type="button" class="vd-switch" onclick="veroCloseDrawer(); veroSwitchAccount()">Change profile</button>
@@ -1722,10 +1723,9 @@
         // The numbers on the slider: followers, active listings, and the accounts followed.
         const readJ = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
         const setN = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = (Number(n) || 0).toLocaleString('en-US'); };
-        const listings = readJ('vero_listings'), follows = readJ('vero_following');
+        const listings = readJ('vero_listings');
         setN('veroStFollowers', parseInt(localStorage.getItem('vero_followers'), 10) || 0);
         setN('veroStItems', Array.isArray(listings) ? listings.filter(p => p && (p.status || 'active') === 'active').length : 0);
-        setN('veroStFollowing', Array.isArray(follows) ? follows.length : 0);
         link.setAttribute('aria-label', seller ? 'Open my store' : 'Open my profile');
         link.setAttribute('onclick', seller
             ? "veroCloseDrawer(); veroGoAccount('seller','seller-area.html')"
@@ -1738,6 +1738,7 @@
         // Open → close with the reverse-stagger exit animation.
         if (d && d.classList.contains('open')) { window.veroCloseDrawer(); return; }
         veroRefreshAreaLink();
+        veroStatsRotate(true);
         const o = document.getElementById('veroDrawerOverlay');
         // Cancel any in-flight close so a quick re-open starts clean.
         clearTimeout(d._closeTimer);
@@ -1747,7 +1748,22 @@
         d.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
     };
+    // The numbers slider turns Followers → Items every 4s while the menu is open.
+    let statsTimer = 0;
+    function veroStatsRotate(on) {
+        clearInterval(statsTimer);
+        const stats = document.querySelectorAll('#veroStats .vd-stat');
+        stats.forEach((el, i) => el.classList.toggle('is-active', i === 0));
+        if (!on || stats.length < 2) return;
+        let idx = 0;
+        statsTimer = setInterval(() => {
+            stats[idx].classList.remove('is-active');
+            idx = (idx + 1) % stats.length;
+            stats[idx].classList.add('is-active');
+        }, 4000);
+    }
     window.veroCloseDrawer = function () {
+        clearInterval(statsTimer);
         const d = document.getElementById('veroDrawer');
         const o = document.getElementById('veroDrawerOverlay');
         document.body.style.overflow = '';
