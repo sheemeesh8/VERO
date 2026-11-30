@@ -27,6 +27,8 @@
         var ground = colors[0], ink = hex(colors[1]), accent = hex(colors[2] || colors[1]);
         var crests = !!opts.crests;
         var horizon = opts.horizon == null ? 0.38 : opts.horizon;   // share of the height above the mesh
+        var weight = opts.weight == null ? 1 : opts.weight;          // line thickness scale
+        var alpha = opts.opacity == null ? 1 : opts.opacity;         // line opacity scale
 
         var cv = document.createElement('canvas');
         cv.className = 'wave-mesh';
@@ -61,7 +63,7 @@
                 var p = 0.18 + 0.82 * Math.pow(z, 1.7); // perspective scale
                 var y0 = top + depth * Math.pow(z, 1.45);
                 var spread = W * (0.75 + 1.1 * p);
-                var fade = 0.06 + 0.32 * Math.pow(z, 1.2);
+                var fade = (0.06 + 0.32 * Math.pow(z, 1.2)) * alpha;
                 var pts = [], peak = -9;
                 for (var j = 0; j <= COLS; j++) {
                     var u = j / COLS, v = h(u, z, t);
@@ -74,7 +76,7 @@
                 ctx.beginPath();
                 ctx.moveTo(pts[0], pts[1]);
                 for (var k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]);
-                ctx.lineWidth = 0.5 + 0.9 * p;
+                ctx.lineWidth = (0.5 + 0.9 * p) * weight;
                 ctx.strokeStyle = 'rgba(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ',' + fade.toFixed(3) + ')';
                 ctx.stroke();
                 if (crests) {
@@ -94,8 +96,8 @@
                     var y = top + depth * Math.pow(zz, 1.45) - h(uu, zz, t) * amp * pp;
                     if (ii) ctx.lineTo(x, y); else ctx.moveTo(x, y);
                 }
-                ctx.lineWidth = 0.5;
-                ctx.strokeStyle = 'rgba(' + ink.join(',') + ',0.07)';
+                ctx.lineWidth = 0.5 * weight;
+                ctx.strokeStyle = 'rgba(' + ink.join(',') + ',' + (0.07 * alpha).toFixed(3) + ')';
                 ctx.stroke();
             }
             // Melt the far edge into the ground.
