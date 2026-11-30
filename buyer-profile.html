@@ -924,16 +924,19 @@ h3, h4, h5, h6, p,
     <link rel="stylesheet" href="assets/editorial.css?v=2">
 </head>
 <body>
-    <!-- The site's main header (header.js): clear over the cover photo, solid white once
-         the cover has scrolled under it. Not in the seller / personal area preview. -->
-    <script>
-        window.veroHeaderScrolled = function () {
-            var c = document.querySelector('.pfx .pfx-cover');
-            var h = c ? c.getBoundingClientRect().height : window.innerHeight * 0.6;
-            return window.scrollY > h - 70;
-        };
-        if (!document.documentElement.classList.contains('pfx-embed')) document.write('<script src="header.js?v=20261130b"><\/script>');
-    </script>
+    <!-- Shared page header (assets/page-header.css), like every other page: the title
+         on the left, Share and the back arrow on the right; clear over the cover, solid
+         white once it has scrolled under it (page-header.js). -->
+    <header class="page-header ph-overlay ph-float" data-hero="#hero" data-stick="scroll">
+        <div class="ph-name" role="heading" aria-level="1" id="phName">Profile</div>
+        <div class="ph-actions">
+            <button class="tb-ico" type="button" aria-label="Share" onclick="var b=document.getElementById('shareBtn');if(b)b.click();">
+                <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+            </button>
+        </div>
+        <a class="ph-back" href="index.html" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+    </header>
+    <script>if (/[?&]for=seller\b/.test(location.search)) document.getElementById('phName').textContent = 'Store';</script>
 
     <!-- STICKY SEARCH POPUP — a floating button pinned to the viewport; clicking it
          opens a search field that filters the feed live. -->
@@ -1055,16 +1058,11 @@ h3, h4, h5, h6, p,
     </div>
 
     <!-- The secondary header, as on the home page: a floating pill at the foot of the
-         screen with the + (add a product) and Clothing / Art, which filters this
-         profile's pieces. -->
-    <nav class="feed-subnav pfx-subnav" id="pfxSubnav" aria-label="Art or clothing">
-        <button type="button" class="fsn-add" onclick="openUploadProduct()" aria-label="Add product" title="Add product">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        </button>
-        <div class="fsn-modes">
+         screen with the categories this profile sells (All + each item type); the
+         chosen one filters the pieces. -->
+    <nav class="feed-subnav pfx-subnav" id="pfxSubnav" aria-label="Categories" hidden>
+        <div class="fsn-modes" id="pfxSubnavTrack">
             <span class="fsn-ind" aria-hidden="true"></span>
-            <button type="button" class="fsn-item" data-mode="fashion">Clothing</button>
-            <button type="button" class="fsn-item" data-mode="art">Art</button>
         </div>
     </nav>
 
@@ -1446,8 +1444,7 @@ h3, h4, h5, h6, p,
         const AD_EVERY = 5;
         function renderFeed() {
             const filtered = PRODUCTS.filter(p =>
-                (searchTerm === '' || p.name.toLowerCase().includes(searchTerm)) &&
-                (typeof pfxMode === 'undefined' || (pfxMode === 'art') === isArtPiece(p)));
+                searchTerm === '' || p.name.toLowerCase().includes(searchTerm));
             const feed = document.getElementById('feed');
             const empty = document.getElementById('feedEmpty');
             renderPromo(filtered);
@@ -1521,30 +1518,26 @@ h3, h4, h5, h6, p,
 
         // ---- Gender slider: photo tiles ----
         let pfxGenderSel = 'all', pfxCatSel = 'all';
-        // Clothing / Art (the floating pill): Clothing unless this profile has only art.
-        function isArtPiece(p) {
-            const r = p.raw || {};
-            return r.type === 'art' || r.mode === 'art' || r.collection === 'interiors' || /^art\b/i.test(String(r.category || ''));
-        }
-        let pfxMode = (PRODUCTS.length && PRODUCTS.every(isArtPiece)) ? 'art' : 'fashion';
-        function setPfxMode(m) {
-            if (m === pfxMode) return;
-            pfxMode = m; pfxGenderSel = 'all'; pfxCatSel = 'all';
-            const rail = document.getElementById('pfxGenderRail'); if (rail) rail.scrollLeft = 0;
-            renderFeed(); syncPill();
-        }
+        // The floating pill (secondary header): slide the black mark under the chosen category.
         function syncPill() {
-            const nav = document.getElementById('pfxSubnav'); if (!nav) return;
-            nav.querySelectorAll('.fsn-item').forEach(b => b.classList.toggle('on', b.dataset.mode === pfxMode));
+            const nav = document.getElementById('pfxSubnav'); if (!nav || nav.hidden) return;
             const ind = nav.querySelector('.fsn-ind'), t = nav.querySelector('.fsn-item.on');
-            if (ind && t) { ind.style.width = t.offsetWidth + 'px'; ind.style.transform = 'translateX(' + t.offsetLeft + 'px)'; ind.style.opacity = '1'; }
+            if (ind && t) {
+                ind.style.width = t.offsetWidth + 'px'; ind.style.transform = 'translateX(' + t.offsetLeft + 'px)'; ind.style.opacity = '1';
+                const tr = document.getElementById('pfxSubnavTrack');
+                if (tr && (t.offsetLeft < tr.scrollLeft || t.offsetLeft + t.offsetWidth > tr.scrollLeft + tr.clientWidth))
+                    tr.scrollTo({ left: t.offsetLeft - 20, behavior: 'smooth' });
+            }
         }
         (function () {
             const nav = document.getElementById('pfxSubnav'); if (!nav) return;
-            nav.addEventListener('click', e => { const b = e.target.closest('.fsn-item'); if (b) setPfxMode(b.dataset.mode); });
+            nav.addEventListener('click', e => {
+                const b = e.target.closest('.fsn-item'); if (!b || b.dataset.c === pfxCatSel) return;
+                pfxCatSel = b.dataset.c; renderFeed();
+            });
             window.addEventListener('resize', syncPill);
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncPill);
-            requestAnimationFrame(syncPill); setTimeout(syncPill, 400);
+            setTimeout(syncPill, 400);
         })();
         const GENDERS = [
             { id: 'all',    label: 'All',    img: 'assets/hero/women-editorial.jpg' },
@@ -1567,7 +1560,7 @@ h3, h4, h5, h6, p,
             const host = document.getElementById('pfxGender'), rail = document.getElementById('pfxGenderRail');
             if (!host) return;
             // A buyer's personal profile has no gender slider: only the pushed pieces and the cards.
-            if (!PFX_SELLER || pfxMode === 'art') { host.hidden = true; return; }   // no genders for art
+            if (!PFX_SELLER) { host.hidden = true; return; }
             host.hidden = !PRODUCTS.length;
             if (rail.children.length !== GENDERS.length) {
                 rail.innerHTML = GENDERS.map(g =>
@@ -1658,16 +1651,21 @@ h3, h4, h5, h6, p,
             window.addEventListener('resize', () => gCenterOn(pfxGenderSel, false));
         })();
         // ---- Item-type chips ----
+        // The categories go in the floating pill (both profiles); the old chip row stays empty.
         function renderChips(list) {
-            const host = document.getElementById('pfxChips');
-            if (!host) return;
-            if (!PFX_SELLER) { host.hidden = true; return; }   // nor item-type chips
+            const chips = document.getElementById('pfxChips'); if (chips) chips.hidden = true;
+            const nav = document.getElementById('pfxSubnav'), track = document.getElementById('pfxSubnavTrack');
+            if (!nav || !track) return;
             const cats = [];
             list.forEach(p => { const c = catOf(p); if (c && !cats.includes(c)) cats.push(c); });
             if (pfxCatSel !== 'all' && !cats.includes(pfxCatSel)) pfxCatSel = 'all';
-            host.hidden = !PRODUCTS.length;
-            host.innerHTML = ['all'].concat(cats).map(c =>
-                `<button type="button" class="pfx-chip${c === pfxCatSel ? ' is-on' : ''}" data-c="${escAttr(c)}">${c === 'all' ? 'All' : escAttr(c)}</button>`).join('');
+            nav.hidden = !cats.length;
+            const ind = track.querySelector('.fsn-ind');
+            track.innerHTML = '';
+            track.appendChild(ind);
+            track.insertAdjacentHTML('beforeend', ['all'].concat(cats).map(c =>
+                `<button type="button" class="fsn-item${c === pfxCatSel ? ' on' : ''}" data-c="${escAttr(c)}">${c === 'all' ? 'All' : escAttr(c)}</button>`).join(''));
+            requestAnimationFrame(syncPill);
         }
         // ---- Banner (dropped into the grid after every six pieces) ----
         function bannerData(list) {
@@ -1851,7 +1849,6 @@ h3, h4, h5, h6, p,
      over the older hero / artist-page rules above. -->
 <style id="pfx-profile">
     body { background: #fff; }
-    .page-header[data-hero="#hero"] { display: none !important; }
     #hero.pfx:not(#zz) {
         display: block !important; position: relative; height: auto !important; min-height: 0 !important;
         aspect-ratio: auto !important; overflow: visible; border: 0;
@@ -2311,16 +2308,9 @@ h3, h4, h5, h6, p,
 })();
 </script>
 <style id="pfx-headers">
-    /* ---- Main header over the cover (white), solid once scrolled (header.js) ---- */
-    body #siteHeader:not(.scrolled) .logo,
-    body #siteHeader:not(.scrolled) .logo-script,
-    body #siteHeader:not(.scrolled) .header-left > a,
-    body #siteHeader:not(.scrolled) .icon-btn { color: #fff !important; }
-    body #siteHeader:not(.scrolled) .icon-btn svg { stroke: #fff !important; }
-    body #siteHeader:not(.scrolled) .vero-hamburger span { background: #fff !important; }
-    /* The header carries the navigation now: the cover's own round Back / Share go. */
+    /* The page header carries Share and Back: the cover's own round buttons go. */
     html:not(.pfx-embed) .pfx .pfx-round:not(#zz) { display: none !important; }
-    /* ---- The floating Clothing / Art pill (as on the home page) ---- */
+    /* ---- The floating category pill (as on the home page) ---- */
     .pfx-subnav:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
         position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); top: auto; right: auto;
         transform: translateX(-50%); z-index: 98; display: flex; align-items: center; gap: 0; padding: 4px; margin: 0;
@@ -2333,7 +2323,12 @@ h3, h4, h5, h6, p,
         border: 0; border-radius: 50% !important; background: transparent; color: #1b1916; cursor: pointer; }
     .pfx-subnav .fsn-add svg { width: 20px; height: 20px; }
     .pfx-subnav .fsn-add:active { background: rgba(0,0,0,.06); }
-    .pfx-subnav .fsn-modes { position: relative; display: flex; gap: 4px; align-items: center; }
+    .pfx-subnav[hidden] { display: none !important; }
+    .pfx-subnav:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { max-width: calc(100% - 32px); }
+    .pfx-subnav .fsn-modes { position: relative; display: flex; gap: 4px; align-items: center; min-width: 0;
+        overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .pfx-subnav .fsn-modes::-webkit-scrollbar { display: none; }
+    .pfx-subnav .fsn-item { flex: none; white-space: nowrap; }
     .pfx-subnav .fsn-item:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
         position: relative; z-index: 1; margin: 0; padding: 10px 20px; border: 0; border-radius: 999px !important; background: none; cursor: pointer;
         font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 10px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase;
@@ -2345,7 +2340,21 @@ h3, h4, h5, h6, p,
         transition: transform .4s cubic-bezier(0.22,1,0.36,1), width .4s cubic-bezier(0.22,1,0.36,1); }
     /* The store search button moves up, clear of the pill. */
     .search-fab:not(#zz) { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px) !important; }
-    html.pfx-embed .pfx-subnav, html.pfx-embed #siteHeader { display: none !important; }
+    html.pfx-embed .pfx-subnav { display: none !important; }
+
+    /* ---- Follow / Send message in the site's button language (the home page's
+       .hm-btn): square, 58px, ink and light grey, small bold spaced capitals. ---- */
+    .pfx .pfx-actions:not(#zz):not(#zz):not(#zz) { gap: 12px !important; }
+    .pfx .pfx-msg:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),
+    .pfx .pfx-follow:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
+        height: auto; min-height: 58px; padding: 0 12px; border: 0 !important; border-radius: 0 !important; box-shadow: none;
+        font-family: 'Raleway', 'Inter', sans-serif !important; font-weight: 700; font-size: 7.65px; letter-spacing: 1px;
+        text-transform: uppercase; transition: opacity .2s, transform .15s ease;
+    }
+    .pfx .pfx-follow:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background: #16150f; color: #fff; }
+    .pfx .pfx-follow.is-following:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),
+    .pfx .pfx-msg:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background: #efefef; color: #16150f; }
+    .pfx .pfx-msg:active, .pfx .pfx-follow:active { transform: scale(0.98); }
 </style>
 <style id="pfx-embed-css">
     html.pfx-embed .wrap > *:not(#hero),
