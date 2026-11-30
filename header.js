@@ -1563,7 +1563,7 @@
                     </svg>
                 </a>
                 <a class="logo logo-peacock-wrap" href="index.html" aria-label="moravchick — home">
-                    <span class="logo-script" aria-hidden="true">moravchick</span>
+                    <span class="logo-script" aria-hidden="true">Moravchick</span>
                 </a>
             </div>
             <div class="header-right">
@@ -1616,7 +1616,7 @@
         <div class="vero-drawer-overlay" id="veroDrawerOverlay" onclick="veroCloseDrawer()"></div>
         <aside class="vero-drawer vd-e" id="veroDrawer" aria-hidden="true">
             <div class="vero-drawer-head">
-                <a class="vd-logo" href="index.html" aria-label="moravchick — home">moravchick</a>
+                <a class="vd-logo" href="index.html" aria-label="Moravchick & Co. — home">Moravchick</a>
                 <button class="vero-drawer-close" aria-label="Close menu" onclick="veroCloseDrawer()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
                 </button>
