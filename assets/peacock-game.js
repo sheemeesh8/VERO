@@ -8,8 +8,13 @@
    right one (push up to aim down the sight, let go to zoom back out), and fire
    with the FIRE button (or a tap anywhere else). The sight is four short
    strokes with a gap that opens while you move and fire, and a hit marker
-   flashes on a hit. Peacocks rise out of the hedge in pairs and zigzag across
-   the sky; arrows at the screen's edge point to the ones out of view. Three
+   flashes on a hit. You hold an engraved submachine gun at the hip; zooming
+   brings it up to the eye, and the view goes through its sights: a dark rear
+   aperture with the hooded front sight inside. Peacocks rise out of the hedge
+   in pairs, each with its own way of flying (a glider, a darter, a circler, a
+   zigzagger, a show-off that stops to fan its tail) and its own size and
+   wingbeat, and each keeps to its own patch of a smaller sky; arrows at the
+   screen's edge point to the ones out of view. Three
    shots per pair, ten birds a round, six hits to go on. On a keyboard: arrows
    or WASD to aim, Q / E (or the wheel) to zoom, Space to fire. Esc or ✕ closes.
 
@@ -54,14 +59,14 @@
         '.pg-stick-r::before,.pg-stick-r::after{position:absolute;left:0;right:0;text-align:center;font:500 13px/1 Raleway,Arial,sans-serif;color:#fff;' +
         'text-shadow:0 1px 6px rgba(20,40,70,.5);pointer-events:none}' +
         '.pg-stick-r::before{content:"+";top:10px}.pg-stick-r::after{content:"\\2212";bottom:10px}' +
-        '.pg-fire{position:absolute;right:calc(env(safe-area-inset-right,0px) + 160px);bottom:calc(env(safe-area-inset-bottom,0px) + 92px);' +
+        '.pg-fire{position:absolute;right:calc(env(safe-area-inset-right,0px) + 49px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);' +
         'width:74px;height:74px;border-radius:50% !important;border:1.5px solid #fff;background:rgba(194,59,46,.88);color:#fff;' +
         'font:600 11px/1 Raleway,Arial,sans-serif;letter-spacing:2px;box-shadow:0 6px 18px rgba(0,0,0,.25);touch-action:none;cursor:pointer;padding:0}' +
         '.pg-fire:active{transform:scale(.94)}' +
         '.pg-root .pg-stick:not(#pg0):not(#pg1):not(#pg2):not(#pg3):not(#pg4):not(#pg5),' +
         '.pg-root .pg-knob:not(#pg0):not(#pg1):not(#pg2):not(#pg3):not(#pg4):not(#pg5),' +
         '.pg-root .pg-fire:not(#pg0):not(#pg1):not(#pg2):not(#pg3):not(#pg4):not(#pg5){border-radius:50% !important}' +
-        '@media (max-width:360px){.pg-stick{width:112px;height:112px}.pg-fire{right:calc(env(safe-area-inset-right,0px) + 142px);width:66px;height:66px}}';
+        '@media (max-width:360px){.pg-stick{width:112px;height:112px}.pg-fire{right:calc(env(safe-area-inset-right,0px) + 45px);bottom:calc(env(safe-area-inset-bottom,0px) + 158px);width:66px;height:66px}}';
 
     var root, canvas, ctx, skyEl, ctl, sprite, spriteReady = false, sky = null;
     var W = 0, H = 0, DPR = 1, raf = 0, last = 0;
@@ -150,7 +155,7 @@
         canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
         if (S) {
-            S.worldW = Math.max(W * 2.2, 900); S.worldH = H * 1.3;
+            S.worldW = Math.max(W * 1.5, 640); S.worldH = H * 1.2;          // a smaller patch of sky than before
             S.ground = S.worldH - Math.max(90, H * 0.14);           // the hedge line the birds rise from
             S.bh = Math.max(44, Math.min(80, H * 0.075));            // a peacock's height in the world
             S.bw = S.bh * 790 / 983;
@@ -182,17 +187,30 @@
         for (var i = 0; i < PER_ROUND; i++) S.marks.push(0);     // 0 waiting, 1 hit, -1 got away
         ctl.hidden = false;
     }
+    // How a bird flies. pace scales its speed, size its body, flap its wingbeat.
+    var PERSONALITIES = [
+        { name: 'glider',   pace: 0.85, size: 1.08, flap: 6 },    // long, smooth waves from side to side
+        { name: 'darter',   pace: 1.35, size: 0.9,  flap: 16 },   // hovers, then dashes off somewhere new
+        { name: 'circler',  pace: 1.0,  size: 1.0,  flap: 10 },   // loops round a point that slowly drifts
+        { name: 'zigzag',   pace: 1.1,  size: 0.96, flap: 13 },   // sharp turns every second or so
+        { name: 'show-off', pace: 0.7,  size: 1.18, flap: 4 }     // dawdles, stops to fan its tail, moves on
+    ];
     function releaseWave() {
         S.shots = SHOTS;
         var n = Math.min(PER_WAVE, PER_ROUND - S.released);
         for (var i = 0; i < n; i++) {
-            var sp = (H * 0.24 + Math.min(W, 900) * 0.1) * (1 + (S.round - 1) * 0.15);
-            var ang = rnd(-Math.PI * 0.8, -Math.PI * 0.2);
-            // The first bird of a wave rises within the view; the other can be anywhere along the hedge.
-            var x = i === 0 ? clamp(S.cam.x + rnd(-W * 0.35, W * 0.35), S.bw, S.worldW - S.bw) : rnd(S.bw, S.worldW - S.bw);
+            // Every bird has its own way of flying (see PERSONALITIES), its own size, pace and
+            // wingbeat, and keeps to its own patch of sky around where it rose.
+            var kind = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
+            var sp = (H * 0.2 + Math.min(W, 900) * 0.08) * (1 + (S.round - 1) * 0.14) * kind.pace * rnd(0.88, 1.12);
+            var ang = rnd(-Math.PI * 0.75, -Math.PI * 0.25);
+            var x = i === 0 ? clamp(S.cam.x + rnd(-W * 0.3, W * 0.3), S.bw, S.worldW - S.bw) : rnd(S.bw * 2, S.worldW - S.bw * 2);
             S.birds.push({
-                i: S.released, x: x, y: S.ground + S.bh * 0.3, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, sp: sp,
-                turn: rnd(0.9, 1.8), state: 'fly', life: 0, maxLife: Math.max(5.5, 9.5 - S.round * 0.5), rot: 0, flap: rnd(0, 6)
+                i: S.released, kind: kind.name, sc: kind.size * rnd(0.9, 1.1), flapRate: kind.flap * rnd(0.85, 1.15),
+                x: x, y: S.ground + S.bh * 0.3, vx: Math.cos(ang) * sp * 0.6, vy: Math.sin(ang) * sp, sp: sp,
+                hx: clamp(x, W * 0.3, S.worldW - W * 0.3), zx: W * rnd(0.28, 0.4),            // its zone: a screen-wide patch
+                ph: rnd(0, 6.28), dir: Math.random() < 0.5 ? -1 : 1, turn: rnd(0.6, 1.2), phase: 0, pt: 0,
+                state: 'fly', life: 0, maxLife: Math.max(6, 10 - S.round * 0.5), rot: 0, flap: rnd(0, 6)
             });
             S.released++;
         }
@@ -208,7 +226,7 @@
         var hit = null, bestD = 1e9;
         S.birds.forEach(function (b) {
             if (b.state !== 'fly') return;
-            var dx = (px - b.x) / (S.bw * 0.6 * give), dy = (py - b.y) / (S.bh * 0.56 * give), d = dx * dx + dy * dy;
+            var dx = (px - b.x) / (S.bw * b.sc * 0.6 * give), dy = (py - b.y) / (S.bh * b.sc * 0.56 * give), d = dx * dx + dy * dy;
             if (d <= 1 && d < bestD) { bestD = d; hit = b; }
         });
         if (!hit) return;
@@ -252,24 +270,13 @@
         if (S.mode === 'banner') { S.banner -= dt; if (S.banner <= 0) { S.mode = 'play'; S.t = 0; releaseWave(); } return; }
         if (S.mode !== 'play') return;
 
-        var top = 50, minX = S.bw * 0.5, maxX = S.worldW - S.bw * 0.5;
+        // The flying band: from the hedge up to one screen-height above it.
+        var top = Math.max(40, S.ground - H * 0.78), low = S.ground - S.bh * 0.7;
         S.birds.forEach(function (b) {
-            b.life += dt; b.flap += dt * 12;
+            b.life += dt; b.flap += dt * b.flapRate;
             if (b.state === 'fly') {
-                b.turn -= dt;
-                if (b.turn <= 0) {
-                    // A new heading: up when low, down when high, either in between.
-                    var band = (b.y - top) / Math.max(1, S.ground - top);
-                    var down = Math.random() < (1 - band) * 0.85;
-                    var ang = down ? rnd(Math.PI * 0.12, Math.PI * 0.88) : rnd(-Math.PI * 0.88, -Math.PI * 0.12);
-                    b.vx = Math.cos(ang) * b.sp; b.vy = Math.sin(ang) * b.sp * 0.8; b.turn = rnd(0.6, 1.4);
-                }
-                b.x += b.vx * dt; b.y += b.vy * dt;
-                if (b.x < minX) { b.x = minX; b.vx = Math.abs(b.vx); }
-                if (b.x > maxX) { b.x = maxX; b.vx = -Math.abs(b.vx); }
-                if (b.y < top + S.bh * 0.5) { b.y = top + S.bh * 0.5; b.vy = Math.abs(b.vy) * 0.6; }
-                if (b.y > S.ground - S.bh * 0.55 && b.life > 0.8) b.vy = -Math.abs(b.vy);
-                if (b.life >= b.maxLife || S.shots <= 0) { b.state = 'away'; b.vx *= 0.4; b.vy = -b.sp * 1.4; S.marks[b.i] = -1; }
+                fly(b, dt, top, low);
+                if (b.life >= b.maxLife || S.shots <= 0) { b.state = 'away'; b.vx = clamp(b.vx, -b.sp, b.sp) * 0.4; b.vy = -b.sp * 1.5; S.marks[b.i] = -1; }
             } else if (b.state === 'away') {
                 b.x += b.vx * dt; b.y += b.vy * dt;
             } else if (b.state === 'hit') {
@@ -286,6 +293,58 @@
         if (!S.birds.length) {
             if (S.released < PER_ROUND) releaseWave();
             else endRound();
+        }
+    }
+    // One step of a bird's flight, by its personality, kept inside its own zone.
+    function fly(b, dt, top, low) {
+        var sp = b.sp, x0 = Math.max(S.bw, b.hx - b.zx), x1 = Math.min(S.worldW - S.bw, b.hx + b.zx);
+        if (b.life < 0.75) {                                   // rising out of the hedge first
+            b.x += b.vx * dt; b.y += b.vy * dt;
+        } else if (b.kind === 'glider') {
+            b.vx = b.dir * sp * 0.8;
+            b.vy = Math.cos(b.life * 1.5 + b.ph) * sp * 0.45;
+            b.x += b.vx * dt; b.y += b.vy * dt;
+            if (b.x < x0) b.dir = 1; if (b.x > x1) b.dir = -1;
+        } else if (b.kind === 'darter') {
+            b.pt -= dt;
+            if (b.pt <= 0) {
+                b.phase = b.phase ? 0 : 1;                       // 0 hovering, 1 dashing
+                b.pt = b.phase ? rnd(0.3, 0.5) : rnd(0.45, 1.0);
+                var ang = rnd(0, Math.PI * 2);
+                b.vx = Math.cos(ang) * sp * (b.phase ? 1.9 : 0.12); b.vy = Math.sin(ang) * sp * (b.phase ? 1.4 : 0.12);
+            }
+            b.x += b.vx * dt; b.y += b.vy * dt + (b.phase ? 0 : Math.sin(b.life * 9) * 12 * dt);
+        } else if (b.kind === 'circler') {
+            if (b.cx == null) { b.cx = b.x; b.cy = Math.min(b.y, low - H * 0.22); b.rad = Math.min(W * 0.2, 140); }
+            b.cx += Math.sin(b.life * 0.4 + b.ph) * sp * 0.25 * dt;
+            var w = sp / b.rad * b.dir, a = b.life * w + b.ph;
+            var nx = b.cx + Math.cos(a) * b.rad, ny = b.cy + Math.sin(a) * b.rad * 0.6;
+            b.vx = (nx - b.x) / Math.max(dt, 1e-3); b.vy = (ny - b.y) / Math.max(dt, 1e-3);
+            b.x += (nx - b.x) * Math.min(1, dt * 4); b.y += (ny - b.y) * Math.min(1, dt * 4);
+        } else if (b.kind === 'show-off') {
+            b.pt -= dt;
+            if (b.pt <= 0) {
+                b.phase = b.phase ? 0 : 1;                       // 0 strolling, 1 stopped to fan its tail
+                b.pt = b.phase ? rnd(0.7, 1.3) : rnd(1.0, 1.8);
+                if (!b.phase) { var a2 = rnd(-0.5, 0.5) + (Math.random() < 0.5 ? 0 : Math.PI); b.vx = Math.cos(a2) * sp; b.vy = Math.sin(a2) * sp * 0.5; }
+            }
+            var k = b.phase ? 0.08 : 1;
+            b.x += b.vx * k * dt; b.y += b.vy * k * dt;
+        } else {                                               // zigzag
+            b.turn -= dt;
+            if (b.turn <= 0) {
+                var band = (b.y - top) / Math.max(1, low - top), down = Math.random() < (1 - band) * 0.85;
+                var ang2 = down ? rnd(Math.PI * 0.15, Math.PI * 0.85) : rnd(-Math.PI * 0.85, -Math.PI * 0.15);
+                b.vx = Math.cos(ang2) * sp; b.vy = Math.sin(ang2) * sp * 0.75; b.turn = rnd(0.55, 1.2);
+            }
+            b.x += b.vx * dt; b.y += b.vy * dt;
+        }
+        // Keep it in its zone and in the flying band.
+        if (b.life >= 0.75) {
+            if (b.x < x0) { b.x = x0; b.vx = Math.abs(b.vx); b.dir = 1; }
+            if (b.x > x1) { b.x = x1; b.vx = -Math.abs(b.vx); b.dir = -1; }
+            if (b.y < top) { b.y = top; b.vy = Math.abs(b.vy); }
+            if (b.y > low) { b.y = low; b.vy = -Math.abs(b.vy); }
         }
     }
     function endRound() {
@@ -315,7 +374,8 @@
     function bird(b) {
         var flip = b.vx > 0 ? -1 : 1;
         var flapS = b.state === 'fly' || b.state === 'away' ? 1 + Math.sin(b.flap) * 0.06 : 1;
-        var w = S.bw * S.zoom, h = S.bh * S.zoom;
+        var fan = b.kind === 'show-off' && b.phase ? 1.12 : 1;
+        var w = S.bw * b.sc * S.zoom * fan, h = S.bh * b.sc * S.zoom;
         ctx.save(); ctx.translate(sx(b.x), sy(b.y));
         if (b.state === 'fall') ctx.rotate(b.rot);
         ctx.scale(flip, flapS);
@@ -368,8 +428,11 @@
             ctx.moveTo(cx, cy + gap); ctx.lineTo(cx, cy + gap + len);
             ctx.stroke();
         }
+        var ads = adsK();
+        ctx.save(); ctx.globalAlpha = 1 - ads;
         strokes('rgba(17,17,17,.55)', 4); strokes('#ffffff', 2);
         ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - 1, cy - 1, 2, 2);
+        ctx.restore();
         if (S.hitT > 0) {
             var a = S.hitT / 0.32, i1 = 6, i2 = 15;
             ctx.save(); ctx.globalAlpha = a;
@@ -380,16 +443,95 @@
             });
             ctx.restore();
         }
-        // Zoomed in: the edges darken, as through a sight.
         if (S.zoom > 1.15) {
-            var k = Math.min(1, (S.zoom - 1.15) / 1.2);
-            var g = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.32, cx, cy, Math.max(W, H) * 0.75);
-            g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + (0.55 * k) + ')');
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
             ctx.font = '500 10px ' + SANS; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-            ctx.fillText(S.zoom.toFixed(1) + '×', cx, cy + gap + len + 18);
+            ctx.fillText(S.zoom.toFixed(1) + '\u00d7', cx, cy + Math.min(W, H) * 0.36 + 18);
         }
     }
+
+    // ---- The gun: an engraved submachine gun held at the hip, and its sights ----
+    // How far into aiming down the sight we are (0 at the hip, 1 through the sights).
+    function adsK() { return clamp((S.zoom - 1.12) / 0.5, 0, 1); }
+
+    // Held low in the right hand, pointing into the scene at the sight. Drawn in local
+    // coordinates along its length (y runs up the barrel), narrowing with distance.
+    function gunAtHip() {
+        var ads = adsK(); if (ads >= 1) return;
+        var L = Math.min(H * 0.36, 340), wn = Math.min(W * 0.3, 190), wf = wn * 0.42;
+        var bx = W * 0.56, by = H + 16 + S.kick * 22 + ads * H * 0.25;   // between the two joysticks
+        var tx = W * 0.5, ty = H * 0.6;
+        var ang = Math.atan2(tx - bx, by - ty);
+        ctx.save(); ctx.globalAlpha = 1 - ads;
+        ctx.translate(bx, by); ctx.rotate(ang + S.kick * 0.05);
+        function wAt(t) { return wn + (wf - wn) * t; }
+        function band(t0, t1, k0, k1) {                        // a section of the gun between two points along it
+            var y0 = -L * t0, y1 = -L * t1, a0 = wAt(t0) * k0 / 2, a1 = wAt(t1) * k1 / 2;
+            ctx.beginPath(); ctx.moveTo(-a0, y0); ctx.lineTo(-a1, y1); ctx.lineTo(a1, y1); ctx.lineTo(a0, y0); ctx.closePath();
+        }
+        function engrave(t0, t1, k0, k1, gap) {               // light hatching inside a section, as on an etched plate
+            ctx.save(); band(t0, t1, k0, k1); ctx.clip();
+            ctx.strokeStyle = 'rgba(255,255,255,.13)'; ctx.lineWidth = 1;
+            for (var i = -wn; i < L * 1.2; i += gap) { ctx.beginPath(); ctx.moveTo(-wn, -i); ctx.lineTo(wn, -i - wn * 0.7); ctx.stroke(); }
+            ctx.restore();
+        }
+        // The magazine, curving down and away under the receiver.
+        ctx.fillStyle = '#1d1b18';
+        ctx.beginPath(); ctx.moveTo(-wAt(0.36) * 0.18, -L * 0.36); ctx.quadraticCurveTo(-wn * 0.9, -L * 0.2, -wn * 1.2, L * 0.15);
+        ctx.lineTo(-wn * 0.75, L * 0.18); ctx.quadraticCurveTo(-wn * 0.45, -L * 0.1, wAt(0.42) * 0.12, -L * 0.42); ctx.closePath(); ctx.fill();
+        // The receiver, the handguard with its ribs, the barrel.
+        ctx.fillStyle = INK; band(0, 0.62, 1, 0.9); ctx.fill(); engrave(0, 0.62, 1, 0.9, 5);
+        ctx.fillStyle = '#26231f'; band(0.58, 0.9, 0.98, 0.78); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1;
+        for (var r = 0.61; r < 0.88; r += 0.025) { var yy = -L * r, hw = wAt(r) * 0.42; ctx.beginPath(); ctx.moveTo(-hw, yy); ctx.lineTo(hw, yy); ctx.stroke(); }
+        ctx.fillStyle = INK; band(0.88, 1, 0.34, 0.3); ctx.fill();
+        // A brass line along the top, and a highlight down the lit (left) edge.
+        ctx.strokeStyle = BRASS; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-wAt(0.12) * 0.08, -L * 0.12); ctx.lineTo(-wAt(0.55) * 0.08, -L * 0.55); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(-wn / 2 + 2, 0); ctx.lineTo(-wAt(0.62) * 0.45 + 2, -L * 0.62); ctx.stroke();
+        // The rear sight drum near us, and the hooded front sight at the far end.
+        var rs = wn * 0.2;
+        ctx.fillStyle = INK; ctx.fillRect(-rs, -L * 0.1 - rs * 1.1, rs * 2, rs * 1.5);
+        ctx.fillStyle = PAPER; ctx.beginPath(); ctx.arc(0, -L * 0.1 - rs * 0.35, rs * 0.42, 0, Math.PI * 2); ctx.fill();
+        var fs = wf * 0.5;
+        ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, fs * 0.35);
+        ctx.beginPath(); ctx.arc(0, -L * 0.97 - fs * 0.6, fs, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = INK; ctx.fillRect(-1.5, -L * 0.97 - fs * 0.6, 3, fs);
+        // A flash at the muzzle as it fires.
+        if (S.kick > 0.55) {
+            var k = (S.kick - 0.55) / 0.45, fy = -L * 1.02 - fs * 1.2;
+            ctx.fillStyle = 'rgba(255,220,150,' + (0.9 * k) + ')';
+            ctx.beginPath();
+            for (var j = 0; j < 10; j++) { var aa = j / 10 * Math.PI * 2, rr = (j % 2 ? 7 : 22) * (0.7 + k * 0.5); ctx.lineTo(Math.cos(aa) * rr, fy + Math.sin(aa) * rr * 1.4); }
+            ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    // Aiming down the sight: the rear drum's aperture fills the view, dark all round, with
+    // the hooded front sight inside it; the tip of its post is where the shot goes.
+    function sightPicture() {
+        var a = adsK(); if (a <= 0) return;
+        var cx = W / 2, cy = H / 2 + S.kick * 10, R = Math.min(W, H) * 0.36;
+        ctx.save(); ctx.globalAlpha = a;
+        // The dark rear sight around a round opening (even-odd: the circle is cut out).
+        ctx.fillStyle = 'rgba(16,15,13,.97)';
+        ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx, cy, R, 0, Math.PI * 2, true); ctx.fill('evenodd');
+        var g = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+        g.addColorStop(0, 'rgba(16,15,13,0)'); g.addColorStop(1, 'rgba(16,15,13,.75)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+        // The front sight: a ring hood, and a post rising to the middle with a fine tip.
+        var hr = R * 0.5;
+        ctx.strokeStyle = INK; ctx.lineWidth = R * 0.06;
+        ctx.beginPath(); ctx.arc(cx, cy + hr * 0.18, hr, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = INK;
+        ctx.beginPath(); ctx.moveTo(cx - R * 0.05, cy + hr * 1.18); ctx.lineTo(cx - R * 0.03, cy + 6); ctx.lineTo(cx - 1.5, cy);
+        ctx.lineTo(cx + 1.5, cy); ctx.lineTo(cx + R * 0.03, cy + 6); ctx.lineTo(cx + R * 0.05, cy + hr * 1.18); ctx.closePath(); ctx.fill();
+        // The barrel's top edge, just visible below the hood.
+        ctx.fillStyle = '#1d1b18'; ctx.fillRect(cx - R * 0.42, cy + hr * 1.12, R * 0.84, R * 0.2);
+        ctx.restore();
+    }
+
     // Arrows at the edge of the view for the peacocks outside it.
     function pointers() {
         S.birds.forEach(function (b) {
@@ -469,7 +611,7 @@
         }
         ctx.restore();
         if (S.flash) { ctx.fillStyle = 'rgba(255,255,255,' + (S.flash * 0.3) + ')'; ctx.fillRect(0, 0, W, H); }
-        if (S.mode === 'play' || S.mode === 'banner') { pointers(); sight(); hud(); }
+        if (S.mode === 'play' || S.mode === 'banner') { gunAtHip(); sightPicture(); pointers(); sight(); hud(); }
 
         ctx.textAlign = 'center';
         if (S.mode === 'ready' || S.mode === 'banner') { ctx.shadowColor = 'rgba(20,40,70,.35)'; ctx.shadowBlur = 12; ctx.fillStyle = '#ffffff'; }
