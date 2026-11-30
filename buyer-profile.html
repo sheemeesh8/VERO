@@ -1057,14 +1057,21 @@ h3, h4, h5, h6, p,
         <div class="feed" id="feedMore" style="display:none"></div>
     </div>
 
-    <!-- The secondary header, as on the home page: a floating pill at the foot of the
-         screen with the categories this profile sells (All + each item type); the
-         chosen one filters the pieces. -->
-    <nav class="feed-subnav pfx-subnav" id="pfxSubnav" aria-label="Categories" hidden>
-        <div class="fsn-modes" id="pfxSubnavTrack">
-            <span class="fsn-ind" aria-hidden="true"></span>
-        </div>
-    </nav>
+    <!-- Under the page header, fixed with it: the store's search line (part of the main
+         header) and the secondary header, a row of the categories this profile sells
+         (All + each item type) with the black mark on the chosen one. Clear over the
+         cover, solid white once the header turns solid. -->
+    <div class="pfx-bars" id="pfxBars">
+        <label class="pfx-sbar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+            <input type="search" id="pfxSearch" data-usearch="off" placeholder="Search this store" autocomplete="off" aria-label="Search this store">
+        </label>
+        <nav class="pfx-subnav" id="pfxSubnav" aria-label="Categories" hidden>
+            <div class="fsn-modes" id="pfxSubnavTrack">
+                <span class="fsn-ind" aria-hidden="true"></span>
+            </div>
+        </nav>
+    </div>
 
     <!-- SOCIALS popup — opened by the "Our Socials" button in the hero; lists the
          seller's networks to choose from. Links are built from STORE.socials. Placed
@@ -1518,7 +1525,18 @@ h3, h4, h5, h6, p,
 
         // ---- Gender slider: photo tiles ----
         let pfxGenderSel = 'all', pfxCatSel = 'all';
-        // The floating pill (secondary header): slide the black mark under the chosen category.
+        // The bars under the header turn solid with it (page-header.js sets .ph-stuck).
+        (function () {
+            const bars = document.getElementById('pfxBars'), hdr = document.querySelector('.page-header');
+            if (!bars || !hdr) return;
+            const sync = () => bars.classList.toggle('is-solid', hdr.classList.contains('ph-stuck'));
+            new MutationObserver(sync).observe(hdr, { attributes: true, attributeFilter: ['class'] });
+            sync();
+            // The search line filters the pieces, as the old search button did.
+            const q = document.getElementById('pfxSearch');
+            if (q) q.addEventListener('input', () => { searchTerm = q.value.trim().toLowerCase(); renderFeed(); });
+        })();
+        // The secondary header: slide the black mark under the chosen category.
         function syncPill() {
             const nav = document.getElementById('pfxSubnav'); if (!nav || nav.hidden) return;
             const ind = nav.querySelector('.fsn-ind'), t = nav.querySelector('.fsn-item.on');
@@ -2167,7 +2185,7 @@ h3, h4, h5, h6, p,
     .sf-hin { display: none; }
     html.pfx-seller:not(.pfx-embed) .sf-hin {
         display: flex; flex-direction: column; align-items: center; position: absolute; z-index: 2;
-        left: 16px; right: 16px; top: 36%; transform: translateY(-50%); text-align: center; color: #fff; pointer-events: none;
+        left: 16px; right: 16px; top: 52%; transform: translateY(-50%);   /* clear of the header, search line and categories */ text-align: center; color: #fff; pointer-events: none;
     }
     html.pfx-seller:not(.pfx-embed) .sf-hname:not(#a):not(#b):not(#c):not(#d):not(#e) {
         font-family: 'Archivo', 'Raleway', sans-serif !important; font-stretch: 125%; font-weight: 800;
@@ -2312,36 +2330,37 @@ h3, h4, h5, h6, p,
 <style id="pfx-headers">
     /* The page header carries Share and Back: the cover's own round buttons go. */
     html:not(.pfx-embed) .pfx .pfx-round:not(#zz) { display: none !important; }
-    /* ---- The floating category pill (as on the home page) ---- */
-    .pfx-subnav:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
-        position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); top: auto; right: auto;
-        transform: translateX(-50%); z-index: 98; display: flex; align-items: center; gap: 0; padding: 4px; margin: 0;
-        border: 0; border-radius: 999px !important; background: rgba(255,255,255,0.84);
-        -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
-        box-shadow: 0 8px 24px -6px rgba(0,0,0,0.22), 0 0 0 1px rgba(0,0,0,0.04);
-    }
-    .pfx-subnav .fsn-add:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
-        display: grid; place-items: center; width: 38px; height: 38px; margin: 0 4px 0 0; padding: 0; flex: none;
-        border: 0; border-radius: 50% !important; background: transparent; color: #1b1916; cursor: pointer; }
-    .pfx-subnav .fsn-add svg { width: 20px; height: 20px; }
-    .pfx-subnav .fsn-add:active { background: rgba(0,0,0,.06); }
+    /* ---- Search line + categories, fixed under the page header ---- */
+    .pfx-bars { position: fixed; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 64px); z-index: 199;
+        color: #fff; transition: background .3s ease, color .3s ease, box-shadow .3s ease; }
+    .pfx-bars.is-solid { background: rgba(255,255,255,0.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        color: #16150f; box-shadow: 0 1px 0 #ececea; }
+    .pfx-sbar { display: flex; align-items: center; gap: 10px; margin: 0 23px; padding: 2px 0 9px;
+        border-bottom: 1px solid currentColor; opacity: .92; }
+    .pfx-sbar svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
+    .pfx-sbar input:not(#a):not(#b) { flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; background: none; outline: none;
+        font-size: 13px; color: inherit; -webkit-appearance: none; appearance: none; }
+    .pfx-sbar input::placeholder { color: currentColor; opacity: .7; }
+    .pfx-sbar input::-webkit-search-cancel-button, .pfx-sbar input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
     .pfx-subnav[hidden] { display: none !important; }
-    .pfx-subnav:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { max-width: calc(100% - 32px); }
-    .pfx-subnav .fsn-modes { position: relative; display: flex; gap: 4px; align-items: center; min-width: 0;
-        overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .pfx-subnav { padding: 10px 17px 10px; }
+    .pfx-subnav .fsn-modes { position: relative; display: flex; gap: 4px; align-items: center; overflow-x: auto;
+        scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .pfx-subnav .fsn-modes::-webkit-scrollbar { display: none; }
-    .pfx-subnav .fsn-item { flex: none; white-space: nowrap; }
     .pfx-subnav .fsn-item:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
-        position: relative; z-index: 1; margin: 0; padding: 10px 20px; border: 0; border-radius: 999px !important; background: none; cursor: pointer;
-        font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 10px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase;
-        color: #6b665d; transition: color .3s ease; }
-    .pfx-subnav .fsn-item.on:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color: #fff; }
+        position: relative; z-index: 1; flex: none; white-space: nowrap; margin: 0; padding: 9px 14px; border: 0; border-radius: 0 !important;
+        background: none; cursor: pointer; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 10px; font-weight: 500;
+        letter-spacing: 2px; text-transform: uppercase; color: inherit; opacity: .8; transition: color .3s ease, opacity .3s ease; }
+    .pfx-subnav .fsn-item.on:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { opacity: 1; color: #16150f; }
+    .pfx-bars.is-solid .pfx-subnav .fsn-item.on:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color: #fff; }
     .pfx-subnav .fsn-ind:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) {
-        position: absolute; left: 0; top: 0; bottom: 0; z-index: 0; width: 0; opacity: 0; border-radius: 999px !important;
-        background: #1b1916; pointer-events: none;
-        transition: transform .4s cubic-bezier(0.22,1,0.36,1), width .4s cubic-bezier(0.22,1,0.36,1); }
-    /* The store search button moves up, clear of the pill. */
-    .search-fab:not(#zz) { bottom: calc(env(safe-area-inset-bottom, 0px) + 86px) !important; }
+        position: absolute; left: 0; top: 0; bottom: 0; z-index: 0; width: 0; opacity: 0; border-radius: 0 !important;
+        background: #fff; pointer-events: none;
+        transition: transform .4s cubic-bezier(0.22,1,0.36,1), width .4s cubic-bezier(0.22,1,0.36,1), background .3s ease; }
+    .pfx-bars.is-solid .pfx-subnav .fsn-ind:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background: #16150f; }
+    /* The floating search button gives way to the search line. */
+    .search-fab:not(#zz), #searchPop:not(#zz) { display: none !important; }
+    html.pfx-embed .pfx-bars { display: none !important; }
     html.pfx-embed .pfx-subnav { display: none !important; }
 
     /* ---- Follow / Send message in the site's button language (the home page's
