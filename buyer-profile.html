@@ -1556,7 +1556,8 @@ h3, h4, h5, h6, p,
             const mid = rail.scrollLeft + rail.clientWidth / 2;
             let best = null, bestD = 1e9;
             [].forEach.call(rail.children, t => {
-                const off = Math.abs(t.offsetLeft + t.offsetWidth / 2 - mid);
+                const dx = t.offsetLeft + t.offsetWidth / 2 - mid, off = Math.abs(dx);
+                t.dataset.side = dx < 0 ? 'l' : 'r';
                 t.style.setProperty('--d', Math.min(1, off / (t.offsetWidth || 1)).toFixed(3));
                 if (off < bestD) { bestD = off; best = t; }
             });
@@ -2131,20 +2132,27 @@ h3, h4, h5, h6, p,
 
     /* ---- 3. Promoted (push): a little more air above ---- */
     html.pfx-seller .pfx-duo-sec:not(#zz) { padding-top: 34px; }
+    /* Less air between the promoted slider and the gender carousel. */
+    html.pfx-seller .pfx-duo-dots { margin-top: 16px; }
+    html.pfx-seller #pfxGender.pfx-sec:not(#zz) { padding-top: 6px; }
 
     /* ---- 4. Gender carousel: the slide in the middle is full size, the ones
        beside it shrink and sit under frosted glass (scaled by --d, 0 → 1). ---- */
     .pfx-gender .pfx-rail:not(#zz) {
-        position: relative; gap: 0; padding: 6px 18% 10px; scroll-padding: 0; scroll-snap-type: x mandatory;
+        position: relative; gap: 8px; padding: 6px 10% 10px; scroll-padding: 0; scroll-snap-type: x mandatory;
     }
     .pfx-gender .pfx-gtile:not(#zz) {
         --d: 1; width: 100%; aspect-ratio: 3 / 4;   /* the rail's side padding leaves exactly one slide's width */ scroll-snap-align: center; background: none; overflow: visible; outline: 0;
-        transform: scale(calc(1 - .2 * var(--d))); transform-origin: 50% 50%; will-change: transform;
+        /* Shrinks toward the bottom corner nearest the middle slide, so every slide's
+           foot stays on one line and the side slides hug the middle one. */
+        transform: scale(calc(1 - .14 * var(--d))); transform-origin: 50% 100%; will-change: transform;
     }
     @media (min-width: 701px) {
-        .pfx-gender .pfx-rail:not(#zz) { padding-left: 29%; padding-right: 29%; }
+        .pfx-gender .pfx-rail:not(#zz) { padding-left: 24%; padding-right: 24%; }
     }
     .pfx-gender .pfx-gtile::before, .pfx-gender .pfx-gtile::after { display: none !important; }
+    .pfx-gender .pfx-gtile[data-side="l"]:not(#zz) { transform-origin: 100% 100%; }
+    .pfx-gender .pfx-gtile[data-side="r"]:not(#zz) { transform-origin: 0 100%; }
     .pfx-gphoto { position: absolute; inset: 0; background: #ddd center 22% / cover no-repeat; overflow: hidden; }
     .pfx-gphoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%); }
     .pfx-gglass {
