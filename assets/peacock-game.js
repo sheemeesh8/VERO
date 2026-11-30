@@ -6,6 +6,10 @@
    the gaps between pairs of black clothes-rail poles. Each pair passed is a
    point; the best score is kept on this device. Esc or ✕ closes it.
 
+   The sky behind it is the cloud shader (assets/cloud-shader.js), mirrored so
+   the clouds drift left as the peacock flies right; without WebGL it is a plain
+   blue gradient.
+
    Self-contained: injects its own overlay and styles. Opened by a tap on any
    [data-peacock-game] element, or window.openPeacockGame().
    ========================================================================== */
@@ -22,6 +26,8 @@
         '.pg-root.open{display:block;animation:pgIn .35s ease both}' +
         '@keyframes pgIn{from{opacity:0}to{opacity:1}}' +
         '.pg-root canvas{position:absolute;inset:0;width:100%;height:100%;display:block}' +
+        '.pg-root .pg-sky{transform:scaleX(-1)}' +
+        '.pg-root.no-gl{background:linear-gradient(180deg,#3876ba,#8cbfe8)}' +
         '.pg-x{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 14px);right:calc(env(safe-area-inset-right,0px) + 14px);' +
         'width:40px;height:40px;border-radius:50% !important;border:1px solid ' + INK + ';background:' + PAPER + ';color:' + INK + ';' +
         'display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}' +
@@ -29,7 +35,7 @@
         '.pg-x svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}' +
         '.pg-x:focus-visible{outline:2px solid ' + BRASS + ';outline-offset:2px}';
 
-    var root, canvas, ctx, sprite, spriteReady = false;
+    var root, canvas, ctx, sprite, spriteReady = false, sky = null;
     var W = 0, H = 0, DPR = 1, raf = 0, last = 0;
     var S;   // game state
 
@@ -44,11 +50,16 @@
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
         root.setAttribute('aria-label', 'Peacock Flight. Tap to flap.');
-        root.innerHTML = '<canvas></canvas><button type="button" class="pg-x" aria-label="Close the game">' +
+        root.innerHTML = '<canvas class="pg-sky" aria-hidden="true"></canvas><canvas class="pg-play"></canvas><button type="button" class="pg-x" aria-label="Close the game">' +
             '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
         document.body.appendChild(root);
-        canvas = root.querySelector('canvas');
+        canvas = root.querySelector('.pg-play');
         ctx = canvas.getContext('2d');
+        try {
+            sky = window.VeroCloudShader ? window.VeroCloudShader(root.querySelector('.pg-sky'),
+                { speed: 1, count: 6, cloudColor: '#fbf8f2', skyTopColor: '#3876ba', skyBottomColor: '#8cbfe8' }) : null;
+        } catch (e) { sky = null; }
+        if (!sky) root.classList.add('no-gl');
         root.querySelector('.pg-x').addEventListener('click', function (e) { e.stopPropagation(); close(); });
         root.addEventListener('pointerdown', function (e) { if (e.target.closest('.pg-x')) return; e.preventDefault(); input(); });
         sprite = new Image();
@@ -148,11 +159,8 @@
         ctx.fillStyle = BRASS; ctx.fillRect(x, capAtBottom ? capY + 10 : capY, w, 2);
     }
     function draw() {
-        ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
-        // Faint ruled lines in the sky, drifting with the flight.
-        ctx.strokeStyle = 'rgba(17,17,17,.05)'; ctx.lineWidth = 1;
-        var off = (S.dist * 0.2) % 46;
-        for (var gx = -off; gx < W; gx += 46) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, S.ground); ctx.stroke(); }
+        ctx.clearRect(0, 0, W, H);   // the clouds show through (the sky canvas underneath)
+        if (sky) sky.set({ speed: S.mode === 'play' ? 2.6 : 1 });
 
         var pw = poleW();
         S.poles.forEach(function (p) { pole(p.x, 0, pw, p.gy, true); pole(p.x, p.gy + p.gh, pw, S.ground - p.gy - p.gh, false); });
@@ -170,7 +178,8 @@
         ctx.restore();
 
         // Words.
-        ctx.textAlign = 'center'; ctx.fillStyle = INK;
+        ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(20,40,70,.35)'; ctx.shadowBlur = 12;
         var serif = "'Bodoni Moda','Didot',Georgia,serif", sans = "'Raleway','Helvetica Neue',Arial,sans-serif";
         var top = Math.max(70, H * 0.1);
         if (S.mode === 'play' || S.mode === 'over') {
@@ -180,10 +189,11 @@
         if (S.mode === 'ready') {
             ctx.font = '500 ' + Math.round(Math.min(46, W * 0.1)) + 'px ' + serif;
             ctx.fillText('Peacock Flight', W / 2, H * 0.24);
-            ctx.font = '400 12px ' + sans; ctx.fillStyle = MUTED;
+            ctx.font = '500 12px ' + sans; ctx.fillStyle = 'rgba(255,255,255,.9)';
             spaced('TAP TO FLY', W / 2, H * 0.24 + 30, 3);
             if (S.best) spaced('BEST  ' + S.best, W / 2, H * 0.24 + 52, 3);
         }
+        ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
         if (S.mode === 'over') {
             if (S.flash) { ctx.fillStyle = 'rgba(255,255,255,' + (S.flash * 0.6) + ')'; ctx.fillRect(0, 0, W, H); }
             var cw = Math.min(300, W - 48), ch = 170, cx = (W - cw) / 2, cy = H * 0.36;
@@ -195,7 +205,7 @@
             spaced('SCORE', W / 2 - cw * 0.22, cy + 82, 2.5); spaced('BEST', W / 2 + cw * 0.22, cy + 82, 2.5);
             ctx.fillStyle = INK; ctx.font = '500 34px ' + serif;
             ctx.fillText(String(S.score), W / 2 - cw * 0.22, cy + 120); ctx.fillText(String(S.best), W / 2 + cw * 0.22, cy + 120);
-            if (S.t > 0.55) { ctx.font = '400 11px ' + sans; ctx.fillStyle = MUTED; spaced('TAP TO FLY AGAIN', W / 2, cy + ch + 30, 3); }
+            if (S.t > 0.55) { ctx.font = '500 11px ' + sans; ctx.fillStyle = '#ffffff'; spaced('TAP TO FLY AGAIN', W / 2, cy + ch + 30, 3); }
         }
         if (S.paused) {
             ctx.fillStyle = 'rgba(246,243,236,.8)'; ctx.fillRect(0, 0, W, H);
@@ -233,6 +243,7 @@
         reset();
         document.documentElement.style.overflow = 'hidden';
         document.addEventListener('keydown', onKey);
+        if (sky) sky.start();
         last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
         try { root.querySelector('.pg-x').focus({ preventScroll: true }); } catch (e) {}
     }
@@ -240,6 +251,7 @@
         if (!root) return;
         root.classList.remove('open');
         cancelAnimationFrame(raf);
+        if (sky) sky.stop();
         document.documentElement.style.overflow = '';
         document.removeEventListener('keydown', onKey);
         var mark = document.querySelector('[data-peacock-game]'); if (mark) try { mark.focus({ preventScroll: true }); } catch (e) {}
