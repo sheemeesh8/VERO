@@ -1497,6 +1497,10 @@
         }
         /* Keep the wordmark compact so toggle + logo + icons stay on one line on phones. */
         #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 26px !important; }
+        /* The wordmark at the icons' height: the M's ink is ~0.78em, so 21px stands about
+           as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
+        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 21px !important; font-weight: 400 !important;
+            font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         /* Logo: Pinyon, no underline. */
         #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { text-decoration: none !important; }
         /* Toggle knob kept in its normal (filled) state. */
