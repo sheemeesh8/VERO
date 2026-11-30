@@ -554,6 +554,31 @@ function veroCutoutCompose(img, opts) {
         if (v) mask[p] = 1;
     }
 
+    // Fill pinholes: small see-through spots wholly inside the piece (texture the
+    // model was unsure of) go solid. Real gaps are larger and stay clear.
+    {
+        const hole = new Uint8Array(n), seen = new Uint8Array(n), st = new Int32Array(n), mem = new Int32Array(n);
+        for (let p = 0; p < n; p++) if (data[p * 4 + 3] < 200) hole[p] = 1;
+        const maxHole = Math.max(40, Math.round(n * 0.0003));
+        for (let s0 = 0; s0 < n; s0++) {
+            if (!hole[s0] || seen[s0]) continue;
+            let sp = 0, m = 0, border = false;
+            st[sp++] = s0; seen[s0] = 1;
+            while (sp) {
+                const q = st[--sp];
+                if (m < maxHole + 1) mem[m] = q;
+                m++;
+                const x = q % w, y = (q - x) / w;
+                if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+                if (x > 0     && hole[q - 1] && !seen[q - 1]) { seen[q - 1] = 1; st[sp++] = q - 1; }
+                if (x < w - 1 && hole[q + 1] && !seen[q + 1]) { seen[q + 1] = 1; st[sp++] = q + 1; }
+                if (y > 0     && hole[q - w] && !seen[q - w]) { seen[q - w] = 1; st[sp++] = q - w; }
+                if (y < h - 1 && hole[q + w] && !seen[q + w]) { seen[q + w] = 1; st[sp++] = q + w; }
+            }
+            if (!border && m <= maxHole) for (let k = 0; k < m; k++) { data[mem[k] * 4 + 3] = 255; mask[mem[k]] = 1; }
+        }
+    }
+
     // Keep the piece, drop the specks. The model leaves small islands of
     // "foreground" in the background (a crease, a shadow, a fleck of pattern);
     // left in, they stretch the trim and the piece ends up small and off-centre.
@@ -636,6 +661,42 @@ async function veroCutoutRepose(src, opts = {}) {
     } catch (e) { return src; }
 }
 
+/* Pass 1 — find the piece: the box around the largest confident region of the
+   first matte (plus every region at least a fifth its size, so a pair of shoes
+   stays together), with air around it. share = the box's part of the photo. */
+function veroCutoutFindPiece(img) {
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+    const k = Math.min(1, 400 / Math.max(W, H));
+    const w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k)), n = w * h;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const label = new Int32Array(n), stack = new Int32Array(n), boxes = [];
+    for (let p = 0; p < n; p++) {
+        if (label[p] || d[p * 4 + 3] < 128) continue;
+        const id = boxes.length + 1; let sp = 0, size = 0, x0 = w, y0 = h, x1 = -1, y1 = -1;
+        stack[sp++] = p; label[p] = id;
+        while (sp) {
+            const q = stack[--sp]; size++;
+            const x = q % w, y = (q - x) / w;
+            if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+            const nb = [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, y > 0 ? q - w : -1, y < h - 1 ? q + w : -1];
+            for (let j = 0; j < 4; j++) { const r = nb[j]; if (r >= 0 && !label[r] && d[r * 4 + 3] >= 128) { label[r] = id; stack[sp++] = r; } }
+        }
+        boxes.push({ size, x0, y0, x1, y1 });
+    }
+    if (!boxes.length) return null;
+    const big = Math.max.apply(null, boxes.map(b => b.size));
+    if (big < n * 0.004) return null;
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    boxes.forEach(b => { if (b.size >= big * 0.2) { x0 = Math.min(x0, b.x0); y0 = Math.min(y0, b.y0); x1 = Math.max(x1, b.x1); y1 = Math.max(y1, b.y1); } });
+    const mw = (x1 - x0 + 1) * 0.12, mh = (y1 - y0 + 1) * 0.12;
+    x0 = Math.max(0, x0 - mw); y0 = Math.max(0, y0 - mh); x1 = Math.min(w - 1, x1 + mw); y1 = Math.min(h - 1, y1 + mh);
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    return { x: x0 / k, y: y0 / k, w: bw / k, h: bh / k, share: (bw * bh) / n };
+}
+
 /* ---- The cut-out ---- */
 async function veroCutout(src, opts = {}) {
     const say = opts.onStatus || (() => {});
@@ -666,7 +727,7 @@ async function veroCutout(src, opts = {}) {
                 } else if (key.indexOf('compute:') === 0 && !cutting) {
                     cutting = true;
                     clearTimeout(stall);
-                    say('Removing background…');
+                    say('Finding the piece…');
                 }
             }
         });
@@ -680,7 +741,37 @@ async function veroCutout(src, opts = {}) {
 
         const img = await veroCutoutLoadImage(cut);
         let source = img;
-        try { source = veroCutoutApplyMatte(await veroCutoutFullCanvas(photo), img); }
+        try {
+            const full = await veroCutoutFullCanvas(photo);
+            // Pass 2 — the close-up. The first cut found where the piece is; the
+            // photo is cropped to it (with some air) and cut again, so the model
+            // sees the piece itself at its full working size instead of a small
+            // part of a room or a bed. Its matte is put back in place on the photo.
+            let matte = img;
+            const box = veroCutoutFindPiece(img);
+            if (box && box.share < 0.72) {
+                say('Cutting out the piece…');
+                const sx = full.width / (img.naturalWidth || img.width), sy = full.height / (img.naturalHeight || img.height);
+                const bx = Math.round(box.x * sx), by = Math.round(box.y * sy), bw = Math.round(box.w * sx), bh = Math.round(box.h * sy);
+                const crop = document.createElement('canvas');
+                const k = Math.min(1, VERO_CUTOUT_INPUT / Math.max(bw, bh));
+                crop.width = Math.max(1, Math.round(bw * k)); crop.height = Math.max(1, Math.round(bh * k));
+                crop.getContext('2d').drawImage(full, bx, by, bw, bh, 0, 0, crop.width, crop.height);
+                const cropBlob = await new Promise(r => crop.toBlob(r, 'image/jpeg', 0.94));
+                try {
+                    const cut2 = await veroCutoutDeadline(lib.removeBackground(cropBlob, veroCutoutConfig()), VERO_CUTOUT_RUN_TIMEOUT, 'close-up cut-out');
+                    const img2 = await veroCutoutLoadImage(cut2);
+                    const placed = document.createElement('canvas');
+                    placed.width = full.width; placed.height = full.height;
+                    const pctx = placed.getContext('2d');
+                    pctx.imageSmoothingEnabled = true; pctx.imageSmoothingQuality = 'high';
+                    pctx.drawImage(img2, bx, by, bw, bh);
+                    URL.revokeObjectURL(img2.src);
+                    matte = placed;
+                } catch (e) { console.warn('[cutout] close-up pass skipped:', e); }
+            }
+            source = veroCutoutApplyMatte(full, matte);
+        }
         catch (e) { console.warn('[cutout] full-size matte failed, using the model\'s copy:', e); }
         const composed = veroCutoutCompose(source, { pose: opts.pose });
         URL.revokeObjectURL(img.src);
