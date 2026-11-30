@@ -1541,28 +1541,58 @@ h3, h4, h5, h6, p,
             });
             gMark();
         }
+        // The chosen slide sits on the left at full size; the ones after it are 40%
+        // smaller, packed beside it on one baseline. Its name and count sit to its right,
+        // above the next slide. k = a slide's place relative to the chosen one (0 = chosen).
+        const G_PAD = 22, G_GAP = 10, G_SMALL = 0.6;
+        function gSize() {
+            const rail = document.getElementById('pfxGenderRail');
+            if (!rail) return 0;
+            const w = Math.round(Math.min(rail.clientWidth * 0.62, 440));
+            rail.style.setProperty('--gw', w + 'px');
+            return w;
+        }
         function gCenterOn(id, smooth) {
             const rail = document.getElementById('pfxGenderRail');
-            const t = rail && rail.querySelector(`[data-g="${id}"]`);
-            if (!t) return;
-            rail.scrollTo({ left: t.offsetLeft + t.offsetWidth / 2 - rail.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
+            const i = GENDERS.findIndex(g => g.id === id);
+            if (!rail || i < 0) return;
+            const w = gSize();
+            rail.scrollTo({ left: i * (w + G_GAP), behavior: smooth ? 'smooth' : 'auto' });
             gMark();
         }
-        // Each slide's distance from the middle (0 in the middle → 1 a slide away)
-        // drives its size and its glass.
         function gMark() {
             const rail = document.getElementById('pfxGenderRail');
             if (!rail || !rail.children.length) return null;
-            const mid = rail.scrollLeft + rail.clientWidth / 2;
-            let best = null, bestD = 1e9;
-            [].forEach.call(rail.children, t => {
-                const dx = t.offsetLeft + t.offsetWidth / 2 - mid, off = Math.abs(dx);
-                t.dataset.side = dx < 0 ? 'l' : 'r';
-                t.style.setProperty('--d', Math.min(1, off / (t.offsetWidth || 1)).toFixed(3));
-                if (off < bestD) { bestD = off; best = t; }
+            const w = parseFloat(rail.style.getPropertyValue('--gw')) || gSize();
+            const pos = rail.scrollLeft / (w + G_GAP);
+            const sel = Math.max(0, Math.min(rail.children.length - 1, Math.round(pos)));
+            [].forEach.call(rail.children, (t, i) => {
+                const k = i - pos, a = Math.min(1, Math.abs(k));
+                const sc = 1 - (1 - G_SMALL) * a;
+                const tx = k > 1 ? -(k - 1) * (1 - G_SMALL) * w : 0;
+                t.style.transformOrigin = k < 0 ? '100% 100%' : '0 100%';
+                t.style.transform = `translateX(${tx.toFixed(1)}px) scale(${sc.toFixed(4)})`;
+                t.style.setProperty('--d', a.toFixed(3));
+                t.style.opacity = k < 0 ? Math.max(0, 1 + k * 1.6).toFixed(3) : '';   // the one before fades out
+                t.classList.toggle('is-center', i === sel);
             });
-            [].forEach.call(rail.children, t => t.classList.toggle('is-center', t === best));
-            return best;
+            // The title beside the chosen slide; it fades while the slides move.
+            const cap = document.getElementById('pfxGCap');
+            if (cap) {
+                const t = rail.children[sel];
+                cap.querySelector('.pfx-gc-name').textContent = GENDERS[sel].label;
+                cap.querySelector('.pfx-gc-n').textContent = t.querySelector('.pfx-gcount').textContent;
+                cap.style.left = (G_PAD + w + G_GAP + 6) + 'px';
+                cap.style.opacity = Math.max(0, 1 - Math.abs(pos - sel) * 3).toFixed(3);
+                // The name as large as fits beside the slide (24px down to 13px).
+                const nm = cap.querySelector('.pfx-gc-name');
+                if (nm.dataset.fit !== GENDERS[sel].label + w) {
+                    nm.dataset.fit = GENDERS[sel].label + w;
+                    let fs = 24; nm.style.fontSize = fs + 'px';
+                    while (fs > 13 && nm.scrollWidth > cap.clientWidth) nm.style.fontSize = (--fs) + 'px';
+                }
+            }
+            return rail.children[sel];
         }
         function gPick() {
             const best = gMark();
@@ -1571,6 +1601,10 @@ h3, h4, h5, h6, p,
         (function () {
             const rail = document.getElementById('pfxGenderRail');
             if (!rail) return;
+            const cap = document.createElement('div');
+            cap.className = 'pfx-gcap'; cap.id = 'pfxGCap'; cap.setAttribute('aria-hidden', 'true');
+            cap.innerHTML = '<span class="pfx-gc-name"></span><span class="pfx-gc-n"></span>';
+            rail.parentNode.insertBefore(cap, rail.nextSibling);
             let raf = 0, idle = 0;
             rail.addEventListener('scroll', () => {
                 cancelAnimationFrame(raf); raf = requestAnimationFrame(gMark);
@@ -2136,23 +2170,25 @@ h3, h4, h5, h6, p,
     html.pfx-seller .pfx-duo-dots { margin-top: 16px; }
     html.pfx-seller #pfxGender.pfx-sec:not(#zz) { padding-top: 6px; }
 
-    /* ---- 4. Gender carousel: the slide in the middle is full size, the ones
-       beside it shrink and sit under frosted glass (scaled by --d, 0 → 1). ---- */
+    /* ---- 4. Gender carousel: the chosen slide on the left at full size, the next
+       ones 40% smaller on the same baseline (gMark sets each one's transform), and
+       the chosen one's name + count to its right, above the next slide. ---- */
+    .pfx-gender:not(#zz) { position: relative; }
     .pfx-gender .pfx-rail:not(#zz) {
-        position: relative; gap: 8px; padding: 6px 10% 10px; scroll-padding: 0; scroll-snap-type: x mandatory;
+        position: relative; gap: 10px; padding: 6px calc(100% - 22px - var(--gw, 62%)) 10px 22px;
+        scroll-padding-left: 22px; scroll-snap-type: x mandatory;
     }
     .pfx-gender .pfx-gtile:not(#zz) {
-        --d: 1; width: 100%; aspect-ratio: 3 / 4;   /* the rail's side padding leaves exactly one slide's width */ scroll-snap-align: center; background: none; overflow: visible; outline: 0;
-        /* Shrinks toward the bottom corner nearest the middle slide, so every slide's
-           foot stays on one line and the side slides hug the middle one. */
-        transform: scale(calc(1 - .14 * var(--d))); transform-origin: 50% 100%; will-change: transform;
-    }
-    @media (min-width: 701px) {
-        .pfx-gender .pfx-rail:not(#zz) { padding-left: 24%; padding-right: 24%; }
+        --d: 1; width: var(--gw, 62%); aspect-ratio: 3 / 4; scroll-snap-align: start; background: none; overflow: visible; outline: 0;
+        transform-origin: 0 100%; will-change: transform;
     }
     .pfx-gender .pfx-gtile::before, .pfx-gender .pfx-gtile::after { display: none !important; }
-    .pfx-gender .pfx-gtile[data-side="l"]:not(#zz) { transform-origin: 100% 100%; }
-    .pfx-gender .pfx-gtile[data-side="r"]:not(#zz) { transform-origin: 0 100%; }
+    .pfx-gender .pfx-gname, .pfx-gender .pfx-gcount { display: none !important; }
+    .pfx-gcap { position: absolute; top: 34px; right: 12px; z-index: 3; pointer-events: none; color: #16150f; }
+    .pfx-gc-name { display: block; overflow: hidden; font-size: 24px; font-weight: 300; letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; line-height: 1.1; }
+    .pfx-gc-n { display: block; margin-top: 10px; font-size: 10.5px; letter-spacing: .16em; line-height: 1.5; color: #3d3a35; }
+    html.vero-night .pfx-gcap { color: #fff; }
+    html.vero-night .pfx-gc-n { color: #c9c6bf; }
     .pfx-gphoto { position: absolute; inset: 0; background: #ddd center 22% / cover no-repeat; overflow: hidden; }
     .pfx-gphoto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,.5) 100%); }
     .pfx-gglass {
@@ -2160,14 +2196,6 @@ h3, h4, h5, h6, p,
         background: linear-gradient(135deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.12) 42%, rgba(255,255,255,.22) 100%);
         -webkit-backdrop-filter: blur(7px) saturate(140%); backdrop-filter: blur(7px) saturate(140%);
         box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.8);
-    }
-    .pfx-gender .pfx-gname:not(#zz), .pfx-gender .pfx-gcount:not(#zz) { z-index: 2; opacity: calc(1 - var(--d)); }
-    .pfx-gender .pfx-gname:not(#zz) {
-        left: 20px; right: 12px; bottom: 44px; font-size: 22px; font-weight: 300; letter-spacing: .28em; white-space: nowrap; text-transform: uppercase;
-    }
-    .pfx-gender .pfx-gcount:not(#zz) { left: 20px; bottom: 22px; font-size: 11px; letter-spacing: .18em; opacity: calc(.9 - var(--d)); }
-    @media (prefers-reduced-motion: no-preference) {
-        .pfx-gender .pfx-gtile:not(#zz) { transition: transform .12s linear; }
     }
 </style>
 <script>
