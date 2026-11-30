@@ -62,7 +62,7 @@
            renders. design-system.css forces its own face on every element with a
            universal !important rule, so Poppins is reasserted the same way, scoped
            to #siteHeader, so only the header changes. */
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600&family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600&family=Pinyon+Script&family=Mrs+Saint+Delafield&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&display=swap');
         #siteHeader, #siteHeader *, #siteHeader *::before, #siteHeader *::after,
         #veroDrawerRoot, #veroDrawerRoot *, #veroDrawerRoot *::before, #veroDrawerRoot *::after,
         #veroSearchPageRoot, #veroSearchPageRoot *, #veroSearchPageRoot *::before, #veroSearchPageRoot *::after {
@@ -525,7 +525,7 @@
         #siteHeader .logo .logo-img { height: 42px; width: auto; display: block; mix-blend-mode: normal !important; filter: brightness(0) !important; transition: filter 0.25s ease; }
         /* Script wordmark logo (moravchick) — oak on a light bar, white over the dark hero. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) {
-            font-family: 'Pinyon Script', cursive !important; font-weight: 400 !important;
+            font-family: 'Mrs Saint Delafield', 'Pinyon Script', cursive !important; font-weight: 400 !important;
             font-size: 32px; line-height: 1; letter-spacing: 0; text-transform: none;
             color: var(--oak, #2A331B); white-space: nowrap; display: block;
             transition: color 0.25s ease; -webkit-font-smoothing: antialiased;
@@ -1081,7 +1081,7 @@
         .vero-drawer.vd-e { width: 340px; max-width: 86vw; padding: calc(22px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));
             border-radius: 0; font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; overflow-y: auto; }
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
-        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Pinyon Script', cursive !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
+        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Mrs Saint Delafield', 'Pinyon Script', cursive !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
         .vd-e .vd-logo { font-size: 28px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
         .vd-e .vero-drawer-close { margin: 0 -4px 0 0; }
         .vd-e .vero-drawer-close svg { width: 20px; height: 20px; }
@@ -1497,9 +1497,9 @@
         }
         /* Keep the wordmark compact so toggle + logo + icons stay on one line on phones. */
         #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 26px !important; }
-        /* The wordmark at the icons' height: the M's ink is ~0.78em, so 21px stands about
-           as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
-        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 21px !important; font-weight: 400 !important;
+        /* The wordmark at the icons' height: a hairline signature (Mrs Saint Delafield) whose M
+           stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
+        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 26px !important; font-weight: 400 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         /* Logo: Pinyon, no underline. */
         #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { text-decoration: none !important; }
