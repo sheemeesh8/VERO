@@ -637,6 +637,10 @@
             </div>
             <!-- Minimal words on the photograph: the name and the slogan above the rack, and
                  a row of text links at its foot (each fires the matching shortcut above). -->
+            <!-- The two pictures side by side: the rack (Clothing) and the table (Art). The
+                 switch slides them sideways, only the pictures; the words stay put. -->
+            <div class="hm-pic hm-pic-rack" aria-hidden="true"></div>
+            <div class="hm-pic hm-pic-art" aria-hidden="true"></div>
             <div class="hm-words" id="hmHeroWords">
                 <div class="hm-w-brand"><span class="hm-w-name">moravchick</span><span class="hm-w-slogan">straight fashion</span>
                     <!-- Clothing / Art, with a fine guide line under the chosen one. -->
@@ -2223,23 +2227,29 @@
        everything that sat on it before — the captions, the Clothing / Art words, the
        garments, the wave mesh — is gone. The photo carries its own words. */
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #feedHeroWrap .hero-slider.hm-lu {
-        background: #F2F2F2 url('assets/hero/home-rack.jpg?v=1') no-repeat !important;
-        background-size: contain !important; background-position: center calc(34% + 26px) !important; }
-    /* Art: the console table with its pieces, on the same ground. */
-    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) body[data-mode="art"] #feedHeroWrap .hero-slider.hm-lu {
-        background-image: url('assets/hero/home-art.jpg?v=1') !important; }
-    /* The other picture is fetched early so the switch shows it at once. */
-    #hmHeroCap::before { content: url('assets/hero/home-art.jpg?v=1') url('assets/hero/home-rack.jpg?v=1');
-        position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroCap > *:not(#hmHeroWords):not(#zz) { display: none !important; }
+        background: #F2F2F2 !important; overflow: hidden; }
+    /* The pictures: each fills the hero, fitted whole on the cards' ground. In Clothing
+       the rack is in place and the table waits to its right; in Art the rack slides
+       out to the left as the table slides in. */
+    .hm-pic { position: absolute; inset: 0; z-index: 1; pointer-events: none;
+        /* Sized by the hero's height (90%), so the rack sits in the same place on any phone:
+           its top bar at ~34% (under the switch), its base at ~84% (over the links). */
+        background: no-repeat center 78% / auto 90%;
+        transition: transform .75s cubic-bezier(.65,0,.25,1); will-change: transform; }
+    .hm-pic-rack { background-image: url('assets/hero/home-rack.jpg?v=1'); transform: translateX(0); }
+    .hm-pic-art { background-image: url('assets/hero/home-art.jpg?v=1'); transform: translateX(100%); }
+    html[data-hero-pic="art"] .hm-pic-rack { transform: translateX(-100%); }
+    html[data-hero-pic="art"] .hm-pic-art { transform: translateX(0); }
+    @media (prefers-reduced-motion: reduce) { .hm-pic { transition: none; } }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroCap > *:not(#hmHeroWords):not(.hm-pic):not(#zz) { display: none !important; }
     #hmHeroWords { position: absolute; inset: 0; z-index: 6; pointer-events: none; color: #16150f; }
-    .hm-w-brand { position: absolute; left: 22px; right: 22px; top: calc(env(safe-area-inset-top, 0px) + 12.5%);
+    .hm-w-brand { position: absolute; left: 22px; right: 22px; top: calc(env(safe-area-inset-top, 0px) + 14.5%);
         display: flex; flex-direction: column; align-items: center; text-align: center; }
     .hm-w-name:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { font-family: 'Pinyon Script', cursive !important; font-weight: 400; font-size: clamp(44px, 14vw, 64px);
         line-height: 1; letter-spacing: 0; text-transform: none; color: var(--oak, #2A331B); }
     .hm-w-slogan:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { margin-top: 10px; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 10px; font-weight: 400;
         letter-spacing: .32em; text-transform: uppercase; color: #16150f; }
-    .hm-w-links { position: absolute; left: 22px; right: 22px; bottom: 5%;   /* just under the rack */ display: flex; justify-content: space-between; gap: 10px;
+    .hm-w-links { position: absolute; left: 22px; right: 22px; bottom: 7%;   /* just under the rack */ display: flex; justify-content: center; gap: 30px;
         pointer-events: auto; }
     .hm-w-links button:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) {
         font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 11px; font-weight: 400; letter-spacing: .02em;
@@ -2261,6 +2271,19 @@
     html.hm-hero-in #hmHeroWords, html:not(.bi-on) #hmHeroWords { opacity: 1; }
 </style>
 <script>
+(function heroPics() {
+    // The pictures slide on the tap itself (the page's own switch follows a moment
+    // later), and follow the page's mode however else it changes.
+    var root = document.documentElement;
+    function set(m) { root.setAttribute('data-hero-pic', m === 'art' ? 'art' : 'fashion'); }
+    set(document.body.getAttribute('data-mode'));
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('#feedSubnav .fsn-item[data-mode], #hmWModes button[data-mode]');
+        if (b) set(b.dataset.mode);
+    }, true);
+    if (window.MutationObserver) new MutationObserver(function () { set(document.body.getAttribute('data-mode')); })
+        .observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+})();
 (function heroModes() {
     // The Clothing / Art words under the slogan drive the page's own switch (the pill),
     // and follow it: the guide line slides under the chosen one.
