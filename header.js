@@ -1083,6 +1083,10 @@
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
         .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Mrs Saint Delafield', 'Pinyon Script', cursive !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
         .vd-e .vd-logo { font-size: 28px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
+        /* The menu's logo is the peacock (no lettering), in black. */
+        .vd-e .vd-logo.vd-logo-mark { display: block; width: 36px; height: 45px; font-size: 0; padding: 0; background-color: #000;
+            -webkit-mask: url('assets/brand/peacock-mark.png?v=1') left center / contain no-repeat;
+                    mask: url('assets/brand/peacock-mark.png?v=1') left center / contain no-repeat; }
         .vd-e .vero-drawer-close { margin: 0 -4px 0 0; }
         .vd-e .vero-drawer-close svg { width: 20px; height: 20px; }
         .vd-e .vero-drawer-close:hover { transform: none; }
@@ -1627,7 +1631,7 @@
         <div class="vero-drawer-overlay" id="veroDrawerOverlay" onclick="veroCloseDrawer()"></div>
         <aside class="vero-drawer vd-e" id="veroDrawer" aria-hidden="true">
             <div class="vero-drawer-head">
-                <a class="vd-logo" href="index.html" aria-label="Moravchick & Co. — home">Moravchick</a>
+                <a class="vd-logo vd-logo-mark" href="index.html" aria-label="moravchick — home"></a>
                 <button class="vero-drawer-close" aria-label="Close menu" onclick="veroCloseDrawer()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
                 </button>
