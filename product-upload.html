@@ -538,6 +538,7 @@ h3, h4, h5, h6, p,
 
     <!-- Background-removal engine for the cover shot. -->
     <script src="cutout.js?v=20261124a"></script>
+    <script src="media-offload.js?v=1" data-migrate></script>
     <script>
       // Fetch the cut-out engine while the seller fills in the first step.
       (window.requestIdleCallback || function (f) { setTimeout(f, 1200); })(function () { if (typeof veroCutoutWarm === 'function') veroCutoutWarm(); });
@@ -970,9 +971,19 @@ h3, h4, h5, h6, p,
                 return { ok: false };
             });
         }
+        // The photos go to the device's media store first (media-offload.js), so the
+        // listing itself is small; if the space is still short, the photos of the
+        // listings already saved are moved out too, and the save is tried again.
         function keepListing(listKey, status, state, btn) {
             btn.disabled = true;
-            storeListing(listKey, buildListing(status)).then(function (r) {
+            var built = buildListing(status);
+            var M = window.veroMediaOffload;
+            (M ? M.offloadItem(built, built.id) : Promise.resolve(built)).then(function (item) {
+                return storeListing(listKey, item).then(function (r) {
+                    if (r.ok || !M) return r;
+                    return M.migrate().then(function () { return storeListing(listKey, item); });
+                });
+            }).then(function (r) {
                 if (!r.ok) {
                     btn.disabled = false;
                     alert('There isn\u2019t enough space on this device to save this listing. Delete an older draft or listing and try again.');
