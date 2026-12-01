@@ -1530,6 +1530,9 @@
             --oak: #000; background-color: currentColor; text-decoration: none !important;   /* black on light pages (not the oak green); white over photos as before */
             -webkit-mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat;
                     mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat; }
+        /* The header logo is the Moravchick script signature, black on light pages
+           (white over photos, as set above). */
+        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) { --oak: #000; }
         /* Logo: Pinyon, no underline. */
         #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { text-decoration: none !important; }
         /* Toggle knob kept in its normal (filled) state. */
@@ -1596,7 +1599,7 @@
                     </svg>
                 </a>
                 <a class="logo logo-peacock-wrap" href="index.html" aria-label="moravchick — home">
-                    <span class="logo-script logo-mark" aria-hidden="true"></span>
+                    <span class="logo-script" aria-hidden="true">Moravchick</span>
                 </a>
             </div>
             <div class="header-right">

@@ -415,7 +415,7 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261124d">
+    <link rel="stylesheet" href="assets/home.css?v=20261201a">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
     <link rel="stylesheet" href="assets/site-font.css?v=3">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
@@ -557,7 +557,7 @@
     <!-- On the feed the header carries the wishlist heart and the cart (header.js). -->
     <script>document.documentElement.classList.add('vero-feed-head');</script>
     <!-- Shared site header (single source: header.js). It injects #siteHeader. -->
-    <script src="header.js?v=20261130j"></script>
+    <script src="header.js?v=20261201a"></script>
 
     <!-- ===================== THE HOME CORE (styles: assets/home.css) =====================
          hero → search line → two pieces → category index → two pieces → four more → sale. -->
@@ -769,6 +769,7 @@
                      yellow dot and the event beside it; tap the chosen day to open it. The wheel
                      runs off the page's left edge, unbounded top and bottom. -->
                 <div class="hm-wo-wheel" id="hmWoWheel"></div>
+                <div class="hm-wo-list" id="hmWoList" aria-live="polite"></div>
             </section>
 
             <!-- And another block of its own right under What's on. -->
@@ -1464,40 +1465,35 @@
             var month = function (ds) { var d = E.parse(ds); document.getElementById('hmWoMonth').textContent = E.MONF[d.getMonth()] + ' ' + d.getFullYear(); };
             // Open on the first day with something on.
             var first = 0; for (var k = 0; k < strip.length; k++) if (byDay[strip[k]]) { first = k; break; }
-            // The wheel's centre sits off the page to the left: the dates swing round and
-            // leave through the page's left edge (apex 96px in, radius 150px), before they
-            // could reach the top or bottom of the block — so nothing is cut there.
+            // The day under the wheel: its events, each opening the events page on that date.
+            var list = document.getElementById('hmWoList');
+            var showDay = function (ds) {
+                var evs = byDay[ds] || [];
+                list.innerHTML = evs.length ? evs.map(function (e) {
+                    return '<a class="hm-wo-ev" href="events.html?date=' + ds + '">' +
+                        '<span class="hm-wo-name">' + esc(e.title) + '</span>' +
+                        '<span class="hm-wo-meta">' + esc(e.time || 'All day') + (e.place ? ' \u00b7 ' + esc(e.place.split(',')[0]) : '') + '</span>' +
+                        '<span class="hm-wo-go" aria-hidden="true">\u2192</span></a>';
+                }).join('') : '<p class="hm-wo-empty">Nothing on this day yet.</p>';
+            };
+            // The same wheel as the events page: the bottom of a wheel across the page,
+            // the sides rising, the dates upright; a dot marks a day with something on.
             VeroWheelCarousel(host, {
                 items: strip, loop: false, initialIndex: first, label: 'Choose a day',
-                apexPx: 96, radius: 150, spacing: 16, visibleItems: 5, edgeFade: false,
-                // Stops on each day; only the strip over the dates turns it (the rest scrolls the page).
-                sticky: true, hitWidth: 250,
+                orientation: 'horizontal', arc: 'up', apexPx: 70, radius: 250, spacing: 12.5, visibleItems: 4.5, edgeFade: false, dragSpeed: 0.018,
                 render: function (ds) {
                     var d = E.parse(ds), evs = byDay[ds] || [];
-                    var name = ds === todayIso ? 'Today' : E.DOW[d.getDay()];
-                    // A day with something on: the date on a black chip, in white.
-                    return '<span class="hm-wd-date' + (evs.length ? ' is-ev' : '') + '">' +
-                        '<span class="hm-wd-dow">' + name + '</span>' +
+                    return '<span class="hm-wd-col">' +
+                        '<span class="hm-wd-dow">' + (ds === todayIso ? 'Today' : E.DOW[d.getDay()]) + '</span>' +
                         '<span class="hm-wd-num">' + d.getDate() + '</span>' +
-                        '<span class="hm-wd-mon">' + E.MON[d.getMonth()] + '</span></span>' +
-                        (evs.length
-                            ? '<i class="hm-wd-dot" aria-hidden="true"></i>' +
-                              '<span class="hm-wd-ev"><b>' + esc(evs[0].title) + (evs.length > 1 ? ' <em>+' + (evs.length - 1) + '</em>' : '') + '</b>' +
-                              '<small>' + esc(evs[0].time || 'All day') + (evs[0].place ? ' \u00b7 ' + esc(evs[0].place.split(',')[0]) : '') + '</small></span>'
-                            : '');
+                        '<span class="hm-wd-mon">' + E.MON[d.getMonth()] + '</span>' +
+                        '<i class="hm-wd-dot' + (evs.length ? '' : ' none') + '" aria-hidden="true"></i></span>';
                 },
-                // The black band fades out as soon as the wheel moves on, and back in
-                // once it comes to rest on a day with something on.
-                onActiveChange: function (ds) { month(ds); host.classList.remove('is-band'); },
-                onSettle: function (ds) { host.classList.toggle('is-band', !!byDay[ds]); },
+                onActiveChange: function (ds) { month(ds); showDay(ds); },
                 // A tap on the chosen day opens it on the events page.
                 onSelectedClick: function (ds) { location.href = 'events.html?date=' + ds; }
             });
-            month(strip[first]);
-            // The band sits behind the dates, level, at the chosen spot.
-            var band = document.createElement('div'); band.className = 'hm-wo-band'; band.setAttribute('aria-hidden', 'true');
-            var wl = host.querySelector('.vwc-list'); if (wl) wl.insertBefore(band, wl.firstChild);
-            host.classList.toggle('is-band', !!byDay[strip[first]]);
+            month(strip[first]); showDay(strip[first]);
         })();
 
         // ----- Find me a good deal ------------------------------------------
