@@ -54,6 +54,9 @@ const VERO_CUTOUT_WATCH_HEAD = 0.42;
    smaller copy (below); its matte is scaled up and laid over this one, so the
    piece keeps the camera's detail instead of the model's thumbnail. */
 const VERO_CUTOUT_FULL = 2048;
+/* The close-up second pass runs only when the piece covers less than this share
+   of the photo (its box with air): small pieces in a big room or on a bed. */
+const VERO_CUTOUT_CLOSEUP = 0.25;
 /* Longest side of the photo handed to the model. */
 const VERO_CUTOUT_INPUT = 1280;
 
@@ -747,9 +750,12 @@ async function veroCutout(src, opts = {}) {
             // photo is cropped to it (with some air) and cut again, so the model
             // sees the piece itself at its full working size instead of a small
             // part of a room or a bed. Its matte is put back in place on the photo.
+            // A second run of the model doubles the wait, and on an ordinary product
+            // shot (the piece a third or more of the photo) it gives the same cut,
+            // so it is kept for a piece that is really small in the frame.
             let matte = img;
             const box = veroCutoutFindPiece(img);
-            if (box && box.share < 0.72) {
+            if (box && box.share < VERO_CUTOUT_CLOSEUP) {
                 say('Cutting out the piece…');
                 const sx = full.width / (img.naturalWidth || img.width), sy = full.height / (img.naturalHeight || img.height);
                 const bx = Math.round(box.x * sx), by = Math.round(box.y * sy), bw = Math.round(box.w * sx), bh = Math.round(box.h * sy);
