@@ -29,14 +29,18 @@
     if (!wrap) return;
     // As on the home page: one photograph (the chair) whole on the light-grey ground,
     // the words centred above it and a row of text links at its foot.
-    var links = kind === 'cart'
-        ? [['feed.html', 'keep shopping'], ['wishlist.html', 'the wishlist'], ['#list', 'your pieces \u2193']]
-        : [['feed.html', 'keep shopping'], ['cart-store.html', 'the cart'], ['#list', 'your pieces \u2193']];
+    var links = [['feed.html', 'keep shopping'], ['feed.html#magazine', 'the magazine'], ['#list', 'your pieces \u2193']];
     var hero = document.createElement('section');
     hero.className = 'lh-hero lh-photo'; hero.id = 'lhHero';
     hero.innerHTML =
         '<div class="lh-pic" aria-hidden="true" style="background-image:url(\'' + C.img + '\')"></div>' +
-        '<div class="lh-copy"><div class="lh-eyebrow">' + esc(C.eyebrow) + '</div><h1 class="lh-title">' + esc(C.title) + '</h1><p class="lh-sub">' + esc(sub) + '</p></div>' +
+        // The words as on the home hero: the peacock, a small line (the count), and the
+        // Cart / Wishlist switch with a fine line under the current one.
+        '<div class="lh-brand"><a class="lh-mark" href="feed.html" aria-label="moravchick \u2014 home"></a>' +
+            '<h1 class="lh-slogan"><span class="lh-sr">' + esc(C.title) + ' \u2014 </span>' + esc(n ? sub : C.eyebrow) + '</h1>' +
+            '<nav class="lh-modes" aria-label="Cart or wishlist">' +
+                '<a href="cart-store.html"' + (kind === 'cart' ? ' class="on" aria-current="page"' : '') + '>Cart</a>' +
+                '<a href="wishlist.html"' + (kind === 'wishlist' ? ' class="on" aria-current="page"' : '') + '>Wishlist</a></nav></div>' +
         '<nav class="lh-links" aria-label="Shortcuts">' + links.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('') + '</nav>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
