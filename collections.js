@@ -205,11 +205,19 @@
     function galleryOf(p) {
         var out = Array.isArray(p.gallery) ? p.gallery.slice() : [];
         var ph = p.photos || {};
-        ['detail', 'label', 'angle'].forEach(function (k) { if (ph[k] && ph[k] !== p.cover && out.indexOf(ph[k]) === -1) out.push(ph[k]); });
+        var first = firstPhoto(p);
+        ['detail', 'label', 'angle'].forEach(function (k) { if (ph[k] && ph[k] !== first && ph[k] !== p.cover && out.indexOf(ph[k]) === -1) out.push(ph[k]); });
         return out;
     }
 
     // Every active piece, normalised to the shape the card renderer expects.
+    // The first photo the seller added: the first filled slot (cover, detail, label, angle).
+    function firstPhoto(p) {
+        var ph = p && p.photos, ks = ['cover', 'detail', 'label', 'angle'];
+        if (Array.isArray(ph)) { for (var i = 0; i < ph.length; i++) if (ph[i]) return ph[i]; return ''; }
+        if (ph) for (var k = 0; k < ks.length; k++) if (ph[ks[k]]) return ph[ks[k]];
+        return '';
+    }
     function allProducts() {
         var listings = catalogue();
         return listings
@@ -226,7 +234,7 @@
                     // product card shows only the piece on the card ground — the same
                     // treatment as the product page's first image. Fall back to the
                     // plain photo when no cut-out was produced.
-                    cover: p.processed_cover || p.cover || (p.photos && (p.photos.cover || p.photos.detail)) || '',
+                    cover: firstPhoto(p) || p.processed_cover || p.cover || '',   // the seller's first photo, always first
                     collection: collectionOf(p),
                     // Promoted pieces get the wide slide on the home feed: the cut-out,
                     // then the piece's other photos (everything but the cover).

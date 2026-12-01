@@ -72,6 +72,8 @@
         .section-title { font-size: 9.35px; letter-spacing: 2px; text-transform: uppercase; font-weight: 600; }
         .section-note { font-size: 8.5px; letter-spacing: 0.5px; color: #41403c; }
 
+        /* The whole photo in the card, never cropped (fitted on the card's ground). */
+        html .prod-grid .product-card .product-image .pc-photo { object-fit: contain !important; }
         /* Same grid the home feed uses — two product cards per row on phones. */
         .prod-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 18px; }
         @media (min-width: 620px) { .prod-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; } }
@@ -201,9 +203,15 @@
         const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' })[c]);
         const nis = n => (n != null && n !== '') ? '₪' + (Number(n) || 0).toLocaleString('en-US') : 'No price yet';
         const fmtDate = ts => ts ? new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-        // Same image resolution the product page uses: cut-out first, then any photo.
-        const imgOf = p => p.processed_cover || p.image || p.cover || p.original_cover
-            || (Array.isArray(p.photos) ? p.photos.find(Boolean) : (p.photos && (p.photos.cover || p.photos.detail))) || null;
+        // The first photo the seller added (the first filled slot: cover, detail, label,
+        // angle), always — the same rule as the product page and the feed.
+        const firstPhoto = p => {
+            const ph = p && p.photos;
+            if (Array.isArray(ph)) { const f = ph.find(Boolean); if (f) return f; }
+            else if (ph) { for (const k of ['cover', 'detail', 'label', 'angle']) if (ph[k]) return ph[k]; }
+            return null;
+        };
+        const imgOf = p => firstPhoto(p) || p.processed_cover || p.image || p.cover || p.original_cover || null;
 
         // ---------- PUBLISHED PRODUCTS (vero_listings) ----------
         // Shown inside the personal / seller area: links open as their own page.
