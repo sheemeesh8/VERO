@@ -11,6 +11,7 @@
      veroEvents.on('2026-11-24') → that day's events
      veroEvents.upcoming(n)      → the next n events from today
      veroEvents.attendees(e)     → sellers with a booth at e
+     veroEvents.hostOf(e)        → the shop hosting e (yours for an event you host)
      veroEvents.ics(e)           → an .ics file for "Add to calendar"
      veroEvents.isGoing(id) / setGoing(id, on) → your "I'm going" (vero_event_going)
      veroEvents.goingCount(e)    → how many people are going (you included)
@@ -40,16 +41,16 @@
     // has something behind and ahead of it.
     function curated() {
         return [
-            { id: 'e1',  title: 'Vintage Flea Market',   date: shift(-40), type: 'market', time: '10:00–18:00', place: 'Dizengoff Sq, Tel Aviv',  blurb: 'Two hundred stalls of pre-loved clothing, records and homeware under the square’s trees.' },
-            { id: 'e2',  title: 'Makers Meetup',         date: shift(-19), type: 'meetup', time: '19:00',       place: 'Jaffa Port',              blurb: 'An evening for independent sellers to swap tips on sourcing, pricing and photographing pieces.' },
-            { id: 'e3',  title: 'Weekend Craft Fair',    date: shift(-5),  type: 'fair',   time: '09:00–15:00', place: 'Sarona Market',           blurb: 'Handmade ceramics, prints and textiles from local studios.' },
-            { id: 'e4',  title: 'Rooftop Pop-up',        date: shift(3),   type: 'popup',  time: '17:00–22:00', place: 'Florentin, Tel Aviv',     blurb: 'Five moravchick sellers take over a rooftop for one evening of curated vintage and music.' },
-            { id: 'e5',  title: 'Winter Design Market',  date: shift(8),   type: 'market', time: '10:00–20:00', place: 'Habima Sq, Tel Aviv',     blurb: 'Designers and collectors bring their winter edits — coats, knitwear and pieces for the home.' },
-            { id: 'e9',  title: 'Denim & Leather Swap',  date: shift(8),   type: 'popup',  time: '12:00–16:00', place: 'Levinsky Market',         blurb: 'Bring one, take one: a swap table for denim and leather, with a repair corner.' },
-            { id: 'e6',  title: 'Designers Meetup',      date: shift(15),  type: 'meetup', time: '18:30',       place: 'Herzliya Marina',         blurb: 'Meet the people behind the shops — short talks, then drinks by the water.' },
-            { id: 'e7',  title: 'Artisans Fair',         date: shift(26),  type: 'fair',   time: '10:00–17:00', place: 'Ramat Gan Park',          blurb: 'Craft, art and one-of-a-kind pieces across the park’s lawns.' },
-            { id: 'e10', title: 'Archive Sample Sale',   date: shift(33),  type: 'popup',  time: '11:00–19:00', place: 'Neve Tzedek',             blurb: 'Past-season pieces from moravchick’s archive collection at sample-sale prices.' },
-            { id: 'e8',  title: 'Vintage Flea Market',   date: shift(40),  type: 'market', time: '10:00–18:00', place: 'Dizengoff Sq, Tel Aviv',  blurb: 'Two hundred stalls of pre-loved clothing, records and homeware under the square’s trees.' }
+            { id: 'e1',  title: 'Vintage Flea Market',   host: 'Vintage Vault', date: shift(-40), type: 'market', time: '10:00–18:00', place: 'Dizengoff Sq, Tel Aviv',  blurb: 'Two hundred stalls of pre-loved clothing, records and homeware under the square’s trees.' },
+            { id: 'e2',  title: 'Makers Meetup',         host: 'Studio Noir', date: shift(-19), type: 'meetup', time: '19:00',       place: 'Jaffa Port',              blurb: 'An evening for independent sellers to swap tips on sourcing, pricing and photographing pieces.' },
+            { id: 'e3',  title: 'Weekend Craft Fair',    host: 'Clay & Co', date: shift(-5),  type: 'fair',   time: '09:00–15:00', place: 'Sarona Market',           blurb: 'Handmade ceramics, prints and textiles from local studios.' },
+            { id: 'e4',  title: 'Rooftop Pop-up',        host: 'Studio Noir', date: shift(3),   type: 'popup',  time: '17:00–22:00', place: 'Florentin, Tel Aviv',     blurb: 'Five moravchick sellers take over a rooftop for one evening of curated vintage and music.' },
+            { id: 'e5',  title: 'Winter Design Market',  host: 'Loom House', date: shift(8),   type: 'market', time: '10:00–20:00', place: 'Habima Sq, Tel Aviv',     blurb: 'Designers and collectors bring their winter edits — coats, knitwear and pieces for the home.' },
+            { id: 'e9',  title: 'Denim & Leather Swap',  host: 'Sole Society', date: shift(8),   type: 'popup',  time: '12:00–16:00', place: 'Levinsky Market',         blurb: 'Bring one, take one: a swap table for denim and leather, with a repair corner.' },
+            { id: 'e6',  title: 'Designers Meetup',      host: 'Luxe Atelier', date: shift(15),  type: 'meetup', time: '18:30',       place: 'Herzliya Marina',         blurb: 'Meet the people behind the shops — short talks, then drinks by the water.' },
+            { id: 'e7',  title: 'Artisans Fair',         host: 'Art House', date: shift(26),  type: 'fair',   time: '10:00–17:00', place: 'Ramat Gan Park',          blurb: 'Craft, art and one-of-a-kind pieces across the park’s lawns.' },
+            { id: 'e10', title: 'Archive Sample Sale',   host: 'Lumen Studio', date: shift(33),  type: 'popup',  time: '11:00–19:00', place: 'Neve Tzedek',             blurb: 'Past-season pieces from moravchick’s archive collection at sample-sale prices.' },
+            { id: 'e8',  title: 'Vintage Flea Market',   host: 'Vintage Vault', date: shift(40),  type: 'market', time: '10:00–18:00', place: 'Dizengoff Sq, Tel Aviv',  blurb: 'Two hundred stalls of pre-loved clothing, records and homeware under the square’s trees.' }
         ];
     }
     function hosted() { var u = read('vero_events', []); return Array.isArray(u) ? u : []; }
@@ -81,6 +82,7 @@
         { name: 'Canvas Home',   cat: 'Art & home' }
     ];
     function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+    function hostOf(e) { return e ? (e.own ? shopName() : (e.host || 'moravchick')) : ''; }
     function shopName() { var s = read('vero_store_config', {}) || {}; return s.name || 'Your shop'; }
     function attendees(e) {
         var h = hash(e.id || e.title), n = 2 + (h % 4), out = [];
@@ -140,7 +142,7 @@
         today: today, iso: iso, parse: parse,
         all: all, on: on, upcoming: upcoming, byId: byId,
         addHosted: addHosted, removeHosted: removeHosted,
-        booths: booths, setBooth: setBooth, attendees: attendees,
+        booths: booths, setBooth: setBooth, attendees: attendees, hostOf: hostOf,
         ics: ics, downloadIcs: downloadIcs, mapsUrl: mapsUrl,
         isGoing: isGoing, setGoing: setGoing, goingCount: goingCount, mine: mine
     };
