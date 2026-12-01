@@ -1204,7 +1204,9 @@
             var at = function (i) { return picks.length ? picks[(i + shift) % picks.length] : null; };
             var take = function (from, n) { var out = []; for (var i = 0; i < n && i < picks.length; i++) out.push(at(from + i)); return out; };
             fillRail('hmGenderRail', take(0, 8));
-            fill('hmFour',  take(8, 4).map(card).join('') || EMPTY);
+            // Six pieces, then the next section (coming round the list when it is short).
+            var six = []; for (var j = 0; j < 6 && picks.length; j++) six.push(at(8 + j));
+            fill('hmFour', six.map(card).join('') || EMPTY);
         }
 
         // ----- Hero + sale facts --------------------------------------------
@@ -1397,60 +1399,51 @@
             markDot(el);
             return el;
         }
-        // ----- Blocks: the feed carries on in blocks -------------------------
-        // A block = a slider of six promoted pieces, then ten regular pieces in
-        // the grid. Blocks repeat until the regular pieces run out; when there are
-        // fewer promoted pieces than the blocks need, they come round again.
-        // Each home section is followed by a block: block 1 goes in the first
-        // .hm-slot (after the category deck and its slider), block 2 after the
-        // four more, then after Sales, the newest pieces and What's on; any blocks
-        // left over carry on at the end (#hmBlocks).
-        var PROMO_PER_BLOCK = 6, PIECES_PER_BLOCK = 10;
+        // ----- Blocks: six pieces between every two sections -----------------
+        // Every section of the home page comes only after six product cards. The
+        // gaps, in page order: after the category's six (#hmFour) a promoted slider
+        // and six; after Sales six; after the newest pieces six; before and after
+        // What's on a promoted slider and six. A promoted slider counts as a section,
+        // so six cards follow it too. Blocks of a promoted slider + six carry on at
+        // the end (#hmBlocks) while there are pieces not shown yet.
+        var PROMO_PER_BLOCK = 6, PIECES_PER_BLOCK = 6;
         function buildBlocks() {
             var host = document.getElementById('hmBlocks'); if (!host) return;
             clearInterval(promoTimer);
             host.innerHTML = '';
-            var slots = [].slice.call(document.querySelectorAll('#feedStructured .hm-slot'));
-            slots.forEach(function (sl) { sl.innerHTML = ''; });
+            var slot = function (k) { return document.querySelector('#feedStructured .hm-slot[data-slot="' + k + '"]'); };
+            [].forEach.call(document.querySelectorAll('#feedStructured .hm-slot, #hmPreEvents, #hmPostEvents'), function (sl) { sl.innerHTML = ''; });
             var all = modeList();
             var promoted = all.filter(function (p) { return p.promoted; });
             var regular = all.filter(function (p) { return !p.promoted; });
-            var blocks = Math.ceil(regular.length / PIECES_PER_BLOCK) || (promoted.length ? 1 : 0);
-            host.hidden = blocks <= slots.length;
-            for (var i = 0; i < blocks; i++) {
-                var block = document.createElement('div'); block.className = 'hm-block';
-                var promo = [];
-                // The first block has no promoted slider (it sat right under the category slider).
-                if (i > 0) for (var k = 0; k < Math.min(PROMO_PER_BLOCK, promoted.length); k++) promo.push(promoted[((i - 1) * PROMO_PER_BLOCK + k) % promoted.length]);
-                if (promo.length) { var sl = promoRail(promo); block.appendChild(sl); block.appendChild(sl._dots); }
-                var pieces = regular.slice(i * PIECES_PER_BLOCK, (i + 1) * PIECES_PER_BLOCK);
-                if (pieces.length) {
-                    var grid = document.createElement('section'); grid.className = 'hm-four hm-block-grid'; grid.setAttribute('aria-label', 'More pieces');
-                    grid.innerHTML = pieces.map(card).join('');
-                    block.appendChild(grid);
+            var nextPiece = 0, nextPromo = 0;
+            // One block: (a promoted slider, if asked) then the next six pieces, coming round again when they run out.
+            function block(withPromo) {
+                var bl = document.createElement('div'); bl.className = 'hm-block';
+                if (withPromo && promoted.length) {
+                    var pp = [];
+                    for (var q = 0; q < Math.min(PROMO_PER_BLOCK, promoted.length); q++) pp.push(promoted[(nextPromo + q) % promoted.length]);
+                    nextPromo += pp.length;
+                    var ps = promoRail(pp); bl.appendChild(ps); bl.appendChild(ps._dots);
                 }
-                (slots[i] || host).appendChild(block);
-            }
-            // The block before What's on — always there: the six promoted pieces as a
-            // slider, then the next ten pieces (coming round again when they run out).
-            // The same again right under What's on, carrying on from where that one stopped.
-            [['hmPreEvents', 0], ['hmPostEvents', 1]].forEach(function (fx) {
-                var pre = document.getElementById(fx[0]);
-                if (!pre) return;
-                pre.innerHTML = '';
-                var pb = document.createElement('div'); pb.className = 'hm-block';
-                var pp = [];
-                for (var q = 0; q < Math.min(PROMO_PER_BLOCK, promoted.length); q++) pp.push(promoted[(fx[1] * PROMO_PER_BLOCK + q) % promoted.length]);
-                if (pp.length) { var ps = promoRail(pp); pb.appendChild(ps); pb.appendChild(ps._dots); }
                 if (regular.length) {
-                    var start = ((blocks + fx[1]) * PIECES_PER_BLOCK) % regular.length, more = [];
-                    for (var m = 0; m < Math.min(PIECES_PER_BLOCK, regular.length); m++) more.push(regular[(start + m) % regular.length]);
-                    var pg = document.createElement('section'); pg.className = 'hm-four hm-block-grid'; pg.setAttribute('aria-label', 'More pieces');
-                    pg.innerHTML = more.map(card).join('');
-                    pb.appendChild(pg);
+                    var six = [];
+                    for (var m = 0; m < Math.min(PIECES_PER_BLOCK, regular.length); m++) six.push(regular[(nextPiece + m) % regular.length]);
+                    nextPiece += six.length;
+                    var g = document.createElement('section'); g.className = 'hm-four hm-block-grid'; g.setAttribute('aria-label', 'More pieces');
+                    g.innerHTML = six.map(card).join('');
+                    bl.appendChild(g);
                 }
-                pre.appendChild(pb);
+                return bl;
+            }
+            [[slot(1), true], [slot(2), false], [slot(3), false],
+             [document.getElementById('hmPreEvents'), true], [document.getElementById('hmPostEvents'), true]].forEach(function (x) {
+                if (x[0]) x[0].appendChild(block(x[1]));
             });
+            // Pieces not shown yet: more blocks at the end of the page.
+            var tail = slot(4) || host, extra = 0;
+            while (nextPiece < regular.length) { (extra++ ? host : tail).appendChild(block(true)); }
+            host.hidden = extra < 2;
             runPromoFacts(document.getElementById('feedStructured') || host);
         }
 
