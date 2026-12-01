@@ -359,7 +359,7 @@
     }
 
     // ---- Drawing ----------------------------------------------------------------
-    var SERIF = "'Bodoni Moda','Didot',Georgia,serif", SANS = "'Raleway','Helvetica Neue',Arial,sans-serif";
+    var SERIF = "'Lexend Giga', 'Segoe UI', sans-serif", SANS = "'Raleway','Helvetica Neue',Arial,sans-serif";
 
     function sx(x) { return (x - S.cam.x) * S.zoom + W / 2; }
     function sy(y) { return (y - S.cam.y) * S.zoom + H / 2; }

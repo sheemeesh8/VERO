@@ -615,16 +615,16 @@
         .vero-acct-switcher.open .vas-pick > :nth-child(2) { transition-delay: .16s; }
         .vero-acct-switcher.open .vas-add { transition-delay: .24s; }
         .vero-acct-switcher .vas-eb:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { display: block; font-size: 9.5px; letter-spacing: 3.2px; text-transform: uppercase; color: #8a847a; font-weight: 500; }
-        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { margin: 12px 0 0; font-family: 'Bodoni Moda', Georgia, serif !important; font-weight: 400 !important;
+        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { margin: 12px 0 0; font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-weight: 400 !important;
             font-size: clamp(34px, 10vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-transform: none !important; color: #1b1916; }
-        .vero-acct-switcher .vas-title em:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Bodoni Moda', Georgia, serif !important; font-style: italic; font-weight: 400 !important; }
-        .vero-acct-switcher .vas-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Bodoni Moda', Georgia, serif !important; font-weight: 400 !important; }
+        .vero-acct-switcher .vas-title em:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-style: italic; font-weight: 400 !important; }
+        .vero-acct-switcher .vas-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-weight: 400 !important; }
         .vero-acct-switcher .vas-pick { display: flex; gap: clamp(22px, 8vw, 48px); flex-wrap: wrap; justify-content: center; }
         .vero-acct-switcher .vas-acct { display: grid; justify-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer;
             color: #1b1916; font-family: inherit; -webkit-tap-highlight-color: transparent; max-width: 140px; }
         .vero-acct-switcher .vas-av { width: clamp(84px, 24vw, 112px); height: clamp(84px, 24vw, 112px); border-radius: 50% !important;
             display: grid; place-items: center; background: #ddd6cb center / cover no-repeat; color: #1b1916;
-            font-family: 'Bodoni Moda', Georgia, serif !important; font-size: clamp(28px, 8vw, 38px); outline: 1px solid transparent; outline-offset: 6px;
+            font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-size: clamp(28px, 8vw, 38px); outline: 1px solid transparent; outline-offset: 6px;
             transition: transform .3s cubic-bezier(.22,1,.36,1), outline-color .3s ease; }
         .vero-acct-switcher .is-seller .vas-av:not(.has-img) { background-color: #1b1916; color: #fff; }
         .vero-acct-switcher .vas-acct.on .vas-av { outline-color: #1b1916; }
@@ -666,7 +666,7 @@
             background: rgba(255,255,255,0.4); margin: 20px auto 0;
         }
         .vero-switch-splash .vss-name {
-            font-family: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif !important;
+            font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important;
             font-size: clamp(52px, 13vw, 116px); font-weight: 400; letter-spacing: 1.5px;
             line-height: 1.02; color: #fff;
             font-optical-sizing: none; font-variation-settings: 'opsz' 48;
@@ -679,7 +679,7 @@
         /* Beat aharoni.css's universal 3-id !important font rule so the splash keeps
            its Bodoni name and Inter overline. */
         .vero-switch-splash .vss-name:not(#zz):not(#zz):not(#zz) {
-            font-family: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif !important;
+            font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important;
         }
         .vero-switch-splash .vss-welcome:not(#zz):not(#zz):not(#zz),
         .vero-switch-splash .vss-caption:not(#zz):not(#zz):not(#zz) {
@@ -1542,7 +1542,7 @@
             padding: 2px 16px 12px; direction: ltr;
         }
         #siteHeader .hdr-cats a {
-            font-family: 'Cormorant Garamond', 'Bodoni Moda', serif; font-style: italic; font-weight: 500;
+            font-family: 'Cormorant Garamond', 'Lexend Giga', 'Segoe UI', sans-serif; font-style: italic; font-weight: 500;
             font-size: 16px; letter-spacing: .3px; color: #6f6a62; text-decoration: none;
             cursor: pointer; white-space: nowrap; transition: color .2s;
         }

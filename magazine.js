@@ -36,7 +36,7 @@
     .mag-root img { display: block; max-width: 100%; }
     :where(.mag-root) a { color: inherit; text-decoration: none; }
     :where(.mag-root) button { font: inherit; color: inherit; }
-    .mag-root .mg-serif${SERIF}, .mag-pop .mg-serif${SERIF} { font-family: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif !important; letter-spacing: 0; }
+    .mag-root .mg-serif${SERIF}, .mag-pop .mg-serif${SERIF} { font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; letter-spacing: 0; }
 
     /* ---- Top bar: close · masthead · Fashion/Art ---- */
     .mg-bar { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.92);
@@ -214,7 +214,7 @@
     .mg-r-head .dek { margin: 0 auto 18px; max-width: 46ch; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; color: #3b3935; }
     .mg-r-body { max-width: 680px; margin: 0 auto; padding: 18px var(--gut) 0; }
     .mg-r-body p { font-size: 16.5px; line-height: 1.85; color: #222; margin: 0 0 22px; }
-    .mg-r-body > p:first-of-type::first-letter { float: left; font-family: 'Bodoni Moda', Georgia, serif; font-size: 66px; line-height: .82; padding: 6px 10px 0 0; }
+    .mg-r-body > p:first-of-type::first-letter { float: left; font-family: 'Lexend Giga', 'Segoe UI', sans-serif; font-size: 66px; line-height: .82; padding: 6px 10px 0 0; }
     .mg-r-body h2 { font-size: clamp(22px, 2.6vw, 30px); font-weight: 500; margin: 38px 0 14px; }
     .mg-r-body blockquote { margin: 38px 0; padding: 22px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
         font-size: clamp(22px, 2.8vw, 32px); line-height: 1.3; text-align: center; }
