@@ -415,7 +415,7 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261201g">
+    <link rel="stylesheet" href="assets/home.css?v=20261201h">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
     <link rel="stylesheet" href="assets/site-font.css?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
@@ -913,10 +913,10 @@
 
         // ----- Category index ----------------------------------------------
         var CATS = [
-            { g: 'women',  name: 'Women',  img: 'assets/hero/rail-women.jpg?v=1', desc: 'Discover our women’s collection, where timeless elegance meets modern style' },
-            { g: 'men',    name: 'Men',    img: 'assets/hero/rail-men.jpg?v=1', desc: 'Tailoring, denim and outerwear, picked for everyday wear' },
-            { g: 'unisex', name: 'Unisex', img: 'assets/hero/rail-unisex.jpg?v=1', desc: 'Pieces made to be shared, in easy shapes and quiet colours' },
-            { g: 'kids',   name: 'Kids',   img: 'assets/hero/rail-kids.jpg?v=1', desc: 'Small sizes, the same care: soft, sturdy and ready to play' }
+            { g: 'women',  name: 'Women',  img: 'assets/hero/rail-women.jpg?v=2', desc: 'Discover our women’s collection, where timeless elegance meets modern style' },
+            { g: 'men',    name: 'Men',    img: 'assets/hero/rail-men.jpg?v=2', desc: 'Tailoring, denim and outerwear, picked for everyday wear' },
+            { g: 'unisex', name: 'Unisex', img: 'assets/hero/rail-unisex.jpg?v=2', desc: 'Pieces made to be shared, in easy shapes and quiet colours' },
+            { g: 'kids',   name: 'Kids',   img: 'assets/hero/rail-kids.jpg?v=2', desc: 'Small sizes, the same care: soft, sturdy and ready to play' }
         ];
         // In Art mode the deck shows the art categories instead of the genders.
         var CATS_ART = [
@@ -951,9 +951,10 @@
             // middle copy, so you can swipe on past the last card back to the first (and the other way).
             var one = modeCats().map(function (c) {
                 var n = list.filter(function (p) { return facetOf(p) === c.g; }).length || list.length;   // no gender data → the whole list
+                // Loaded up front (not lazily): a neighbour coming in mid-swipe must already be there.
                 var media = c.img
-                    ? '<img src="' + c.img + '" alt="" loading="lazy" decoding="async">' +
-                      (c.lit ? '<img class="hm-dk-lit" src="' + c.lit + '" alt="" loading="lazy" decoding="async">' : '')   // the chosen card's lighter blue
+                    ? '<img src="' + c.img + '" alt="" loading="eager" decoding="async">' +
+                      (c.lit ? '<img class="hm-dk-lit" src="' + c.lit + '" alt="" loading="eager" decoding="async">' : '')   // the chosen card's lighter blue
                     : '<video src="' + c.media + '" poster="' + c.poster + '" muted loop playsinline preload="none" aria-hidden="true"></video>';
                 return '<div class="hm-dk-card" data-gender="' + c.g + '" data-copy="@" role="button" tabindex="0" aria-label="' + c.name + '">' +
                     '<span class="hm-dk-media">' + media + '</span>' +
@@ -965,7 +966,15 @@
                     '</div>';
             }).join('');
             // An endless row: three copies, kept on the middle one (recentre), the cards touching.
-            catsEl.innerHTML = '<div class="hm-dk is-ring">' + [0, 1, 2].map(function (k) { return one.replace(/data-copy="@"/g, 'data-copy="' + k + '"'); }).join('') + '</div>';
+            // Above the row, as on the hero: the peacock, a small spaced line (the chosen
+            // category's count) and the category names, a fine line under the chosen one.
+            var head = '<div class="hm-dkh"><span class="hm-dkh-mark" aria-hidden="true"></span>' +
+                '<span class="hm-dkh-line" id="hmDkCount"></span>' +
+                '<div class="hm-dkh-tabs" role="tablist" aria-label="Categories">' + modeCats().map(function (c) {
+                    var n = list.filter(function (p) { return facetOf(p) === c.g; }).length || list.length;
+                    return '<button type="button" role="tab" data-tab="' + c.g + '" data-n="' + n + '">' + c.name + '</button>';
+                }).join('') + '</div></div>';
+            catsEl.innerHTML = head + '<div class="hm-dk is-ring">' + [0, 1, 2].map(function (k) { return one.replace(/data-copy="@"/g, 'data-copy="' + k + '"'); }).join('') + '</div>';
             curCard = null;
             placeDeck(true, true);
             requestAnimationFrame(function () { measureDeck(); updateScales(); });   // set the opening sizes before any scroll
@@ -1080,6 +1089,8 @@
         });
         // Tapping a card chooses that category; the pieces below follow.
         catsEl.addEventListener('click', function (e) {
+            var tab = e.target.closest ? e.target.closest('[data-tab]') : null;
+            if (tab) { setGender(tab.dataset.tab); return; }
             var card = e.target.closest ? e.target.closest('.hm-dk-card') : null;
             if (!card) return;
             setGender(card.dataset.gender, false, card);
@@ -1097,6 +1108,14 @@
                 if (c === el) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
             });
             syncHeroPiece(el ? el.dataset.gender : null);
+            syncDeckHead(el ? el.dataset.gender : null);
+        }
+        // The header above the row follows the chosen card: its name underlined, its count above.
+        function syncDeckHead(g) {
+            var tabs = [].slice.call(catsEl.querySelectorAll('.hm-dkh-tabs [data-tab]')), on = null;
+            tabs.forEach(function (t) { var is = t.dataset.tab === g; t.classList.toggle('on', is); t.setAttribute('aria-selected', is); if (is) on = t; });
+            var line = document.getElementById('hmDkCount');
+            if (line && on) { var n = +on.dataset.n || 0; line.textContent = num(n) + (n === 1 ? ' piece' : ' pieces') + ' on air'; }
         }
         // Keep the hero's garments in step with the cards: the chosen gender's piece is
         // the lighter blue up there too, whichever side the choice was made on.
