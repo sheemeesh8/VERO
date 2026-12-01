@@ -12,6 +12,7 @@
      veroEvents.upcoming(n)      → the next n events from today
      veroEvents.attendees(e)     → sellers with a booth at e
      veroEvents.hostOf(e)        → the shop hosting e (yours for an event you host)
+     veroEvents.hostPic(e)       → that shop's profile picture ('' when none)
      veroEvents.ics(e)           → an .ics file for "Add to calendar"
      veroEvents.isGoing(id) / setGoing(id, on) → your "I'm going" (vero_event_going)
      veroEvents.goingCount(e)    → how many people are going (you included)
@@ -82,6 +83,19 @@
         { name: 'Canvas Home',   cat: 'Art & home' }
     ];
     function hash(s) { var h = 0; s = String(s); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+    // The host's profile picture: your shop's own for an event you host; for the demo
+    // hosts, a photo from the site's own pictures (none of them has one on file).
+    var HOST_PICS = {
+        'Vintage Vault': 'assets/hero/rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
+        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/rail-unisex.jpg',
+        'Sole Society': 'assets/hero/rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
+        'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg'
+    };
+    function hostPic(e) {
+        if (!e) return '';
+        if (e.own) { var sp = read('vero_seller_profile', {}) || {}, sc = read('vero_store_config', {}) || {}; return sp.avatarImg || sc.avatarImg || ''; }
+        return HOST_PICS[e.host] || '';
+    }
     function hostOf(e) { return e ? (e.own ? shopName() : (e.host || 'moravchick')) : ''; }
     function shopName() { var s = read('vero_store_config', {}) || {}; return s.name || 'Your shop'; }
     function attendees(e) {
@@ -142,7 +156,7 @@
         today: today, iso: iso, parse: parse,
         all: all, on: on, upcoming: upcoming, byId: byId,
         addHosted: addHosted, removeHosted: removeHosted,
-        booths: booths, setBooth: setBooth, attendees: attendees, hostOf: hostOf,
+        booths: booths, setBooth: setBooth, attendees: attendees, hostOf: hostOf, hostPic: hostPic,
         ics: ics, downloadIcs: downloadIcs, mapsUrl: mapsUrl,
         isGoing: isGoing, setGoing: setGoing, goingCount: goingCount, mine: mine
     };
