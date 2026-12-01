@@ -415,7 +415,7 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261201l">
+    <link rel="stylesheet" href="assets/home.css?v=20261201m">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
     <link rel="stylesheet" href="assets/site-font.css?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
@@ -968,13 +968,14 @@
             // An endless row: three copies, kept on the middle one (recentre), the cards touching.
             // Above the row, as on the hero: the peacock, a small spaced line (the chosen
             // category's count) and the category names, a fine line under the chosen one.
-            var head = '<div class="hm-dkh"><span class="hm-dkh-mark" aria-hidden="true"></span>' +
-                '<span class="hm-dkh-line" id="hmDkCount"></span>' +
+            // Above the photo only the peacock; under the garment the count and the tabs.
+            var head = '<div class="hm-dkh"><span class="hm-dkh-mark" aria-hidden="true"></span></div>';
+            var foot = '<div class="hm-dkh hm-dkf"><span class="hm-dkh-line" id="hmDkCount"></span>' +
                 '<div class="hm-dkh-tabs" role="tablist" aria-label="Categories">' + modeCats().map(function (c) {
                     var n = list.filter(function (p) { return facetOf(p) === c.g; }).length || list.length;
                     return '<button type="button" role="tab" data-tab="' + c.g + '" data-n="' + n + '">' + c.name + '</button>';
                 }).join('') + '</div></div>';
-            catsEl.innerHTML = head + '<div class="hm-dk is-ring">' + [0, 1, 2].map(function (k) { return one.replace(/data-copy="@"/g, 'data-copy="' + k + '"'); }).join('') + '</div>';
+            catsEl.innerHTML = head + '<div class="hm-dk is-ring">' + [0, 1, 2].map(function (k) { return one.replace(/data-copy="@"/g, 'data-copy="' + k + '"'); }).join('') + '</div>' + foot;
             curCard = null;
             placeDeck(true, true);
             requestAnimationFrame(function () { measureDeck(); updateScales(); });   // set the opening sizes before any scroll
@@ -1057,7 +1058,11 @@
             if (!g) return;
             var changed = g !== state.gender;
             state.gender = g; liveG = g;
-            placeDeck(!fromScroll, false, el);                             // a tap / link slides the card in; a user scroll does not
+            placeDeck(!fromScroll, true, el);                              // no sliding: the row doesn't swipe, the chosen card is put in place at once
+            if (changed && curCard && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+                var med = curCard.querySelector('.hm-dk-media');            // ...and fades in
+                if (med && med.animate) med.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+            }
             syncSubnav(); playCurrent();
             if (changed) {
                 var on = catsEl.querySelector('.hm-dk-card[aria-current="true"] .hm-dk-count b'); if (on) countUp(on);
