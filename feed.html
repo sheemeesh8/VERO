@@ -415,7 +415,8 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261202b">
+    <link rel="stylesheet" href="assets/home.css?v=20261202c">
+    <link rel="stylesheet" href="assets/dot-calendar.css?v=1">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
     <link rel="stylesheet" href="assets/site-font.css?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
@@ -760,17 +761,14 @@
             <!-- A block of its own just before What's on: promoted pieces, then more pieces. -->
             <div class="hm-pre-events" id="hmPreEvents"></div>
 
-            <!-- What's on: the next two weeks of markets, fairs, meetups and pop-ups
-                 (assets/events-data.js — the same events as the events page). Pick a
-                 day to see what's on; each event opens the full calendar on that date. -->
+            <!-- What's on: markets, fairs, meetups and pop-ups (assets/events-data.js — the
+                 same events as the events page). Pick a day on the calendar to see what's on;
+                 each event opens the events page on that date. -->
             <section class="hm-wo" id="hmWhatsOn" aria-labelledby="hmWoTitle">
                 <div class="hm-wo-head"><h2 id="hmWoTitle">What&rsquo;s on</h2><a class="hm-wo-all" href="events.html">Full calendar</a></div>
-                <div class="hm-wo-month" id="hmWoMonth"></div>
-                <!-- The dates on a wheel (assets/wheel-carousel.js, the port of components/ui/
-                     wheel-carousel.tsx): drag or scroll to turn it. A day with events carries a
-                     yellow dot and the event beside it; tap the chosen day to open it. The wheel
-                     runs off the page's left edge, unbounded top and bottom. -->
-                <div class="hm-wo-wheel" id="hmWoWheel"></div>
+                <!-- The month as a grid of circles, the chosen day large (assets/dot-calendar.js,
+                     the same calendar as the events page). Tap a day to see what's on. -->
+                <div class="hm-wo-cal" id="hmWoCal"></div>
                 <div class="hm-wo-list" id="hmWoList" aria-live="polite"></div>
                 <!-- The coming events as cards, side by side: swipe across; each opens its day. -->
                 <div class="hm-ev-slider" id="hmEvSlider" aria-label="Coming events"></div>
@@ -816,7 +814,7 @@
     <!-- Product data layer (shared across the site). -->
     <script src="collections.js"></script>
     <script src="assets/events-data.js?v=3"></script>
-    <script src="assets/wheel-carousel.js?v=6"></script>
+    <script src="assets/dot-calendar.js?v=1"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261130p" defer></script>
     <!-- Peacock Hunt: the game behind the home page's peacock. -->
@@ -1475,17 +1473,14 @@
             showResults(title, list, empty);
             var top = document.querySelector('.hm-search'); if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
         }
-        // ----- What's on: the coming weeks on a date wheel --------------------
+        // ----- What's on: the dot calendar, the chosen day's events under it -----
         (function whatsOn() {
-            var E = window.veroEvents, host = document.getElementById('hmWoWheel');
-            if (!E || !host || !window.VeroWheelCarousel) return;
-            var DAYS = 61, start = E.today(), todayIso = E.iso(start), byDay = {}, strip = [];
+            var E = window.veroEvents, host = document.getElementById('hmWoCal');
+            if (!E || !host || !window.VeroDotCalendar) return;
+            var todayIso = E.iso(E.today()), byDay = {};
             E.all().forEach(function (e) { (byDay[e.date] = byDay[e.date] || []).push(e); });
-            for (var i = 0; i < DAYS; i++) { var d = new Date(start); d.setDate(d.getDate() + i); strip.push(E.iso(d)); }
-            var month = function (ds) { var d = E.parse(ds); document.getElementById('hmWoMonth').textContent = E.MONF[d.getMonth()] + ' ' + d.getFullYear(); };
-            // Open on the first day with something on.
-            var first = 0; for (var k = 0; k < strip.length; k++) if (byDay[strip[k]]) { first = k; break; }
-            // The day under the wheel: its events, each opening the events page on that date.
+            // The chosen day: its events, each opening the events page on that date; a day
+            // without one says so.
             var list = document.getElementById('hmWoList');
             var showDay = function (ds) {
                 var evs = byDay[ds] || [];
@@ -1494,26 +1489,10 @@
                         '<span class="hm-wo-name">' + esc(e.title) + '</span>' +
                         '<span class="hm-wo-meta">' + esc(e.time || 'All day') + (e.place ? ' \u00b7 ' + esc(e.place.split(',')[0]) : '') + '</span>' +
                         '<span class="hm-wo-go" aria-hidden="true">\u2192</span></a>';
-                }).join('') : '<p class="hm-wo-empty">Nothing on this day yet.</p>';
+                }).join('') : '<p class="hm-wo-empty">No events on this day</p>';
             };
-            // The same wheel as the events page: the bottom of a wheel across the page,
-            // the sides rising, the dates upright; a dot marks a day with something on.
-            VeroWheelCarousel(host, {
-                items: strip, loop: false, initialIndex: first, label: 'Choose a day',
-                orientation: 'horizontal', arc: 'up', apexPx: 70, radius: 250, spacing: 12.5, visibleItems: 4.5, edgeFade: false, dragSpeed: 0.018,
-                render: function (ds) {
-                    var d = E.parse(ds), evs = byDay[ds] || [];
-                    return '<span class="hm-wd-col">' +
-                        '<span class="hm-wd-dow">' + (ds === todayIso ? 'Today' : E.DOW[d.getDay()]) + '</span>' +
-                        '<span class="hm-wd-num">' + d.getDate() + '</span>' +
-                        '<span class="hm-wd-mon">' + E.MON[d.getMonth()] + '</span>' +
-                        '<i class="hm-wd-dot' + (evs.length ? '' : ' none') + '" aria-hidden="true"></i></span>';
-                },
-                onActiveChange: function (ds) { month(ds); showDay(ds); },
-                // A tap on the chosen day opens it on the events page.
-                onSelectedClick: function (ds) { location.href = 'events.html?date=' + ds; }
-            });
-            month(strip[first]); showDay(strip[first]);
+            VeroDotCalendar(host, { selected: todayIso, onSelect: showDay });
+            showDay(todayIso);
             // The coming events as a slider of cards (the events page's photos, in black and white).
             var PICS = ['women-editorial.jpg', 'men-slide.jpg', 'autumn-hero.jpg', 'unisex-slide.jpg', 'women-slide.jpg', 'kids-slide.jpg'];
             var slider = document.getElementById('hmEvSlider');
