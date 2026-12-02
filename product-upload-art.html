@@ -71,7 +71,7 @@
         .pu-field input, .pu-field textarea { width: 100%; border: none; border-bottom: 1px solid #ececec;
             background: transparent; font-family: inherit; font-size: 16px; font-weight: 300; color: #1b1916; padding: 8px 0; transition: border-color 0.25s; }
         .pu-field input::placeholder, .pu-field textarea::placeholder { color: #514e48; font-weight: 300; }
-        .pu-field textarea { min-height: 74px; line-height: 1.6; resize: none; }
+        .pu-field textarea { min-height: 30px; line-height: 1.6; resize: none; overflow: hidden; }
         .pu-field input:focus, .pu-field textarea:focus { outline: none; border-bottom-color: #1b1916; }
 
         /* ---- Select (choose from a list), full width ---- */
@@ -314,7 +314,7 @@ h3, h4, h5, h6, p,
                             </select>
                         </div>
                     </div>
-                    <div class="pu-field"><label>Description</label><textarea data-k="description" placeholder="Provenance, story — anything a buyer should know"></textarea></div>
+                    <div class="pu-field"><label>Description</label><textarea data-k="description" rows="1" placeholder="Provenance, story — anything a buyer should know"></textarea></div>
                 </section>
 
                 <!-- 2 — PHOTOS: 3 images; first is bg-removed + #F0F0F0 fill -->
@@ -407,9 +407,6 @@ h3, h4, h5, h6, p,
                     <div class="pu-rec" id="puRec">
                         <span class="pu-rec-label">Price recommendation</span>
                         <p class="pu-rec-text" id="puRecText">Choose a medium to see a suggested price.</p>
-                    </div>
-                    <div class="pu-field" style="margin-top:22px"><label>Sale — % off (optional)</label>
-                        <input data-k="salePercent" type="number" inputmode="numeric" min="0" max="95" placeholder="e.g. 25 — leave empty for full price">
                     </div>
                 </section>
 
@@ -534,6 +531,11 @@ h3, h4, h5, h6, p,
             if (data[k] != null) el.value = data[k];
             var isSelect = el.tagName === 'SELECT';
             if (isSelect) el.classList.toggle('empty', !el.value);
+            // The description line follows the text: grow the box to fit what's typed.
+            if (el.tagName === 'TEXTAREA') {
+                var grow = function () { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+                el.addEventListener('input', grow); grow();
+            }
             var onChange = function () {
                 data[k] = el.value; save();
                 if (isSelect) el.classList.toggle('empty', !el.value);
@@ -727,7 +729,7 @@ h3, h4, h5, h6, p,
             img.innerHTML = cover ? '<img class="pc-photo" src="' + cover + '" alt="">' : '🖼️';
             document.getElementById('cardBrand').textContent = data.brand || 'Your store';
             document.getElementById('cardTitle').textContent = data.title || 'Item name';
-            var pr = parseFloat(data.price) || 0, off = parseFloat(data.salePercent) || 0;
+            var pr = parseFloat(data.price) || 0, off = 0;   // no sale on a new listing
             var nis = function (n) { return '\u20AA' + Math.round(n); };
             document.getElementById('puCard').classList.toggle('is-sale', !!(off > 0 && pr));
             document.getElementById('cardPrice').innerHTML = (off > 0 && pr)
@@ -751,7 +753,7 @@ h3, h4, h5, h6, p,
                 fabric: data.fabric || '', color: data.color || '', colorCombo: data.colorCombo || '',
                 edition: data.edition || '', signed: data.signed || '', collection: data.collection || '', size: data.size || '',
                 style: data.style || [], year: data.year || '', condition: data.condition || '',
-                price: data.price || '', salePercent: data.salePercent || '', description: data.description || '',
+                price: data.price || '', salePercent: '', description: data.description || '',
                 cover: cover, photos: data.photos || {}, status: status, createdAt: Date.now(),
                 // The names the rest of the app reads a listing by (My products, Drafts,
                 // the product editor, the storefront). The picture is not repeated under
