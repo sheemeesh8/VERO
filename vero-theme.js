@@ -51,6 +51,15 @@
                 border-radius: 0 !important;
             }
 
+            /* …but the frames, buttons, fields and boxes that were left square get the
+               secondary header's rounded corners (10px, as its sliding marker). Pills and
+               circles a page sets on purpose (heavier rules) stay as they are. */
+            :is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea, dialog, [role="button"],
+                [class*="btn"], [class*="Btn"], [class*="button"], [class*="cta"], [class*="chip"], [class*="pill"], [class*="tile"], [class*="card"],
+                [class*="field"], [class*="box"], [class*="sheet"], [class*="toast"], [class*="badge"], [class*="thumb"], [class*="-img"], [class*="image"], [class*="photo"], .view-front):not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *, img, svg, video, canvas, iframe, [class*="overlay"], [class*="lightbox"], [class*="cover"], [class*="hero"], [class*="-bar"], [class*="wrap"])):not(#vq#vq#vq#vq) {
+                border-radius: 10px !important;
+            }
+
             :root[data-vero-tier="free"] {
                 --vero-accent: #1b1916;
                 --vero-accent-soft: #e2e2e2;
