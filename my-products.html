@@ -178,7 +178,7 @@
         <section class="section">
             <script>if (new URLSearchParams(location.search).get('from') === 'seller') document.documentElement.classList.add('from-seller');</script>
             <div class="mp-tiles">
-                <a class="mp-tile dark" href="upload-start.html"><b>+</b><span>Upload new</span></a>
+                <a class="mp-tile dark" href="upload-start.html" onclick="try{sessionStorage.setItem('vero_upload_owner',new URLSearchParams(location.search).get('from')==='seller'?'store':'personal')}catch(e){}"><b>+</b><span>Upload new</span></a>
                 <button class="mp-tile" type="button" data-view="drafts"><b id="nDrafts">0</b><span>Drafts ›</span></button>
                 <button class="mp-tile" type="button" data-view="live"><b id="nLive">0</b><span>Live ›</span></button>
                 <button class="mp-tile" type="button" data-view="sold"><b id="nSold">0</b><span>Sold ›</span></button>
@@ -217,6 +217,10 @@
         // Shown inside the personal / seller area: links open as their own page.
         const EMBEDDED = window.self !== window.top && window.name !== 'vero-phone';
         const FROM = new URLSearchParams(location.search).get('from') === 'seller' ? '&from=seller' : '';
+        // Whose pieces: the store's (seller area, ?from=seller) or the personal area's.
+        // Each listing remembers where it was uploaded (owner); older ones belong to the store.
+        const OWNER = FROM ? 'store' : 'personal';
+        const mine = p => !!p && (p.owner || 'store') === OWNER;
         // The discount on a live piece: a quiet word under the card. Tap it to pick
         // a percentage; the card repaints with the new price.
         const DISCOUNTS = [0, 10, 15, 20, 25, 30, 40, 50, 60, 70];
@@ -315,14 +319,15 @@
         function render() {
             let listings = readJSON('vero_listings', []); if (!Array.isArray(listings)) listings = [];
             let drafts = readJSON('vero_drafts', []); if (!Array.isArray(drafts)) drafts = [];
-            const live = listings.filter(p => p && (p.status === 'active' || p.status == null));
-            const sold = listings.filter(p => p && p.status === 'sold');
-            document.getElementById('nDrafts').textContent = drafts.length;
+            const live = listings.filter(p => mine(p) && (p.status === 'active' || p.status == null));
+            const sold = listings.filter(p => mine(p) && p.status === 'sold');
+            const myDrafts = drafts.filter(mine);
+            document.getElementById('nDrafts').textContent = myDrafts.length;
             document.getElementById('nLive').textContent = live.length;
             document.getElementById('nSold').textContent = sold.length;
             document.querySelectorAll('.mp-tile[data-view]').forEach(t => t.classList.toggle('on', t.dataset.view === view));
             let html = '', n = 0;
-            if (view === 'drafts') { html = drafts.map((p, i) => draftCard(p, i)).join(''); n = drafts.length; }
+            if (view === 'drafts') { html = myDrafts.map(p => draftCard(p, drafts.indexOf(p))).join(''); n = myDrafts.length; }
             else {
                 const items = view === 'sold' ? sold
                     : view === 'live' ? live
