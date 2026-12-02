@@ -42,18 +42,52 @@
         var H = function (y) { return '9,' + y + ' 14,' + (y - 5) + ' 46,' + (y - 5) + ' 51,' + y + ' 46,' + (y + 5) + ' 14,' + (y + 5); };
         var V = function (x, y1, y2) { return x + ',' + y1 + ' ' + (x + 5) + ',' + (y1 + 5) + ' ' + (x + 5) + ',' + (y2 - 5) + ' ' + x + ',' + y2 + ' ' + (x - 5) + ',' + (y2 - 5) + ' ' + (x - 5) + ',' + (y1 + 5); };
         var SHAPE = { a: H(6), b: V(54, 9, 47), c: V(54, 53, 91), d: H(94), e: V(6, 53, 91), f: V(6, 9, 47), g: H(50) };
-        var digitSvg = '<svg class="dc-dg" viewBox="-1 0 62 100" aria-hidden="true">' +
-            'abcdefg'.split('').map(function (k, i) { return '<polygon data-s="' + k + '" style="--k:' + i + '" points="' + SHAPE[k] + '"/>'; }).join('') + '</svg>';
+        // Each figure: the seven slots as a faint ghost, and seven bars that move. On a
+        // new day the lit bars slide and turn into the new figure's slots; bars that are
+        // no longer needed fade out where they are, missing ones grow in place.
+        var SLOT = { a: [30, 6, 0], g: [30, 50, 0], d: [30, 94, 0], b: [54, 28, 90], c: [54, 72, 90], f: [6, 28, 90], e: [6, 72, 90] };
+        var BAR = '-21,0 -16,-5 16,-5 21,0 16,5 -16,5';
+        var digitSvg = '<svg class="dc-dg" viewBox="-1 0 62 100" aria-hidden="true"><g class="dc-ghost">' +
+            'abcdefg'.split('').map(function (k) { return '<polygon points="' + SHAPE[k] + '"/>'; }).join('') + '</g>' +
+            [0, 1, 2, 3, 4, 5, 6].map(function () { return '<polygon class="dc-bar" points="' + BAR + '"/>'; }).join('') + '</svg>';
+        var place = function (k) { var p = SLOT[k]; return 'translate(' + p[0] + 'px,' + p[1] + 'px) rotate(' + p[2] + 'deg) scaleX(' + (p[2] ? 38 / 42 : 1) + ')'; };
+        var dist = function (x, y) { var p = SLOT[x], q = SLOT[y]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+        var states = [];   // per figure: the slot each bar sits in ('' = hidden)
+        function morph(svg, i, want, instant) {
+            var bars = [].slice.call(svg.querySelectorAll('.dc-bar')), cur = states[i] || ['', '', '', '', '', '', ''];
+            var need = want.split(''), next = cur.slice();
+            var free = [];
+            cur.forEach(function (k, j) { if (k && need.indexOf(k) > -1) need.splice(need.indexOf(k), 1); else if (k) free.push(j); });
+            // The missing slots: each takes the nearest lit bar that's no longer needed.
+            need.slice().forEach(function (k) {
+                if (!free.length) return;
+                var best = 0; free.forEach(function (j, x) { if (dist(cur[j], k) < dist(cur[free[best]], k)) best = x; });
+                next[free[best]] = k; free.splice(best, 1); need.splice(need.indexOf(k), 1);
+            });
+            free.forEach(function (j) { next[j] = ''; });
+            need.forEach(function (k) { var j = next.indexOf(''); if (cur[j]) j = next.findIndex(function (x, y) { return !x && !cur[y]; }); if (j < 0) j = next.indexOf(''); next[j] = k; bars[j].dataset.grow = '1'; });
+            bars.forEach(function (bar, j) {
+                var k = next[j];
+                bar.classList.toggle('instant', !!instant);
+                if (bar.dataset.grow) {   // appears in place
+                    delete bar.dataset.grow;
+                    bar.classList.add('instant'); bar.style.transform = place(k).replace(/scaleX\(([\d.]+)\)/, 'scaleX(0)'); bar.style.opacity = 0;
+                    void bar.getBoundingClientRect();
+                    if (!instant) bar.classList.remove('instant');
+                    bar.style.transform = place(k); bar.style.opacity = 1;
+                } else if (k) { bar.style.transform = place(k); bar.style.opacity = 1; }
+                else if (cur[j]) { bar.style.transform = place(cur[j]).replace(/scaleX\(([\d.]+)\)/, 'scaleX(0)'); bar.style.opacity = 0; }
+                else { bar.style.opacity = 0; }
+            });
+            states[i] = next;
+        }
         var shownDay = '';
         function setBig(n) {
             var big = q('.dc-big'), txt = pad(n);
             if (!big.querySelector('.dc-dg')) big.innerHTML = digitSvg + digitSvg;
             big.setAttribute('aria-label', String(n));
-            [].forEach.call(big.querySelectorAll('.dc-dg'), function (svg, i) {
-                var on = SEG[txt[i]];
-                [].forEach.call(svg.querySelectorAll('polygon'), function (p) { p.classList.toggle('on', on.indexOf(p.getAttribute('data-s')) > -1); });
-            });
-            if (shownDay && shownDay !== txt) { big.classList.remove('tick'); void big.offsetWidth; big.classList.add('tick'); }
+            var still = !shownDay || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            [].forEach.call(big.querySelectorAll('.dc-dg'), function (svg, i) { morph(svg, i, SEG[txt[i]], still); });
             shownDay = txt;
         }
 
