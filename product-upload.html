@@ -106,6 +106,29 @@
         .pu-swatch .nm { font-size: 8px; letter-spacing: 0.5px; text-transform: uppercase; color: #48443e; font-weight: 600; text-align: center; }
         .pu-swatch.on .nm { color: #1b1916; }
 
+        /* ---- Colour: option E — a colour wheel for the leading colour, a strip of
+           dots for the combination with the chosen ones stacked under it ---- */
+        .pu-wheel { position: relative; display: block; width: min(272px, 74vw); aspect-ratio: 1; margin: 6px auto 4px; }
+        .pu-wheel .pu-swatch { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; padding: 0; border: 0; background: none; cursor: pointer;
+            transform: translate(calc(var(--x) * min(118px, 32vw)), calc(var(--y) * min(118px, 32vw))); -webkit-tap-highlight-color: transparent; }
+        .pu-wheel .sw, .pu-strip .sw { display: block; width: 100%; height: 100%; border-radius: 50%; border: 1px solid rgba(30,25,20,0.16); transition: box-shadow .2s, transform .25s cubic-bezier(.22,1,.36,1); }
+        .pu-wheel .pu-swatch:active .sw, .pu-strip .pu-swatch:active .sw { transform: scale(.9); }
+        .pu-wheel .pu-swatch.on .sw, .pu-strip .pu-swatch.on .sw { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #1b1916; }
+        .pw-mid { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+        .pw-mid .sw { width: 68px; height: 68px; margin: 0 auto 10px; transition: background .35s ease; }
+        .pw-mid.empty .sw { background: none; border-style: dashed; }
+        .pw-mid b { display: block; font-size: 10px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: #1b1916; }
+        .pw-mid.empty b { font-weight: 400; color: #8f8c86; }
+        .pu-strip { display: block; }
+        .pw-row { display: flex; gap: 10px; margin: 0 -24px; padding: 4px 24px 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .pw-row::-webkit-scrollbar { display: none; }
+        .pu-strip .pu-swatch { flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .pw-stack { display: flex; align-items: center; gap: 12px; min-height: 30px; margin-top: 12px; }
+        .pw-stack i { flex: none; width: 26px; height: 26px; margin-right: -24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(30,25,20,.14); }
+        .pw-stack i:last-of-type { margin-right: 0; }
+        .pw-stack span { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: #6f6b64; }
+        html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.pu-wheel .sw, .pu-strip .sw, .pw-stack i) { border-radius: 50% !important; }
+
         /* ---- Chips — quiet outline, solid when chosen ---- */
         .pu-chips { display: flex; flex-wrap: wrap; gap: 9px; }
         .pu-chips button { padding: 10px 17px; border: 1px solid #ececec; background: #fff; border-radius: 999px;
@@ -629,19 +652,38 @@ h3, h4, h5, h6, p,
             ['Multi', 'linear-gradient(135deg,#b23b3b,#d8b24a,#4a6b4a,#3a6ea5,#6b4a7a)']
         ];
         function buildSwatches(hostId, key, multi) {
+            // Leading colour: the palette around a ring, the chosen one large in the middle.
+            // Combination: one sliding strip of dots, the chosen ones stacked under it.
             var host = document.getElementById(hostId);
             if (!host) return;
             if (multi && !Array.isArray(data[key])) data[key] = data[key] ? [data[key]] : [];
-            host.innerHTML = COLORS.map(function (c) {
-                var isImg = c[1].indexOf('gradient') !== -1;
-                return '<div class="pu-swatch" data-v="' + c[0] + '"><span class="sw" style="' +
-                    (isImg ? 'background:' + c[1] : 'background:' + c[1]) + '"></span><span class="nm">' + c[0] + '</span></div>';
-            }).join('');
+            var bgOf = function (n) { for (var i = 0; i < COLORS.length; i++) if (COLORS[i][0] === n) return COLORS[i][1]; return ''; };
+            host.classList.add(multi ? 'pu-strip' : 'pu-wheel');
+            if (multi) {
+                host.innerHTML = '<div class="pw-row">' + COLORS.map(function (c) {
+                    return '<button type="button" class="pu-swatch" data-v="' + c[0] + '" aria-label="' + c[0] + '"><span class="sw" style="background:' + c[1] + '"></span></button>';
+                }).join('') + '</div><div class="pw-stack"></div>';
+            } else {
+                host.innerHTML = COLORS.map(function (c, i) {
+                    var a = i / COLORS.length * Math.PI * 2 - Math.PI / 2;
+                    return '<button type="button" class="pu-swatch" data-v="' + c[0] + '" aria-label="' + c[0] + '" style="--x:' + Math.cos(a).toFixed(4) + ';--y:' + Math.sin(a).toFixed(4) + '"><span class="sw" style="background:' + c[1] + '"></span></button>';
+                }).join('') + '<div class="pw-mid" aria-live="polite"><span class="sw"></span><b></b></div>';
+            }
             var paint = function () {
                 host.querySelectorAll('.pu-swatch').forEach(function (s) {
                     var on = multi ? (data[key].indexOf(s.dataset.v) !== -1) : (data[key] === s.dataset.v);
-                    s.classList.toggle('on', on);
+                    s.classList.toggle('on', on); s.setAttribute('aria-pressed', on);
                 });
+                if (multi) {
+                    host.querySelector('.pw-stack').innerHTML = data[key].length
+                        ? data[key].map(function (n) { return '<i style="background:' + bgOf(n) + '"></i>'; }).join('') + '<span>' + data[key].join(' · ') + '</span>'
+                        : '<span>Tap the colours it’s made of</span>';
+                } else {
+                    var mid = host.querySelector('.pw-mid');
+                    mid.querySelector('.sw').style.background = data[key] ? bgOf(data[key]) : '';
+                    mid.classList.toggle('empty', !data[key]);
+                    mid.querySelector('b').textContent = data[key] || 'Choose';
+                }
             };
             paint();
             host.querySelectorAll('.pu-swatch').forEach(function (s) {
