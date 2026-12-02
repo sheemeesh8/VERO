@@ -23,6 +23,11 @@
                 '<div class="ev-pick" role="group" aria-label="Events on this day" hidden></div>' +
                 '<article class="ev-card" aria-live="polite"></article>' +
                 '<section class="ev-shop"><div class="ev-shop-head"><h2>From the host</h2><span></span></div><div class="ev-rail"></div></section>' +
+                // Who's coming: round profile pictures, the name under each; a tap opens that seller's pieces.
+                '<section class="ev-ppl" hidden><div class="ev-shop-head"><h2>Who’s coming</h2><span></span></div>' +
+                    '<div class="ev-ppl-rail" role="list"></div>' +
+                    '<div class="ev-ppl-shop" hidden><div class="ev-shop-head"><h2></h2><button type="button" class="ev-ppl-x" data-ppl-close aria-label="Close">×</button></div><div class="ev-rail"></div></div>' +
+                '</section>' +
             '</div>';
         var q = function (c) { return el.querySelector(c); };
 
@@ -33,15 +38,17 @@
         function dayLabel(ds) { var d = E.parse(ds); return E.DOWF[d.getDay()] + ', ' + E.MONF[d.getMonth()] + ' ' + d.getDate(); }
 
         // ---- The host's pieces: theirs first, then the closest others, ten in all ----
-        function hostPieces(e) {
+        function hostPieces(e) { return piecesOf(E.hostOf(e), e.own); }
+        function piecesOf(host, yours, onlyTheirs) {
             var vc = window.veroCollections; if (!vc) return [];
-            var host = E.hostOf(e), all = vc.allProducts() || [];
+            var all = vc.allProducts() || [];
             var own = all.filter(function (p) { return p.seller === host; });
-            if (e.own) {   // your event: your own listings
+            if (yours) {   // your shop: your own listings
                 var mine = []; try { mine = JSON.parse(localStorage.getItem('vero_listings')) || []; } catch (x) {}
                 var ids = {}; (Array.isArray(mine) ? mine : []).forEach(function (m) { if (m) ids[m.id] = 1; });
                 own = all.filter(function (p) { return ids[p.id] || p.seller === host; });
             }
+            if (onlyTheirs) return own.slice(0, 10);
             var art = own.length ? own.filter(function (p) { return p._raw && p._raw.type === 'art'; }).length * 2 >= own.length : false;
             var seen = {}; own.forEach(function (p) { seen[p.id] = 1; });
             var rest = all.filter(function (p) { return !seen[p.id] && (!!(p._raw && p._raw.type === 'art')) === art; })
@@ -63,14 +70,47 @@
                 '<div class="rc-brand">' + esc(p.seller) + '</div>' +
                 '<div class="rc-price">' + price + '</div></a>';
         }
-        function renderShop(e) {
-            var vc = window.veroCollections, list = hostPieces(e), pages = [];
-            q('.ev-shop-head h2').textContent = 'From ' + E.hostOf(e);
-            q('.ev-shop-head span').textContent = list.length ? list.length + ' pieces' : '';
+        function fillRail(rail, list) {
+            var vc = window.veroCollections, pages = [];
             for (var i = 0; i < list.length; i += 2) pages.push('<div class="rp">' + pieceCard(vc, list[i], 0) + (list[i + 1] ? pieceCard(vc, list[i + 1], 1) : '') + '</div>');
-            var rail = q('.ev-rail');
             rail.innerHTML = pages.length ? pages.join('') : '<p class="ev-none">No pieces listed yet.</p>';
             rail.scrollLeft = 0;
+        }
+        function renderShop(e) {
+            var list = hostPieces(e);
+            q('.ev-shop-head h2').textContent = 'From ' + E.hostOf(e);
+            q('.ev-shop-head span').textContent = list.length ? list.length + ' pieces' : '';
+            fillRail(q('.ev-shop .ev-rail'), list);
+        }
+
+        // ---- Who's coming: the sellers who said they'd be there ----
+        var people = [], openP = -1;
+        function renderPeople(e) {
+            people = E.attendees ? E.attendees(e).filter(function (a) { return a && a.name !== E.hostOf(e); }) : [];
+            openP = -1;
+            var box = q('.ev-ppl');
+            box.hidden = !people.length;
+            q('.ev-ppl > .ev-shop-head span').textContent = people.length ? people.length + ' sellers' : '';
+            q('.ev-ppl-rail').innerHTML = people.map(function (a, i) {
+                var pic = a.you ? E.hostPic({ own: true }) : E.hostPic({ host: a.name });
+                return '<button type="button" class="ev-p" role="listitem" data-ppl="' + i + '" aria-pressed="false" style="--i:' + i + '">' +
+                    '<span class="ev-av"' + (pic ? '' : ' style="' + avBg(a.name) + '"') + '>' +
+                        (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc(initials(a.name))) + '</span>' +
+                    '<span class="ev-p-n">' + esc(a.you ? 'You' : a.name) + '</span></button>';
+            }).join('');
+            q('.ev-ppl-rail').scrollLeft = 0;
+            q('.ev-ppl-shop').hidden = true;
+        }
+        function openPerson(i) {
+            openP = openP === i ? -1 : i;
+            [].forEach.call(el.querySelectorAll('.ev-p'), function (b, k) { b.classList.toggle('on', k === openP); b.setAttribute('aria-pressed', k === openP); });
+            var panel = q('.ev-ppl-shop');
+            if (openP < 0) { panel.hidden = true; return; }
+            var a = people[openP];
+            panel.querySelector('h2').textContent = 'From ' + (a.you ? E.hostOf({ own: true }) : a.name);
+            fillRail(panel.querySelector('.ev-rail'), piecesOf(a.you ? E.hostOf({ own: true }) : a.name, !!a.you, true));
+            panel.hidden = false;
+            panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
         }
 
         // ---- The card ----
@@ -124,11 +164,13 @@
             if (changed) {
                 shown = e.id;
                 clearTimeout(shopTimer);
-                shopTimer = setTimeout(function () { renderShop(e); }, 120);
+                shopTimer = setTimeout(function () { renderShop(e); renderPeople(e); }, 120);
             }
         }
         el.addEventListener('click', function (ev) {
             var t;
+            if ((t = ev.target.closest('[data-ppl]'))) { openPerson(+t.getAttribute('data-ppl')); return; }
+            if (ev.target.closest('[data-ppl-close]')) { openPerson(openP); return; }
             if ((t = ev.target.closest('[data-pick]'))) { pick = +t.getAttribute('data-pick'); render(); return; }
             if ((t = ev.target.closest('[data-going]'))) { var id = t.getAttribute('data-going'); E.setGoing(id, !E.isGoing(id)); render(); return; }
             if ((t = ev.target.closest('[data-ics]'))) { var x = E.byId(t.getAttribute('data-ics')); if (x) E.downloadIcs(x); }
