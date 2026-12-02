@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Edit slides — moravchick</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
+<meta name="theme-color" content="#ffffff">
+<script src="vero-theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ---- Edit the store's slides: each slide's name, and the pieces added to it by
+     hand (on top of the ones that match it by gender). Saved as you go to
+     vero_store_slides, which the store page (buyer-profile.html) reads. ---- */
+  :root { --ink: #16150f; --muted: rgba(22,21,15,.62); --faint: rgba(22,21,15,.42); --line: rgba(22,21,15,.14); --ground: #F2F2F2; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #fff; color: var(--ink); font-family: 'Raleway', 'Inter', sans-serif; font-size: 12px; -webkit-font-smoothing: antialiased; }
+  button, input { font: inherit; color: inherit; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 26px 20px calc(110px + env(safe-area-inset-bottom, 0px)); }
+  .head { text-align: center; }
+  .head small { display: block; font-size: 9px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: #8f8c86; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .head h1 { margin-top: 8px; font-family: 'Raleway', sans-serif !important; font-size: 24px; font-weight: 300; letter-spacing: 0; text-transform: none; }
+  .head p { margin: 8px auto 0; max-width: 300px; font-size: 11.5px; font-weight: 300; line-height: 1.6; color: var(--muted); }
+  /* the slides as tabs, each with its photo */
+  .tabs { display: flex; gap: 10px; margin: 24px -20px 0; padding: 0 20px 4px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .tab i { width: 64px; height: 80px; background: var(--ground) center / cover; transition: box-shadow .2s; }
+  .tab.on i { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--ink); }
+  .tab span { max-width: 100%; font-size: 8px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab.on span { color: var(--ink); font-weight: 700; }
+  /* the chosen slide */
+  .card { margin-top: 22px; padding: 20px 18px 8px; background: var(--ground); }
+  .lbl { display: block; font-size: 9px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; margin-bottom: 8px; }
+  .name { width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid rgba(22,21,15,.3); background: none; font-size: 20px; font-weight: 300; outline: none; }
+  .name:focus { border-bottom-color: var(--ink); }
+  .hint { margin-top: 8px; font-size: 10.5px; font-weight: 300; color: var(--muted); }
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin-top: 24px; }
+  .sec span { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); }
+  .list { margin-top: 6px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row:last-child { border-bottom: 0; }
+  .pic { flex: none; width: 46px; height: 56px; background: #fff center / contain no-repeat; display: grid; place-items: center; font-size: 24px; }
+  .txt { flex: 1; min-width: 0; }
+  .txt b { display: block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txt small { display: block; margin-top: 3px; font-size: 10px; font-weight: 300; color: var(--muted); }
+  .chk { flex: none; width: 26px; height: 26px; border: 1px solid rgba(22,21,15,.3); display: grid; place-items: center; transition: background .2s, border-color .2s; }
+  .chk svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+  .row.on .chk { background: var(--ink); border-color: var(--ink); }
+  .row.on .chk svg { opacity: 1; }
+  .row.auto { cursor: default; }
+  .row.auto .chk { background: rgba(22,21,15,.25); border-color: transparent; }
+  .row.auto .chk svg { opacity: 1; }
+  .empty { padding: 26px 0; text-align: center; font-size: 11.5px; font-weight: 300; color: var(--muted); }
+  .foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 20px calc(14px + env(safe-area-inset-bottom, 0px)); background: rgba(255,255,255,.94);
+          -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--line); display: flex; gap: 10px; justify-content: center; }
+  .btn { flex: 1; max-width: 440px; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ink); background: var(--ink); color: #fff; text-decoration: none;
+         font-size: 9px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; cursor: pointer; }
+  .btn.quiet { flex: 0 0 auto; padding: 0 20px; background: #fff; color: var(--ink); }
+  .saved { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(10px); padding: 8px 14px; background: var(--ink); color: #fff; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+  .saved.show { opacity: 1; transform: translateX(-50%); }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .card { border-radius: 24px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.tab i, .pic) { border-radius: 14px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .chk { border-radius: 50% !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.btn, .saved) { border-radius: 999px !important; }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="head"><small>Your store</small><h1>Edit slides</h1>
+      <p>Rename each slide and choose which of your pieces it shows. Pieces made for that gender are in it already.</p></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Slides"></div>
+    <section class="card" id="card"></section>
+  </main>
+  <div class="foot"><a class="btn quiet" href="javascript:history.length>1?history.back():location.href='buyer-profile.html?for=seller'">Back</a>
+    <a class="btn" id="done" href="buyer-profile.html?for=seller">Done</a></div>
+  <div class="saved" id="saved" role="status">Saved</div>
+
+  <script>
+  (function storeSlides() {
+    // The same slides as the store page (buyer-profile.html GENDERS).
+    var SLIDES = [
+      { id: 'all',    label: 'All',    img: 'assets/hero/women-editorial.jpg' },
+      { id: 'women',  label: 'Women',  img: 'assets/hero/women-dress.jpg?v=2' },
+      { id: 'men',    label: 'Men',    img: 'assets/hero/men-blazer.jpg?v=2' },
+      { id: 'unisex', label: 'Unisex', img: 'assets/hero/unisex-tee.jpg?v=3' },
+      { id: 'kids',   label: 'Kids',   img: 'assets/hero/kids-sweater.jpg?v=2' }
+    ];
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+    var read = function (k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } };
+    var cfg = read('vero_store_slides', {}); cfg.labels = cfg.labels || {}; cfg.extra = cfg.extra || {};
+    // The store's pieces: its active listings, as the store page lists them.
+    var items = (read('vero_listings', []) || []).filter(function (p) { return p && (p.status === 'active' || p.status == null); }).map(function (p) {
+      return { key: String(p.id || p.listingId || p.name || p.title || ''), name: p.name || p.title || 'Item', icon: p.icon || p.emoji || '🛍️',
+        cover: p.processed_cover || p.cover || (p.photos && (p.photos.cover || p.photos.detail)) || '',
+        gender: String(p.gender || p.audience || '').trim().toLowerCase(), price: p.price, type: p.itemType || p.category || '' };
+    });
+    var sel = (location.hash.match(/slide=(\w+)/) || [])[1] || 'women';
+    if (!SLIDES.some(function (s) { return s.id === sel; })) sel = 'women';
+    var savedT = 0;
+    function save() {
+      try { localStorage.setItem('vero_store_slides', JSON.stringify(cfg)); } catch (e) {}
+      var t = document.getElementById('saved'); t.classList.add('show'); clearTimeout(savedT); savedT = setTimeout(function () { t.classList.remove('show'); }, 1100);
+    }
+    var label = function (s) { return (cfg.labels[s.id] || '').trim() || s.label; };
+    function renderTabs() {
+      document.getElementById('tabs').innerHTML = SLIDES.map(function (s) {
+        return '<button type="button" role="tab" class="tab' + (s.id === sel ? ' on' : '') + '" data-s="' + s.id + '" aria-selected="' + (s.id === sel) + '"><i style="background-image:url(\'' + esc(s.img) + '\')"></i><span>' + esc(label(s)) + '</span></button>';
+      }).join('');
+    }
+    function renderCard() {
+      var s = SLIDES.filter(function (x) { return x.id === sel; })[0], add = cfg.extra[s.id] || [];
+      var rows = items.map(function (p) {
+        var auto = s.id === 'all' || p.gender === s.id, on = auto || add.indexOf(p.key) > -1;
+        var pic = p.cover ? '<span class="pic" style="background-image:url(\'' + esc(p.cover) + '\')"></span>' : '<span class="pic">' + esc(p.icon) + '</span>';
+        return '<div class="row' + (auto ? ' auto' : on ? ' on' : '') + '" data-k="' + esc(p.key) + '" role="checkbox" aria-checked="' + on + '"' + (auto ? ' aria-disabled="true"' : ' tabindex="0"') + '>' + pic +
+          '<span class="txt"><b>' + esc(p.name) + '</b><small>' + (auto ? (s.id === 'all' ? 'In every slide' : 'Already here · ' + esc(s.label)) : (p.price ? '₪' + esc(p.price) : '') + (p.type ? (p.price ? ' · ' : '') + esc(p.type) : '')) + '</small></span>' +
+          '<span class="chk"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></div>';
+      }).join('');
+      var n = items.filter(function (p) { return s.id === 'all' || p.gender === s.id || add.indexOf(p.key) > -1; }).length;
+      document.getElementById('card').innerHTML =
+        '<label class="lbl" for="nm">Slide name</label><input class="name" id="nm" maxlength="24" value="' + esc(cfg.labels[s.id] || '') + '" placeholder="' + esc(s.label) + '">' +
+        '<p class="hint">Shown on the slide in your store. Leave it empty for “' + esc(s.label) + '”.</p>' +
+        '<div class="sec"><label class="lbl" style="margin:0">Pieces in this slide</label><span id="cnt">' + n + ' of ' + items.length + '</span></div>' +
+        '<div class="list" id="list">' + (rows || '<p class="empty">You have no pieces listed yet — list one and add it here.</p>') + '</div>';
+      var nm = document.getElementById('nm');
+      nm.addEventListener('input', function () { cfg.labels[s.id] = nm.value; save(); var t = document.querySelector('.tab.on span'); if (t) t.textContent = label(s); });
+    }
+    function toggle(row) {
+      if (!row || row.classList.contains('auto')) return;
+      var k = row.getAttribute('data-k'), add = cfg.extra[sel] = cfg.extra[sel] || [], i = add.indexOf(k);
+      if (i > -1) add.splice(i, 1); else add.push(k);
+      var on = i < 0; row.classList.toggle('on', on); row.setAttribute('aria-checked', on);
+      var n = items.filter(function (p) { return sel === 'all' || p.gender === sel || add.indexOf(p.key) > -1; }).length;
+      document.getElementById('cnt').textContent = n + ' of ' + items.length;
+      save();
+    }
+    document.getElementById('tabs').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-s]'); if (!b) return;
+      sel = b.getAttribute('data-s'); history.replaceState(null, '', '#slide=' + sel); renderTabs(); renderCard();
+    });
+    document.getElementById('card').addEventListener('click', function (e) { toggle(e.target.closest('.row')); });
+    document.getElementById('card').addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && e.target.classList.contains('row')) { e.preventDefault(); toggle(e.target); } });
+    renderTabs(); renderCard();
+  })();
+  </script>
+</body>
+</html>

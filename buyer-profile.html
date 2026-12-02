@@ -1044,6 +1044,8 @@ h3, h4, h5, h6, p,
         <!-- GENDER — photo tiles; choosing one filters the products below. -->
         <section class="pfx-sec pfx-gender" id="pfxGender" hidden>
             <div class="pfx-sec-head"><span>Shop by gender</span></div>
+            <!-- Edit the slides: their names and the pieces in each (store-slides.html). -->
+            <a class="pfx-gedit" href="store-slides.html" aria-label="Edit the slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></a>
             <div class="pfx-rail pfx-gender-rail" id="pfxGenderRail"></div>
         </section>
 
@@ -1459,7 +1461,7 @@ h3, h4, h5, h6, p,
             const empty = document.getElementById('feedEmpty');
             renderPromo(filtered);
             // Gender (photo slider) + item type (chips), on top of search.
-            const byGender = filtered.filter(p => pfxGenderSel === 'all' || genderOf(p) === pfxGenderSel);
+            const byGender = filtered.filter(p => inSlide(p, pfxGenderSel));
             renderChips(byGender);
             const shown = byGender.filter(p => pfxCatSel === 'all' || catOf(p) === pfxCatSel);
             // One grid; a banner row after every six pieces (when more follow).
@@ -1528,6 +1530,8 @@ h3, h4, h5, h6, p,
 
         // ---- Gender slider: photo tiles ----
         let pfxGenderSel = 'all', pfxCatSel = 'all';
+        // The pencil opens the editor on the slide that's showing.
+        document.addEventListener('click', e => { const a = e.target.closest('.pfx-gedit'); if (a) a.href = 'store-slides.html#slide=' + (pfxGenderSel === 'all' ? 'women' : pfxGenderSel); }, true);
         // The bars under the header turn solid with it (page-header.js sets .ph-stuck).
         (function () {
             const bars = document.getElementById('pfxBars'), hdr = document.querySelector('.page-header');
@@ -1590,6 +1594,19 @@ h3, h4, h5, h6, p,
             { id: 'unisex', label: 'Unisex', img: 'assets/hero/unisex-tee.jpg?v=3' },
             { id: 'kids',   label: 'Kids',   img: 'assets/hero/kids-sweater.jpg?v=2' },
         ];
+        // The seller's own slides (store-slides.html): a name per slide and pieces added
+        // to it by hand, on top of the ones that match its gender.
+        // Back from editing the slides: show the new names and pieces.
+        window.addEventListener('pageshow', e => { if (e.persisted) { try { renderFeed(); } catch (x) {} } });
+        window.addEventListener('storage', e => { if (e.key === 'vero_store_slides') { try { renderFeed(); } catch (x) {} } });
+        function slidesCfg() { try { return JSON.parse(localStorage.getItem('vero_store_slides')) || {}; } catch (e) { return {}; } }
+        function slideKey(p) { const r = p.raw || {}; return String(r.id || r.listingId || p.name || ''); }
+        function slideLabel(g) { const l = (slidesCfg().labels || {})[g.id]; return (l && String(l).trim()) || g.label; }
+        function inSlide(p, id) {
+            if (id === 'all' || genderOf(p) === id) return true;
+            const add = (slidesCfg().extra || {})[id];
+            return Array.isArray(add) && add.indexOf(slideKey(p)) > -1;
+        }
         function genderOf(p) { return String(p.gender || (p.raw && (p.raw.gender || p.raw.audience)) || '').trim().toLowerCase(); }
         function catOf(p) {
             const r = p.raw || {};
@@ -1616,7 +1633,9 @@ h3, h4, h5, h6, p,
             }
             [].forEach.call(rail.children, (b, i) => {
                 const g = GENDERS[i];
-                const n = (g.id === 'all' ? list : list.filter(p => genderOf(p) === g.id)).length;
+                const n = list.filter(p => inSlide(p, g.id)).length;
+                const nm = b.querySelector('.pfx-gname'), lb = slideLabel(g);
+                if (nm.textContent !== lb) { nm.textContent = lb; b.setAttribute('aria-label', lb); }
                 b.querySelector('.pfx-gcount').textContent = n + ' item' + (n === 1 ? '' : 's') + ' available';
                 b.classList.toggle('is-on', g.id === pfxGenderSel);
                 b.setAttribute('aria-pressed', g.id === pfxGenderSel ? 'true' : 'false');
@@ -2249,6 +2268,13 @@ h3, h4, h5, h6, p,
     html.pfx-seller:not(.pfx-embed) .pfx-chips:not(#zz),
     html.pfx-seller:not(.pfx-embed) #pfxPromo .pfx-sec-head,
     html.pfx-seller:not(.pfx-embed) #pfxGender .pfx-sec-head { display: none !important; }
+    /* The pencil over the slides' top-right corner: edit their names and pieces. */
+    .pfx-gedit { display: none; }
+    html.pfx-seller:not(.pfx-embed) #pfxGender { position: relative; }
+    html.pfx-seller:not(.pfx-embed) .pfx-gedit { display: grid; place-items: center; position: absolute; z-index: 6; right: 18px; top: -6px; width: 38px; height: 38px;
+        border-radius: 50% !important; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.1), 0 0 0 1px rgba(22,21,15,.08); color: #16150f; }
+    html.pfx-seller:not(.pfx-embed) .pfx-gedit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    html.pfx-seller:not(.pfx-embed) .pfx-gedit:active { transform: scale(.92); }
 
     /* ---- 2. Follow + Send message ---- */
     html.pfx-seller:not(.pfx-embed) .pfx .pfx-body:not(#zz):not(#zz):not(#zz):not(#zz) { padding: 22px 30px 6px; }
