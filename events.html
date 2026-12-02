@@ -34,7 +34,7 @@
 <link rel="stylesheet" href="assets/old-money.css?v=5">
 <link rel="stylesheet" href="assets/editorial.css?v=20261201c">
 <style>
-  /* ---- Events: the home hero (Art), the day wheel, the day's event, the host's pieces. ---- */
+  /* ---- Events: the home hero (Art), the calendar, the event, the host's pieces. ---- */
   :root { --ink: #16150f; --muted: rgba(22,21,15,0.62); --faint: rgba(22,21,15,0.42); --line: rgba(22,21,15,0.14);
           --ground: #F2F2F2; --ease: cubic-bezier(0.22, 1, 0.36, 1); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -79,34 +79,49 @@
 
   .wrap { max-width: 520px; margin: 0 auto; padding: 20px 20px calc(56px + env(safe-area-inset-bottom, 0px)); }
 
-  /* ===== Day wheel — unchanged: the bottom of a wheel across the page (sides rise),
-     edge to edge (assets/wheel-carousel.js, orientation: 'horizontal'); a dot marks a
-     day with something on. ===== */
-  .ewheel { height: 160px; margin: 24px -20px 0; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 80px); }
-  .vwc { position: relative; display: flex; overflow: hidden; background: none; }
-  .vwc-stage { position: relative; display: flex; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; outline: none; }
-  .vwc-stage.is-dragging { cursor: grabbing; }
-  .vwc-list { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
-  .vwc-item { position: absolute; transform-origin: center top; white-space: nowrap; pointer-events: none; color: rgba(22,21,15,0.4); will-change: transform, opacity; transition: color 0.2s ease; }
-  .vwc-item.is-selected { color: var(--ink); }
-  .vwc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .vwc-appear .vwc-stage { opacity: 0; transform: translateY(14px); }
-  .vwc-appear.vwc-in .vwc-stage { opacity: 1; transform: none; transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
-  .ew-d { width: 50px; display: flex; flex-direction: column; align-items: center; gap: 6px; line-height: 1; }
-  .ew-d small { font-size: 8px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; }
-  .ew-d b { font-size: 30px; font-weight: 200; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
-  .ew-dot { width: 7px; height: 7px; background: #16150f; border-radius: 50%; }
-  .ew-dot.none { visibility: hidden; }
-  .vwc-item.is-selected .ew-d b { font-weight: 300; }
-  .vwc-item.is-selected .ew-d::after { content: ''; width: 18px; height: 1.5px; margin-top: 2px; background: var(--ink); }
-  .vwc-stage:focus-visible .vwc-item.is-selected .ew-d::after { width: 34px; }
+  /* ===== The calendar: the day in large figures, the month and year under it, the
+     weekday on the right, then the month as a grid of circles (Mon–Sun). Past days a
+     faint ring, coming days grey, a day with an event black, today orange; the chosen
+     day carries a fine ring around it. ===== */
+  .cal { margin-top: 30px; scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 80px); font-family: 'Arimo', 'Inter', 'Helvetica Neue', Arial, sans-serif; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal :is(b, span, div, button, small) { font-family: 'Arimo', 'Inter', 'Helvetica Neue', Arial, sans-serif !important; }
+  .cal-big { display: block; font-size: clamp(96px, 30vw, 128px); font-weight: 700; line-height: .86; letter-spacing: -0.04em; color: #141412; font-variant-numeric: tabular-nums; }
+  .cal-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 22px; }
+  .cal-month { display: block; font-size: 24px; font-weight: 400; letter-spacing: .01em; text-transform: uppercase; color: #141412; line-height: 1.1; }
+  .cal-year { display: block; font-size: 24px; font-weight: 400; color: #8f8c86; line-height: 1.15; }
+  .cal-dow { font-size: 24px; font-weight: 400; color: #141412; line-height: 1.15; }
+  .cal-nav { display: flex; gap: 22px; margin-top: 26px; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-nav button { width: 32px; height: 32px; display: grid; place-items: center; margin: 0 0 0 -8px; padding: 0; border: 0; background: none; cursor: pointer; color: #141412; }
+  .cal-nav svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .cal-nav button:disabled { opacity: .25; cursor: default; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 9px 9px; margin-top: 26px; }
+  .cal-h { padding-bottom: 4px; text-align: center; font-size: 11px; font-weight: 400; color: #8f8c86; }
+  .cal-h.is-today { color: #F26B21; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-d {
+    position: relative; aspect-ratio: 1; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 50% !important; background: #d9d6d1; cursor: pointer;
+    transition: transform .2s var(--ease), background .25s ease; -webkit-tap-highlight-color: transparent; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-d.past { background: none; box-shadow: inset 0 0 0 1.5px #d9d6d1; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-d.has { background: #141412; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-d.past.has { background: none; box-shadow: inset 0 0 0 1.5px #141412; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-d.today { background: #F26B21; box-shadow: none; }
+  .cal-d.blank { visibility: hidden; pointer-events: none; }
+  .cal-d.sel::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid #141412; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-d.sel::after { border-radius: 50% !important; }
+  .cal-d:active { transform: scale(.9); }
+  .cal-d:focus-visible { outline: none; }
+  .cal-d:focus-visible::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1.5px dashed #141412; }
+  .cal-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 18px; margin-top: 22px; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #8f8c86; }
+  .cal-key i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 0; }
+  html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .cal-key i { border-radius: 50% !important; }
+  .cal-lead { margin-top: 30px; text-align: center; font-size: 9px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: #8f8c86; }
+  .cal-lead[hidden] { display: none; }
 
   /* A day with nothing on: one quiet line where the card would be. */
   .ev-none { margin-top: 18px; text-align: center; font-size: 11px; font-weight: 300; color: var(--muted); }
   .ev-none[hidden] { display: none; }
 
-  /* ===== The day's event: one card with round corners, rising in when the wheel
-     lands on a day that has one. ===== */
+  /* ===== The event: one card with round corners under the calendar — the chosen
+     day's, or the nearest one after it. ===== */
   .ev-slot[hidden] { display: none; }
   .ev-pick { display: flex; justify-content: center; gap: 8px; margin-top: 18px; }
   .ev-pick[hidden] { display: none; }
@@ -199,7 +214,7 @@
       <div class="evh-line" id="evhLine">Markets · fairs · pop-ups</div>
     </div>
     <nav class="evh-links" aria-label="Shortcuts">
-      <a href="#eWheel" data-go="wheel">what’s on &darr;</a>
+      <a href="#eCal" data-go="wheel">what’s on &darr;</a>
       <a href="feed.html">keep shopping</a>
       <a href="event-host.html" id="evhHost" hidden>host an event</a>
       <a href="my-events.html" id="evhMine">my events</a>
@@ -207,8 +222,21 @@
   </section>
 
   <main class="wrap">
-    <!-- The day wheel. -->
-    <div class="ewheel" id="eWheel"></div>
+    <!-- The calendar: the chosen day large, the month as a grid of circles. -->
+    <section class="cal" id="eCal" aria-label="Calendar" data-no-motion>
+      <b class="cal-big" id="calBig">—</b>
+      <div class="cal-row">
+        <div><span class="cal-month" id="calMonth">—</span><span class="cal-year" id="calYear"></span></div>
+        <span class="cal-dow" id="calDow"></span>
+      </div>
+      <div class="cal-nav">
+        <button type="button" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button type="button" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <div class="cal-grid" id="calGrid" role="grid"></div>
+      <div class="cal-key" aria-hidden="true"><span><i style="background:#F26B21"></i>Today</span><span><i style="background:#141412"></i>Event</span><span><i style="background:#d9d6d1"></i>Free</span></div>
+    </section>
+    <p class="cal-lead" id="calLead" hidden data-no-motion></p>
     <p class="ev-none" id="evNone" hidden data-no-motion></p>
 
     <!-- Landing on a day with an event: its card, then ten pieces from its host. -->
@@ -223,7 +251,6 @@
   </main>
 
   <script src="assets/events-data.js?v=5"></script>
-  <script src="assets/wheel-carousel.js?v=6"></script>
   <script src="collections.js"></script>
   <script>
   (function eventsPage() {
@@ -254,7 +281,7 @@
     })();
     document.querySelector('[data-go="wheel"]').addEventListener('click', function (e) {
       e.preventDefault();
-      document.getElementById('eWheel').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      document.getElementById('eCal').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     });
 
     // ---- The host's pieces: theirs first, then the closest others, ten in all ----
@@ -326,17 +353,21 @@
       if (animate) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     }
 
-    // ---- The day turned to on the wheel ----
+    // ---- Under the calendar: the chosen day's event, or the nearest one after it ----
     var shopTimer = 0;
     function show() {
-      var evs = E.on(day), slot = document.getElementById('evSlot'), none = document.getElementById('evNone');
+      var evs = E.on(day), slot = document.getElementById('evSlot'), none = document.getElementById('evNone'), lead = document.getElementById('calLead');
+      var from = day < todayIso ? todayIso : day;
+      if (!evs.length) evs = (function () { var n = E.all().filter(function (x) { return x.date >= from; })[0]; return n ? E.on(n.date) : []; })();
       if (!evs.length) {
-        slot.hidden = true; shown = '';
-        none.hidden = false;
-        none.textContent = dayLabel(day) + ' · nothing on this day';
+        slot.hidden = true; lead.hidden = true; shown = '';
+        none.hidden = false; none.textContent = 'Nothing planned yet from ' + dayLabel(day) + '.';
         return;
       }
       none.hidden = true; slot.hidden = false;
+      var on = evs[0].date === day;
+      lead.hidden = false;
+      lead.textContent = on ? (relDay(day) || dayLabel(day)) + (evs.length > 1 ? ' · ' + evs.length + ' events' : '') : 'Nothing on ' + E.DOW[E.parse(day).getDay()] + ' ' + E.parse(day).getDate() + ' · the next event';
       if (pick >= evs.length) pick = 0;
       var e = evs[pick], pk = document.getElementById('evPick');
       pk.hidden = evs.length < 2;
@@ -347,9 +378,8 @@
       renderCard(e, changed);
       if (changed) {
         shown = e.id;
-        // The slider follows once the wheel settles, so a quick spin doesn't rebuild it at every day.
         clearTimeout(shopTimer);
-        shopTimer = setTimeout(function () { renderShop(e); }, 160);
+        shopTimer = setTimeout(function () { renderShop(e); }, 120);
       }
     }
 
@@ -360,36 +390,49 @@
       if ((t = ev.target.closest('[data-ics]'))) { var x = E.byId(t.getAttribute('data-ics')); if (x) E.downloadIcs(x); return; }
     });
 
-    // ---- The day wheel (as before) ----
-    (function dayWheel() {
-      var hostEl = document.getElementById('eWheel');
-      if (!window.VeroWheelCarousel || !hostEl) return;
-      var has = {}; E.all().forEach(function (e) { has[e.date] = 1; });
-      var last = E.all().reduce(function (m, e) { return e.date > m ? e.date : m; }, todayIso);
-      var days = [], d = E.today();
-      for (var i = 0; i < 400 && (i < 90 || E.iso(d) <= last); i++) { days.push(E.iso(d)); d.setDate(d.getDate() + 1); }
-      var start = qd && days.indexOf(qd) > -1 ? days.indexOf(qd) : 0;
-      day = days[start];
-      VeroWheelCarousel(hostEl, {
-        items: days, loop: false, initialIndex: start, label: 'Choose a day',
-        orientation: 'horizontal', arc: 'up', apexPx: 70, radius: 250, spacing: 12.5, visibleItems: 4.5, edgeFade: false, dragSpeed: 0.018,
-        render: function (ds) {
-          var x = E.parse(ds);
-          return '<div class="ew-d" aria-label="' + esc(dayLabel(ds)) + (has[ds] ? ', events' : '') + '">' +
-            '<small>' + (ds === todayIso ? 'Today' : E.DOW[x.getDay()]) + '</small><b>' + x.getDate() + '</b><small>' + E.MON[x.getMonth()] + '</small>' +
-            '<i class="ew-dot' + (has[ds] ? '' : ' none') + '"></i></div>';
-        },
-        onActiveChange: function (ds) { day = ds; pick = 0; show(); },
-        // A tap on the chosen day brings its card into view.
-        onSelectedClick: function () {
-          var s = document.getElementById('evSlot');
-          if (!s.hidden) s.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      });
-    })();
+    // ---- The calendar ----
+    var has = {}; E.all().forEach(function (e) { has[e.date] = 1; });
+    var first = E.today(); first.setDate(1);
+    var view = new Date(first);                      // the month shown
+    function renderCal() {
+      var d = E.parse(day);
+      document.getElementById('calBig').textContent = d.getDate();
+      document.getElementById('calMonth').textContent = E.MONF[d.getMonth()];
+      document.getElementById('calYear').textContent = d.getFullYear();
+      document.getElementById('calDow').textContent = E.DOW[d.getDay()];
+      var y = view.getFullYear(), m = view.getMonth();
+      var lead = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate();
+      var tdow = (E.today().getDay() + 6) % 7, thisMonth = y === E.today().getFullYear() && m === E.today().getMonth();
+      var html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(function (h, i) { return '<span class="cal-h' + (thisMonth && i === tdow ? ' is-today' : '') + '" aria-hidden="true">' + h + '</span>'; }).join('');
+      for (var b = 0; b < lead; b++) html += '<span class="cal-d blank"></span>';
+      for (var i = 1; i <= n; i++) {
+        var ds = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(i).padStart(2, '0');
+        var cls = 'cal-d' + (ds < todayIso ? ' past' : '') + (has[ds] ? ' has' : '') + (ds === todayIso ? ' today' : '') + (ds === day ? ' sel' : '');
+        html += '<button type="button" class="' + cls + '" data-d="' + ds + '" aria-label="' + esc(dayLabel(ds)) + (has[ds] ? ', event' : '') + (ds === todayIso ? ', today' : '') + '" aria-pressed="' + (ds === day) + '"></button>';
+      }
+      document.getElementById('calGrid').innerHTML = html;
+      // Back no further than this month.
+      document.getElementById('calPrev').disabled = y === first.getFullYear() && m === first.getMonth();
+    }
+    document.getElementById('calGrid').addEventListener('click', function (ev) {
+      var c = ev.target.closest('.cal-d[data-d]'); if (!c) return;
+      day = c.getAttribute('data-d'); pick = 0; renderCal(); show();
+    });
+    // Another month: its first day is chosen (today, in this month), so the large day,
+    // the month and the event under the calendar always belong to the month shown.
+    function goMonth(k) {
+      view.setMonth(view.getMonth() + k);
+      var y = view.getFullYear(), m = view.getMonth();
+      day = (y === first.getFullYear() && m === first.getMonth()) ? todayIso : y + '-' + String(m + 1).padStart(2, '0') + '-01';
+      pick = 0; renderCal(); show();
+    }
+    document.getElementById('calPrev').addEventListener('click', function () { goMonth(-1); });
+    document.getElementById('calNext').addEventListener('click', function () { goMonth(1); });
+    if (qd) { day = qd; view = new Date(+qd.slice(0, 4), +qd.slice(5, 7) - 1, 1); if (view < first) view = new Date(first); }
+    renderCal();
 
     show();
-    if (qd) setTimeout(function () { document.getElementById('eWheel').scrollIntoView({ block: 'start' }); }, 50);
+    if (qd) setTimeout(function () { document.getElementById('eCal').scrollIntoView({ block: 'start' }); }, 50);
   })();
   </script>
 </body>
