@@ -915,10 +915,10 @@
 
         // ----- Category index ----------------------------------------------
         var CATS = [
-            { g: 'women',  name: 'Women',  img: 'assets/hero/rail-women.jpg?v=3', desc: 'Discover our women’s collection, where timeless elegance meets modern style' },
-            { g: 'men',    name: 'Men',    img: 'assets/hero/rail-men.jpg?v=3', desc: 'Tailoring, denim and outerwear, picked for everyday wear' },
-            { g: 'unisex', name: 'Unisex', img: 'assets/hero/rail-unisex.jpg?v=3', desc: 'Pieces made to be shared, in easy shapes and quiet colours' },
-            { g: 'kids',   name: 'Kids',   img: 'assets/hero/rail-kids.jpg?v=3', desc: 'Small sizes, the same care: soft, sturdy and ready to play' }
+            { g: 'women',  name: 'Women',  img: 'assets/hero/rail-women.jpg?v=4', desc: 'Discover our women’s collection, where timeless elegance meets modern style' },
+            { g: 'men',    name: 'Men',    img: 'assets/hero/rail-men.jpg?v=4', desc: 'Tailoring, denim and outerwear, picked for everyday wear' },
+            { g: 'unisex', name: 'Unisex', img: 'assets/hero/rail-unisex.jpg?v=4', desc: 'Pieces made to be shared, in easy shapes and quiet colours' },
+            { g: 'kids',   name: 'Kids',   img: 'assets/hero/rail-kids.jpg?v=4', desc: 'Small sizes, the same care: soft, sturdy and ready to play' }
         ];
         // In Art mode the deck shows the art categories instead of the genders.
         var CATS_ART = [
@@ -2327,6 +2327,77 @@
         if (localStorage.getItem('vero_session')) first = String((JSON.parse(localStorage.getItem('vero_profile') || '{}') || {}).name || '').trim().split(/\s+/)[0] || '';
     } catch (e) {}
     if (first) el.textContent = 'hey ' + first.charAt(0).toUpperCase() + first.slice(1);
+})();
+</script>
+<script>
+(function railSwing() {
+    // The garments on the category rail swing with the movement: as the row is
+    // swiped they lag behind and tilt, then sway back to rest when it stops.
+    // Each card's photo gets a still copy on top, clipped to the rail, so the rail
+    // never moves; the photo itself is clipped below the rail and turns about the
+    // hook. Geometry of the rail photos (843x1066): rail rows 26-52, hook x 423.
+    // (The rail copy also takes 10px of the hook wire below it.)
+    var NW = 843, NH = 1066, ROD = 52, HOOK = 423;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cats = document.getElementById('hmCats'); if (!cats || reduce) return;
+    var G = { women: 1, men: 1, unisex: 1, kids: 1 };
+    var items = [], dk = null, lastX = 0, lastT = 0, running = false, idle = 0;
+
+    function setup() {
+        dk = cats.querySelector('.hm-dk'); items = [];
+        if (!dk) return;
+        [].forEach.call(dk.querySelectorAll('.hm-dk-card'), function (card, i) {
+            if (!G[card.dataset.gender]) return;
+            var media = card.querySelector('.hm-dk-media'), img = media && media.querySelector('img:not(.hm-dk-lit):not(.hm-dk-rail)');
+            if (!img) return;
+            var rail = media.querySelector('.hm-dk-rail');
+            if (!rail) { rail = img.cloneNode(false); rail.className = 'hm-dk-rail'; rail.alt = ''; media.appendChild(rail); }
+            // Each garment its own spring, a little different, so they don't move as one.
+            items.push({ img: img, rail: rail, media: media, th: 0, om: 0, k: 0.075 + (i % 4) * 0.006, d: 0.9 - (i % 3) * 0.012 });
+        });
+        place();
+    }
+    // Where the rail and the hook land in each card (the photo fills it, cropped, centred).
+    function place() {
+        items.forEach(function (it) {
+            var bw = it.media.clientWidth, bh = it.media.clientHeight; if (!bw || !bh) return;
+            var sc = Math.max(bw / NW, bh / NH), oy = (bh - NH * sc) / 2, ox = (bw - NW * sc) / 2;
+            // The still copy keeps the rail and the top of the hook wire (its soft lower
+            // edge included); the swinging photo starts just under that.
+            var ry = Math.round(oy + ROD * sc), hx = Math.round(ox + HOOK * sc), cut = Math.round(oy + (ROD + 10) * sc);
+            it.rail.style.clipPath = 'inset(0 0 ' + Math.max(0, bh - cut - 1) + 'px 0)';
+            it.img.style.clipPath = 'inset(' + Math.max(0, cut) + 'px 0 0 0)';
+            it.img.style.transformOrigin = hx + 'px ' + ry + 'px';
+        });
+    }
+    function frame(t) {
+        var x = dk ? dk.scrollLeft : 0, dt = Math.max(8, t - lastT) / 16.7;
+        var v = (x - lastX) / dt; lastX = x; lastT = t;
+        // A jump of the endless row (recentre) is not movement.
+        if (Math.abs(v) > 120) v = 0;
+        var target = Math.max(-9, Math.min(9, -v * 0.32));
+        var still = true;
+        items.forEach(function (it) {
+            it.om += (target - it.th) * it.k; it.om *= it.d; it.th += it.om;
+            if (Math.abs(it.th) > 0.02 || Math.abs(it.om) > 0.02) still = false;
+            it.img.style.setProperty('transform', 'rotate(' + it.th.toFixed(2) + 'deg)', 'important');
+        });
+        idle = (still && Math.abs(v) < 0.05) ? idle + 1 : 0;
+        if (idle > 10) { running = false; items.forEach(function (it) { it.th = it.om = 0; it.img.style.setProperty('transform', 'none', 'important'); }); return; }
+        requestAnimationFrame(frame);
+    }
+    function kick() {
+        if (running || !items.length || document.body.getAttribute('data-mode') !== 'fashion') return;
+        running = true; idle = 0; lastX = dk.scrollLeft; lastT = performance.now();
+        requestAnimationFrame(frame);
+    }
+    cats.addEventListener('scroll', function (e) { if (e.target === dk) kick(); }, true);
+    // The row is rebuilt on a mode change; set the layers up again each time.
+    new MutationObserver(function () { if (cats.querySelector('.hm-dk') !== dk || !cats.querySelector('.hm-dk-rail')) setup(); })
+        .observe(cats, { childList: true, subtree: false });
+    window.addEventListener('resize', place);
+    window.addEventListener('load', place);
+    setup();
 })();
 </script>
 <script>
