@@ -415,7 +415,7 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261202e">
+    <link rel="stylesheet" href="assets/home.css?v=20261202f">
     <link rel="stylesheet" href="assets/dot-calendar.css?v=1">
     <link rel="stylesheet" href="assets/event-day.css?v=2">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
@@ -721,18 +721,21 @@
             <section class="hm-rail" id="hmNewRail" aria-label="Newest pieces"></section>
             <div class="hm-slot" data-slot="t2"></div>   <!-- six pieces -->
 
-            <figure class="hm-sale-pic" id="hmSalePic"><img src="sale-hero.jpg" alt="" loading="lazy"></figure>
-            <section class="hm-sale" aria-labelledby="hmSaleTitle">
-                <div class="hm-sale-head"><h2 id="hmSaleTitle">Sales</h2><span id="hmSaleCount">0 items available</span></div>
-                <dl class="hm-facts" id="hmFacts"></dl>
-                <p class="hm-sale-text">The pieces you’ve been bookmarking, now within reach. Our archive collection brings together standout apparel and artwork from previous drops, available at special prices for a limited time.</p>
+            <!-- Sales (option A of sales-options.html): "up to 50%" in the calendar's type, the
+                 month and the count under it, a bar of the discount steps (the deepest orange),
+                 then Shop the sale / Find a deal. -->
+            <section class="hm-sale hs-a" aria-labelledby="hmSaleTitle">
+                <div class="hs-k"><h2 id="hmSaleTitle">Sales</h2><span>Up to</span></div>
+                <div class="hs-big"><b id="hmSaleBig">0</b><span>%</span></div>
+                <div class="hs-row"><div><b id="hmSaleMonth"></b><span id="hmSaleCount"></span></div><span>off</span></div>
+                <div class="hs-bar" id="hmSaleBar" aria-hidden="true"></div>
                 <!-- "Find me a good deal" turns the two buttons into a deal finder in place:
                      a discount slider, filters by item type / style / fabric, and a search
                      button that counts the matches as they change. -->
                 <div class="hm-deal-wrap" id="hmDealWrap">
                     <div class="hm-btns">
-                        <button type="button" class="hm-btn hm-btn--navy" id="hmFindDeal" aria-expanded="false" aria-controls="hmDeal">Find me a good deal</button>
-                        <button type="button" class="hm-btn hm-btn--light" id="hmShopAll">See everything</button>
+                        <button type="button" class="hm-btn hm-btn--navy" id="hmShopAll">Shop the sale</button>
+                        <button type="button" class="hm-btn hm-btn--light" id="hmFindDeal" aria-expanded="false" aria-controls="hmDeal">Find a deal</button>
                     </div>
                     <div class="hm-deal" id="hmDeal" aria-label="Find a good deal" hidden>
                         <div class="hm-deal-in">
@@ -1252,21 +1255,16 @@
         }
         function buildSale() {
             var sale = saleList();
-            document.getElementById('hmSaleCount').textContent = num(sale.length) + (sale.length === 1 ? ' item available' : ' items available');
+            // Up to the deepest cut, this month, the count, and the discount steps (10–50%):
+            // black up to the deepest step there is, that one orange.
             var pct = sale.map(function (p) { return (p._d || VC.discountOf(p._raw)).percent || 0; });
-            var most = function (key) {
-                var c = {}, best = '—', top = 0;
-                sale.forEach(function (p) { var k = p[key] || ''; if (!k) return; c[k] = (c[k] || 0) + 1; if (c[k] > top) { top = c[k]; best = k; } });
-                return best;
-            };
-            var lo = pct.length ? Math.min.apply(null, pct) : 0, hi = pct.length ? Math.max.apply(null, pct) : 0;
-            var facts = [
-                ['Over 20%', num(pct.filter(function (x) { return x >= 20; }).length)],
-                ['The best category', most('category')],
-                ['Discounts', pct.length ? (lo === hi ? lo + '%' : lo + '–' + hi + '%') : '—'],
-                ['Best seller', most('seller')]
-            ];
-            fill('hmFacts', facts.map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join(''));
+            var hi = pct.length ? Math.max.apply(null, pct) : 0, M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+            document.getElementById('hmSaleBig').textContent = hi || '\u2014';   // nothing on sale: a dash
+            document.getElementById('hmSaleMonth').textContent = M[new Date().getMonth()];
+            document.getElementById('hmSaleCount').textContent = sale.length ? num(sale.length) + (sale.length === 1 ? ' piece' : ' pieces') : 'Nothing on sale yet';
+            var STEPS = [10, 20, 30, 40, 50], topStep = STEPS.filter(function (x) { return x <= hi; }).pop() || 0;
+            document.getElementById('hmSaleBar').innerHTML = '<div class="hs-steps">' + STEPS.map(function (x) { return '<i class="' + (x === topStep ? 'top' : x < topStep ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+                '<div class="hs-scale">' + STEPS.map(function (x) { return '<span>' + x + '%</span>'; }).join('') + '</div>';
             // New in: the most recently listed pieces.
             var recent = modeList().slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 10);
             fillRail('hmNewRail', recent);
@@ -1277,10 +1275,6 @@
                 var d = sale[i] && (sale[i]._d || VC.discountOf(sale[i]._raw));
                 if (d && d.percent) a.querySelector('.hm-rcard-img').insertAdjacentHTML('beforeend', '<span class="hm-deal-pct">-' + d.percent + '%</span>');
             });
-            var fig = document.getElementById('hmSalePic');
-            if (fig) fig.innerHTML = (state.mode === 'art')
-                ? '<video src="assets/hero/art-sale.mp4?v=1" poster="assets/hero/art-sale-poster.jpg" autoplay muted loop playsinline></video>'
-                : '<img src="sale-hero.jpg" alt="" loading="lazy">';
         }
 
         // ----- Promoted pieces ----------------------------------------------
@@ -1581,7 +1575,7 @@
             // The section is rebuilt when the feed switches Fashion / Art: keep the chips in step.
             window.addEventListener('pageshow', function () { if (wrap.classList.contains('is-deal')) { buildChips(); refresh(); showStep(step); } });
         })();
-        document.getElementById('hmShopAll').addEventListener('click', function () { openList('Everything', modeList(), 'Nothing here yet.'); });
+        document.getElementById('hmShopAll').addEventListener('click', function () { openList('Sale', saleList(), 'Nothing on sale right now.'); });
 
         // ----- Filters (the funnel beside the search) ------------------------
         (function feedFilters() {
