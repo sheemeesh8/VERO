@@ -782,6 +782,7 @@
 
             <div class="hm-slot" data-slot="4"></div>   <!-- block 5 of the feed -->
 
+            <!-- The page carries on: blocks of promoted pieces + ten product cards, added as you scroll (buildBlocks). -->
             <div class="hm-blocks" id="hmBlocks" hidden></div>
         </div>
 
@@ -1446,12 +1447,47 @@
              [document.getElementById('hmPreEvents'), true], [document.getElementById('hmPostEvents'), true]].forEach(function (x) {
                 if (x[0]) x[0].appendChild(block(x[1]));
             });
-            // Pieces not shown yet: more blocks at the end of the page.
-            var tail = slot(4) || host, extra = 0;
-            while (nextPiece < regular.length) { (extra++ ? host : tail).appendChild(block(true)); }
-            host.hidden = extra < 2;
-            runPromoFacts(document.getElementById('feedStructured') || host);
+            // ----- The home page carries on: block after block of promoted pieces
+            // (the Editor's pick slider) and ten product cards, the next one added as
+            // you near the end, coming round the pieces again — up to TAIL_MAX blocks.
+            if (tailIO) { tailIO.disconnect(); tailIO = null; }
+            var tailN = 0;
+            function tailBlock() {
+                var bl = document.createElement('div'); bl.className = 'hm-block hm-tail-block';
+                if (promoted.length) {
+                    var pp = [];
+                    for (var q = 0; q < Math.min(TAIL_PROMO, promoted.length); q++) pp.push(promoted[(nextPromo + q) % promoted.length]);
+                    nextPromo += pp.length;
+                    var ps = promoSlider(pp); bl.appendChild(ps); bl.appendChild(ps._dots);
+                }
+                var pool = regular.length >= TAIL_PIECES ? regular : all;   // fewer than ten: take from every piece
+                if (pool.length) {
+                    var ten = [];
+                    for (var m = 0; m < Math.min(TAIL_PIECES, pool.length); m++) ten.push(pool[(nextPiece + m) % pool.length]);
+                    nextPiece += ten.length;
+                    var g = document.createElement('section'); g.className = 'hm-four hm-block-grid'; g.setAttribute('aria-label', 'More pieces');
+                    g.innerHTML = ten.map(card).join('');
+                    bl.appendChild(g);
+                }
+                tailN++;
+                return bl;
+            }
+            function moreTail(k) {
+                for (var i = 0; i < k && tailN < TAIL_MAX; i++) host.appendChild(tailBlock());
+                runPromoFacts(document.getElementById('feedStructured') || host);
+            }
+            host.hidden = !all.length;
+            moreTail(1);
+            var end = document.getElementById('hmBlocksEnd');
+            if (!end) { end = document.createElement('div'); end.id = 'hmBlocksEnd'; end.setAttribute('aria-hidden', 'true'); host.parentNode.insertBefore(end, host.nextSibling); }
+            if ('IntersectionObserver' in window) {
+                tailIO = new IntersectionObserver(function (es) {
+                    if (es.some(function (e) { return e.isIntersecting; })) { moreTail(1); if (tailN >= TAIL_MAX) tailIO.disconnect(); }
+                }, { rootMargin: '0px 0px 900px 0px' });
+                tailIO.observe(end);
+            } else moreTail(4);
         }
+        var TAIL_PROMO = 4, TAIL_PIECES = 10, TAIL_MAX = 30, tailIO = null;
 
         function buildAll() { buildHero(); buildCats(); buildPieces(); buildSale(); buildBlocks(); syncSubnav(); playCurrent(); }
 
