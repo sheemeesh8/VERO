@@ -118,6 +118,7 @@
 
   /* A day with nothing on: one quiet line where the card would be. */
   .ev-none { margin-top: 18px; text-align: center; font-size: 11px; font-weight: 300; color: var(--muted); }
+  #evNone { min-height: 220px; margin-top: 14px; padding-top: 40px; font-size: 12px; letter-spacing: .02em; }
   .ev-none[hidden] { display: none; }
 
   /* ===== The event: one card with round corners under the calendar — the chosen
@@ -353,21 +354,20 @@
       if (animate) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
     }
 
-    // ---- Under the calendar: the chosen day's event, or the nearest one after it ----
+    // ---- Under the calendar: the chosen day's event; on a day without one, the space
+    // stays empty but for a line saying so ----
     var shopTimer = 0;
     function show() {
       var evs = E.on(day), slot = document.getElementById('evSlot'), none = document.getElementById('evNone'), lead = document.getElementById('calLead');
-      var from = day < todayIso ? todayIso : day;
-      if (!evs.length) evs = (function () { var n = E.all().filter(function (x) { return x.date >= from; })[0]; return n ? E.on(n.date) : []; })();
+      lead.hidden = false;
+      lead.textContent = relDay(day) || dayLabel(day);
       if (!evs.length) {
-        slot.hidden = true; lead.hidden = true; shown = '';
-        none.hidden = false; none.textContent = 'Nothing planned yet from ' + dayLabel(day) + '.';
+        slot.hidden = true; shown = '';
+        none.hidden = false; none.textContent = 'No events on this day';
         return;
       }
       none.hidden = true; slot.hidden = false;
-      var on = evs[0].date === day;
-      lead.hidden = false;
-      lead.textContent = on ? (relDay(day) || dayLabel(day)) + (evs.length > 1 ? ' · ' + evs.length + ' events' : '') : 'Nothing on ' + E.DOW[E.parse(day).getDay()] + ' ' + E.parse(day).getDate() + ' · the next event';
+      if (evs.length > 1) lead.textContent += ' · ' + evs.length + ' events';
       if (pick >= evs.length) pick = 0;
       var e = evs[pick], pk = document.getElementById('evPick');
       pk.hidden = evs.length < 2;
