@@ -195,6 +195,24 @@ h3, h4, h5, h6, p,
         .pu-field input[type="date"], .pu-field input[type="time"] { -webkit-appearance: none; appearance: none; min-height: 40px; }
         .eh-kinds button i { display: inline-block; width: 7px; height: 7px; margin-right: 8px; vertical-align: 1px; background: var(--c); }
         .eh-kinds button.on i { box-shadow: 0 0 0 1px #fff; }
+        /* The day: an inline month, numbered circles; the chosen day black, past days faint. */
+        .eh-cal { --ink: #141412; --mute: #8f8c86; --line: #e6e3de; margin-top: 2px; }
+        .eh-cal-top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+        .eh-cal-m { font-size: 12px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--ink); }
+        .eh-cal-m small { margin-left: 8px; font-size: 12px; font-weight: 300; letter-spacing: .12em; color: var(--mute); }
+        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .eh-cal-nav button { width: 32px; height: 32px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 0 !important; background: none; color: var(--ink); cursor: pointer; }
+        .eh-cal-nav svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+        .eh-cal-nav button:disabled { opacity: .22; cursor: default; }
+        .eh-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 0; margin-top: 12px; text-align: center; }
+        .eh-cal-h { padding: 4px 0 8px; font-size: 9px; font-weight: 500; letter-spacing: .18em; color: var(--mute); }
+        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .eh-cal-d { justify-self: center; width: 38px; height: 38px; display: grid; place-items: center; margin: 0; padding: 0;
+            border: 0; border-radius: 50% !important; background: none; font: 300 14px/1 inherit; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer;
+            transition: background .2s ease, color .2s ease, transform .2s cubic-bezier(.22,1,.36,1); -webkit-tap-highlight-color: transparent; }
+        .eh-cal-d:active:not(:disabled) { transform: scale(.9); }
+        .eh-cal-d.today { box-shadow: inset 0 0 0 1px var(--ink); }
+        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .eh-cal-d:disabled { color: #cdc9c3 !important; cursor: default; }
+        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .eh-cal-d.sel { background: var(--ink); color: #fff; font-weight: 500; box-shadow: none; }
+        .eh-cal-pick { margin-top: 12px; min-height: 16px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
         .eh-err { min-height: 18px; margin-top: 4px; font-size: 11px; color: #9a3b2f; font-weight: 400; }
         /* The review: the event as the calendar will show it. */
         .eh-review { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 0; }
@@ -247,7 +265,8 @@ h3, h4, h5, h6, p,
                     <h2 class="pu-h">When</h2>
                     <p class="pu-sub">The day, and the hours it’s open.</p>
                     <div class="pu-fill">
-                        <div class="pu-field"><label for="ehDate">Date</label><input id="ehDate" type="date"></div>
+                        <div class="pu-field"><label id="ehDateLbl">Date</label><input id="ehDate" type="hidden">
+                            <div class="eh-cal" id="ehCal" role="group" aria-labelledby="ehDateLbl"></div></div>
                         <div class="eh-row2">
                             <div class="pu-field"><label for="ehFrom">Opens</label><input id="ehFrom" type="time" value="10:00"></div>
                             <div class="pu-field"><label for="ehTo">Closes</label><input id="ehTo" type="time" value="18:00"></div>
@@ -320,8 +339,37 @@ h3, h4, h5, h6, p,
         });
         // A day picked on the calendar comes along (?date=); never a past one.
         var qd = (location.search.match(/[?&]date=(\d{4}-\d{2}-\d{2})/) || [])[1];
-        $('ehDate').min = todayIso;
         $('ehDate').value = qd && qd >= todayIso ? qd : '';
+        (function dayPicker() {
+            var el = $('ehCal'), pad = function (n) { return String(n).padStart(2, '0'); };
+            var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            var DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            var first = E.today(); first.setDate(1);
+            var cur = $('ehDate').value, view = cur ? new Date(+cur.slice(0, 4), +cur.slice(5, 7) - 1, 1) : new Date(first);
+            var ARROW = function (d) { return '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; };
+            function render() {
+                var y = view.getFullYear(), m = view.getMonth(), sel = $('ehDate').value;
+                var lead = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+                var h = '<div class="eh-cal-top"><span class="eh-cal-m">' + MON[m] + '<small>' + y + '</small></span>' +
+                    '<span class="eh-cal-nav"><button type="button" data-turn="-1" aria-label="Previous month"' + (y === first.getFullYear() && m === first.getMonth() ? ' disabled' : '') + '>' + ARROW('M15 18l-6-6 6-6') + '</button>' +
+                    '<button type="button" data-turn="1" aria-label="Next month">' + ARROW('M9 6l6 6-6 6') + '</button></span></div><div class="eh-cal-g">' +
+                    ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(function (d) { return '<span class="eh-cal-h" aria-hidden="true">' + d + '</span>'; }).join('');
+                for (var b = 0; b < lead; b++) h += '<span></span>';
+                for (var i = 1; i <= n; i++) {
+                    var ds = y + '-' + pad(m + 1) + '-' + pad(i), past = ds < todayIso;
+                    h += '<button type="button" class="eh-cal-d' + (ds === todayIso ? ' today' : '') + (ds === sel ? ' sel' : '') + '" data-day="' + ds + '"' +
+                        (past ? ' disabled' : '') + ' aria-pressed="' + (ds === sel) + '" aria-label="' + DOW[new Date(y, m, i).getDay()] + ', ' + MON[m] + ' ' + i + '">' + i + '</button>';
+                }
+                var sd = sel ? E.parse(sel) : null;
+                el.innerHTML = h + '</div><p class="eh-cal-pick">' + (sd ? DOW[sd.getDay()] + ' · ' + MON[sd.getMonth()] + ' ' + sd.getDate() + ', ' + sd.getFullYear() : '') + '</p>';
+            }
+            el.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-turn]');
+                if (t) { view.setMonth(view.getMonth() + +t.getAttribute('data-turn')); render(); return; }
+                if ((t = e.target.closest('[data-day]')) && !t.disabled) { $('ehDate').value = t.getAttribute('data-day'); err(1, ''); render(); }
+            });
+            render();
+        })();
 
         function err(i, msg) { var el = document.querySelector('[data-err="' + i + '"]'); if (el) el.textContent = msg; }
         function val(id) { return $(id).value.trim(); }
