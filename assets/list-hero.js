@@ -49,6 +49,30 @@
         e.preventDefault(); wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     document.documentElement.classList.add('has-lh', 'has-lh-light');
+    // Cart ↔ Wishlist: the home hero's swap. This page's photo and words leave, then
+    // the other page opens with its photo and words coming in.
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+        if (sessionStorage.getItem('vero_lh_swap')) {
+            sessionStorage.removeItem('vero_lh_swap');
+            hero.classList.add('lh-in');
+            setTimeout(function () { hero.classList.remove('lh-in'); }, 1400);
+        }
+    } catch (e) {}
+    [].forEach.call(hero.querySelectorAll('.lh-modes a:not(.on)'), function (a) {
+        a.addEventListener('click', function (e) {
+            if (still || e.metaKey || e.ctrlKey) return;
+            e.preventDefault();
+            var on = hero.querySelector('.lh-modes a.on');
+            if (on) {
+                hero.style.setProperty('--lh-shift', (a.offsetLeft - on.offsetLeft) + 'px');
+                hero.style.setProperty('--lh-scale', (a.offsetWidth / on.offsetWidth).toFixed(3));
+            }
+            try { sessionStorage.setItem('vero_lh_swap', '1'); } catch (x) {}
+            hero.classList.add('lh-out');
+            setTimeout(function () { location.href = a.getAttribute('href'); }, 520);
+        });
+    });
     // As on the home page: the search + filter row right under the hero (top of
     // .wrap), then the slider under it.
     var band = hero.querySelector('.lh-band'), controls = wrap.querySelector('.list-controls');

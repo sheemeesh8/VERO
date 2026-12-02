@@ -33,7 +33,7 @@
     <link rel="stylesheet" href="switch.css?v=20261103a">
     <link rel="stylesheet" href="search-box.css?v=20261103b">
     <script defer src="search-box.js?v=20261103b"></script>
-    <link rel="stylesheet" href="assets/list-hero.css?v=22">
+    <link rel="stylesheet" href="assets/list-hero.css?v=23">
     <link rel="stylesheet" href="assets/site-font.css?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/old-money.css?v=5">
@@ -49,13 +49,6 @@
     <header class="page-header">
         <div class="ph-name" role="heading" aria-level="1">Cart</div>
         <div class="ph-actions">
-            <div class="mode-toggle">
-                <button class="mode-switch" id="modeSwitch" type="button" aria-label="Switch Clothing / Art"></button>
-                <div class="mode-labels">
-                    <button class="mode-btn active" data-mode="clothing">Clothing</button>
-                    <button class="mode-btn" data-mode="art">Art</button>
-                </div>
-            </div>
             <button class="tb-ico" onclick="shareList()" aria-label="Share">
                 <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
             </button>
@@ -174,8 +167,9 @@
 
         // Open the tab that actually has items, so the cart never reads "empty"
         // while the personal-area peek counts items of the other type.
-        let MODE = cart.some(it => typeOf(it) === 'clothing') ? 'clothing'
-                 : cart.some(it => typeOf(it) === 'art') ? 'art' : 'clothing';
+        // No Clothing / Art switch in the header any more: every piece shows together.
+        let MODE = 'all';
+        const inKind = it => MODE === 'all' || typeOf(it) === MODE;
 
         // Filter / sort state behind the header's Filters button.
         let filterCat = 'all';      // category filter
@@ -223,11 +217,11 @@
         };
         // Select / clear every item in the active (Clothing / Art) cart.
         window.selectAllVisible = function () {
-            cart.forEach((it, i) => { if (typeOf(it) === MODE) selected.add(i); });
+            cart.forEach((it, i) => { if (inKind(it)) selected.add(i); });
             render();
         };
         window.deselectAllVisible = function () {
-            cart.forEach((it, i) => { if (typeOf(it) === MODE) selected.delete(i); });
+            cart.forEach((it, i) => { if (inKind(it)) selected.delete(i); });
             render();
         };
 
@@ -301,7 +295,7 @@
             // This cart = the items whose type matches the active toggle, and
             // (when searching) whose name / seller / category match the query.
             const term = (document.getElementById('listSearch')?.value || '').trim().toLowerCase();
-            const inMode = cart.map((it, idx) => ({ it, idx })).filter(({ it }) => typeOf(it) === MODE);
+            const inMode = cart.map((it, idx) => ({ it, idx })).filter(({ it }) => inKind(it));
             renderToolbar(inMode);
             renderChips(inMode);
             let mine = term
@@ -316,7 +310,7 @@
             if (!mine.length) {
                 body.innerHTML = filtered
                     ? `<div class="cart-empty">${term ? `No items match “${term}”.` : 'No items match these filters.'}</div>`
-                    : `<div class="cart-empty">Your ${MODE} cart is empty — pieces you add from the feed appear here.</div>`;
+                    : `<div class="cart-empty">Your cart is empty — pieces you add from the feed appear here.</div>`;
                 host.innerHTML = '';
                 document.getElementById('headTotal').innerHTML = '';
                 if (!filtered) document.getElementById('tickerHost').innerHTML = '';
@@ -330,13 +324,13 @@
 
             const count = mine.reduce((s, { it }) => s + (it.qty || 1), 0);
             const total = mine.reduce((s, { it }) => s + priceNum(it.price) * (it.qty || 1), 0);
-            sub.textContent = `${count} item${count === 1 ? '' : 's'} in your ${MODE} cart · ready to check out.`;
+            sub.textContent = `${count} item${count === 1 ? '' : 's'} in your cart · ready to check out.`;
             // Total lives on the auto-rotating ticker (same as the regular cart),
             // keeping the header row clean.
             document.getElementById('headTotal').innerHTML = '';
             const money = '₪' + total.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             // Checkout pinned at the end, with the ticked items' count + sum beside it.
-            const chosen = mine.filter(({ it, idx }) => typeOf(it) === MODE && selected.has(idx));
+            const chosen = mine.filter(({ it, idx }) => inKind(it) && selected.has(idx));
             const selCount = chosen.reduce((s, { it }) => s + (it.qty || 1), 0);
             const selTotal = chosen.reduce((s, { it }) => s + priceNum(it.price) * (it.qty || 1), 0);
             const selTotalStr = selTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -371,7 +365,7 @@
         window.veroCheckout = function () {
             // Only the ticked items go through checkout.
             const mine = cart.map((it, idx) => ({ it, idx }))
-                .filter(({ it, idx }) => typeOf(it) === MODE && selected.has(idx));
+                .filter(({ it, idx }) => inKind(it) && selected.has(idx));
             if (!mine.length) return;
 
             const store = readJSON('vero_chats', {});
@@ -484,31 +478,10 @@
         });
     </script>
     <script src="vero-editor.js"></script>
-
-    <script id="mode-switch-js">
-    (function () {
-        var mt = document.querySelector('.mode-toggle');
-        var sw = document.getElementById('modeSwitch');
-        function sync() {
-            if (!mt) return;
-            var art = document.querySelector('.mode-btn[data-mode="art"]');
-            mt.classList.toggle('is-art', !!(art && art.classList.contains('active')));
-        }
-        document.querySelectorAll('.mode-btn').forEach(function (b) { b.addEventListener('click', sync); });
-        if (sw) sw.addEventListener('click', function () {
-            var active = document.querySelector('.mode-btn.active');
-            var cur = active ? active.getAttribute('data-mode') : 'clothing';
-            var next = cur === 'clothing' ? 'art' : 'clothing';
-            var b = document.querySelector('.mode-btn[data-mode="' + next + '"]');
-            if (b) b.click();
-        });
-        sync();
-    })();
-    </script>
     <script src="assets/didone-hairline.js"></script>
     <script src="nav-icons.js" defer></script>
 <script src="assets/line-icons.js"></script>
 <!-- Opens like a collection page: photo, title, search + slider (assets/list-hero.js). -->
-<script src="assets/list-hero.js?v=11"></script>
+<script src="assets/list-hero.js?v=12"></script>
 </body>
 </html>
