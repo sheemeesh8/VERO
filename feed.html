@@ -415,7 +415,7 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261202f">
+    <link rel="stylesheet" href="assets/home.css?v=20261202g">
     <link rel="stylesheet" href="assets/dot-calendar.css?v=1">
     <link rel="stylesheet" href="assets/event-day.css?v=2">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
@@ -729,6 +729,8 @@
                 <div class="hs-big"><b id="hmSaleBig">0</b><span>%</span></div>
                 <div class="hs-row"><div><b id="hmSaleMonth"></b><span id="hmSaleCount"></span></div><span>off</span></div>
                 <div class="hs-bar" id="hmSaleBar" aria-hidden="true"></div>
+                <!-- The facts, as before: over 20%, the best category, the discounts, the best seller. -->
+                <dl class="hm-facts hs-facts" id="hmFacts"></dl>
                 <!-- "Find me a good deal" turns the two buttons into a deal finder in place:
                      a discount slider, filters by item type / style / fabric, and a search
                      button that counts the matches as they change. -->
@@ -1262,6 +1264,18 @@
             document.getElementById('hmSaleBig').textContent = hi || '\u2014';   // nothing on sale: a dash
             document.getElementById('hmSaleMonth').textContent = M[new Date().getMonth()];
             document.getElementById('hmSaleCount').textContent = sale.length ? num(sale.length) + (sale.length === 1 ? ' piece' : ' pieces') : 'Nothing on sale yet';
+            var most = function (key) {
+                var c = {}, best = '\u2014', top = 0;
+                sale.forEach(function (p) { var k = p[key] || ''; if (!k) return; c[k] = (c[k] || 0) + 1; if (c[k] > top) { top = c[k]; best = k; } });
+                return best;
+            };
+            var lo = pct.length ? Math.min.apply(null, pct) : 0;
+            fill('hmFacts', [
+                ['Over 20%', num(pct.filter(function (x) { return x >= 20; }).length)],
+                ['The best category', most('category')],
+                ['Discounts', pct.length ? (lo === hi ? lo + '%' : lo + '\u2013' + hi + '%') : '\u2014'],
+                ['Best seller', most('seller')]
+            ].map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join(''));
             var STEPS = [10, 20, 30, 40, 50], topStep = STEPS.filter(function (x) { return x <= hi; }).pop() || 0;
             document.getElementById('hmSaleBar').innerHTML = '<div class="hs-steps">' + STEPS.map(function (x) { return '<i class="' + (x === topStep ? 'top' : x < topStep ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
                 '<div class="hs-scale">' + STEPS.map(function (x) { return '<span>' + x + '%</span>'; }).join('') + '</div>';
