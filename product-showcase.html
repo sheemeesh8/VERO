@@ -265,6 +265,16 @@
         .more-rail{display:flex;gap:12px;overflow-x:auto;padding:0 22px;scroll-padding-left:22px;
             scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
         .more-rail::-webkit-scrollbar{display:none;}
+        .more-ppl{display:flex;gap:16px;overflow-x:auto;padding:4px 22px 6px;scroll-padding-inline:22px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+        .more-ppl::-webkit-scrollbar{display:none;}
+        .more-p{flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--ink);scroll-snap-align:start;-webkit-tap-highlight-color:transparent;}
+        html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .more-p .av{border-radius:50% !important;}
+        .more-p .av{width:60px;height:60px;border-radius:50% !important;color:#fff;font-weight:500;letter-spacing:.06em;background:#ddd center / cover;box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(22,21,15,.12);
+            display:grid;place-items:center;overflow:hidden;font-size:15px;transition:transform .25s ease;}
+        .more-p .av .em{font-size:28px;line-height:1;}
+        .more-p:active .av{transform:scale(.94);}
+        .more-p b{max-width:100%;font-size:8px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .more-p small{margin-top:-3px;font-size:7.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
         .more-rail > .product-card{flex:0 0 44%;width:44%;min-width:0;margin:0;scroll-snap-align:start;}
 
         /* ---------- secondary header — a bar under the topbar with the actions as
@@ -506,6 +516,12 @@ h3, h4, h5, h6, p,
 
     <!-- ============ SECTION 3 — MORE TO LOOK AT ============ -->
     <section class="more" id="more" hidden>
+        <!-- Sellers you may like: round pictures with the name under each, as the
+             sellers coming to an event; a tap opens that seller's shop. -->
+        <div class="more-part" id="moreSellers" hidden>
+            <div class="more-head"><h3 class="more-h">Sellers you may like</h3><span class="more-n"></span></div>
+            <div class="more-ppl" role="list"></div>
+        </div>
         <div class="more-part" id="moreSimilar" hidden>
             <div class="more-head"><h3 class="more-h">Similar pieces</h3><span class="more-n"></span></div>
             <div class="more-rail"></div>
@@ -949,8 +965,36 @@ h3, h4, h5, h6, p,
             part.querySelector('.more-n').textContent = list.length + (list.length === 1 ? ' piece' : ' pieces');
             return list.length;
         };
+        // Sellers you may like: other shops selling pieces like this one (same kind,
+        // shared style, fabric or colour), the best match first.
+        const sellersPart = document.getElementById('moreSellers');
+        const bySeller = {};
+        sameWorld.filter(p => p.seller && p.seller !== sellerName).forEach(p => {
+            const k = p.seller, b = bySeller[k] || (bySeller[k] = { name: k, n: 0, score: 0, pic: null });
+            b.n++; b.score += score(p) + (similar.includes(p) ? 2 : 0);
+            if (!b.pic && p.cover) b.pic = p;
+            if (!b.icon) b.icon = p.icon;
+        });
+        const sellers = Object.values(bySeller).sort((a, b) => b.score - a.score || b.n - a.n).slice(0, 10);
+        if (sellersPart) {
+            sellersPart.hidden = !sellers.length;
+            sellersPart.querySelector('.more-n').textContent = sellers.length ? sellers.length + (sellers.length === 1 ? ' seller' : ' sellers') : '';
+            const escH = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+            sellersPart.querySelector('.more-ppl').innerHTML = sellers.map(b => {
+                // As on the Events page: the shop's picture, or its initials on its own colour.
+                const PICS = { 'Vintage Vault': 'assets/hero/rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg', 'Clay & Co': 'assets/hero/home-art.jpg',
+                    'Loom House': 'assets/hero/rail-unisex.jpg', 'Sole Society': 'assets/hero/rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
+                    'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg' };
+                let hsh = 0; for (const ch of b.name) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+                const ini = b.name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+                const src = PICS[b.name];
+                const pic = src ? `style="background-image:url('${src}')"` : `style="background:hsl(${hsh % 360} 12% 34%)"`;
+                return `<a class="more-p" role="listitem" href="index.html?seller=${encodeURIComponent(b.name)}"><span class="av" ${pic}>${src ? '' : escH(ini)}</span>` +
+                    `<b>${escH(b.name)}</b><small>${b.n} ${b.n === 1 ? 'piece' : 'pieces'}</small></a>`;
+            }).join('');
+        }
         document.getElementById('moreSellerName').textContent = sellerName;
-        const shown = put('moreSimilar', similar) + put('moreRec', recommended) + put('moreSeller', fromSeller);
+        const shown = (sellers.length ? 1 : 0) + put('moreSimilar', similar) + put('moreRec', recommended) + put('moreSeller', fromSeller);
         document.getElementById('more').hidden = !shown;
     })();
 
