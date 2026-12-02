@@ -29,7 +29,7 @@
     if (!wrap) return;
     // As on the home page: one photograph (the chair) whole on the light-grey ground,
     // the words centred above it and a row of text links at its foot.
-    var links = [['feed.html', 'keep shopping'], ['feed.html#magazine', 'the magazine'], ['#list', 'your pieces \u2193']];
+    var links = [['feed.html', 'keep shopping'], ['#filter', 'filter'], ['#list', 'your pieces \u2193']];
     var hero = document.createElement('section');
     hero.className = 'lh-hero lh-photo'; hero.id = 'lhHero';
     hero.innerHTML =
@@ -45,6 +45,8 @@
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     if (!wrap.id) wrap.id = 'list';
+    var fl = hero.querySelector('.lh-links a[href="#filter"]');
+    if (fl) fl.addEventListener('click', function (e) { e.preventDefault(); if (window.openFilters) window.openFilters(); });
     hero.querySelector('.lh-links a[href="#list"]').addEventListener('click', function (e) {
         e.preventDefault(); wrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
