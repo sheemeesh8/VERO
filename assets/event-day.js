@@ -22,12 +22,12 @@
             '<div class="ev-slot" hidden>' +
                 '<div class="ev-pick" role="group" aria-label="Events on this day" hidden></div>' +
                 '<article class="ev-card" aria-live="polite"></article>' +
-                '<section class="ev-shop"><div class="ev-shop-head"><h2>From the host</h2><span></span></div><div class="ev-rail"></div></section>' +
-                // Who's coming: round profile pictures, the name under each; a tap opens that seller's pieces.
+                // Who's coming, right under the card: round profile pictures, the name under each; a tap opens that seller's pieces.
                 '<section class="ev-ppl" hidden><div class="ev-shop-head"><h2>Who’s coming</h2><span></span></div>' +
                     '<div class="ev-ppl-rail" role="list"></div>' +
                     '<div class="ev-ppl-shop" hidden><div class="ev-shop-head"><h2></h2><button type="button" class="ev-ppl-x" data-ppl-close aria-label="Close">×</button></div><div class="ev-rail"></div></div>' +
                 '</section>' +
+                '<section class="ev-shop"><div class="ev-shop-head"><h2>From the host</h2><span></span></div><div class="ev-rail"></div></section>' +
             '</div>';
         var q = function (c) { return el.querySelector(c); };
 
@@ -78,8 +78,8 @@
         }
         function renderShop(e) {
             var list = hostPieces(e);
-            q('.ev-shop-head h2').textContent = 'From ' + E.hostOf(e);
-            q('.ev-shop-head span').textContent = list.length ? list.length + ' pieces' : '';
+            q('.ev-shop > .ev-shop-head h2').textContent = 'From ' + E.hostOf(e);
+            q('.ev-shop > .ev-shop-head span').textContent = list.length ? list.length + ' pieces' : '';
             fillRail(q('.ev-shop .ev-rail'), list);
         }
 
