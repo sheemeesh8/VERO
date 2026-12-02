@@ -1046,8 +1046,12 @@ h3, h4, h5, h6, p,
             <div class="pfx-sec-head"><span>Shop by gender</span></div>
             <!-- Edit the slides: their names and the pieces in each (store-slides.html). -->
             <a class="pfx-gedit" href="store-slides.html" aria-label="Edit the slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></a>
+            <!-- Add a banner or a slider with lines of text (store-blocks.html). -->
+            <a class="pfx-gedit pfx-gadd" href="store-blocks.html" aria-label="Add a banner or a slider"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
             <div class="pfx-rail pfx-gender-rail" id="pfxGenderRail"></div>
         </section>
+        <!-- The seller's own banners and sliders, each a picture with text on it. -->
+        <div class="pfx-blocks" id="pfxBlocks" hidden></div>
 
         <!-- FEED — every product in one grid, with a banner after every six. -->
         <div class="feed-head" id="feedHead">
@@ -1602,6 +1606,32 @@ h3, h4, h5, h6, p,
         // Back from editing the slides: show the new names and pieces.
         window.addEventListener('pageshow', e => { if (e.persisted) { try { renderFeed(); } catch (x) {} } });
         window.addEventListener('storage', e => { if (e.key === 'vero_store_slides') { try { renderFeed(); } catch (x) {} } });
+        // ---- The seller's banners and sliders (store-blocks.html → vero_store_blocks) ----
+        function renderBlocks() {
+            const host = document.getElementById('pfxBlocks'); if (!host) return;
+            let list = []; try { list = JSON.parse(localStorage.getItem('vero_store_blocks')) || []; } catch (e) {}
+            if (!PFX_SELLER || !Array.isArray(list)) list = [];
+            const e = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+            const shown = list.map(b => Object.assign({}, b, { slides: (b.slides || []).filter(s => s && (s.img || s.title || s.text)) })).filter(b => b.slides.length);
+            host.hidden = !shown.length;
+            host.innerHTML = shown.map(b => {
+                const many = b.type === 'slider' && b.slides.length > 1;
+                return '<section class="pfx-bk-wrap" aria-label="' + (b.type === 'slider' ? 'Slider' : 'Banner') + '"><div class="pfx-bk-rail' + (many ? ' is-many' : '') + '">' +
+                    b.slides.map(s => '<a class="pfx-bk' + (s.img ? '' : ' no-pic') + '" href="#feed"' + (s.img ? ' style="background-image:url(\'' + e(s.img) + '\')"' : '') + '>' +
+                        '<div class="pfx-bk-t">' + (s.title ? '<b>' + e(s.title) + '</b>' : '') + (s.text ? '<span>' + e(s.text) + '</span>' : '') + (s.link ? '<i>' + e(s.link) + '</i>' : '') + '</div></a>').join('') +
+                    '</div>' + (many ? '<div class="pfx-bk-dots">' + b.slides.map((x, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('') + '</div>' : '') + '</section>';
+            }).join('');
+            [].forEach.call(host.querySelectorAll('.pfx-bk-rail.is-many'), rail => {
+                const dots = rail.nextElementSibling;
+                rail.addEventListener('scroll', () => {
+                    const w = rail.firstElementChild.offsetWidth + 10, k = Math.round(rail.scrollLeft / w);
+                    [].forEach.call(dots.children, (d, i) => d.classList.toggle('on', i === k));
+                }, { passive: true });
+            });
+        }
+        window.addEventListener('pageshow', e => { if (e.persisted) renderBlocks(); });
+        window.addEventListener('storage', e => { if (e.key === 'vero_store_blocks') renderBlocks(); });
+        document.addEventListener('DOMContentLoaded', renderBlocks);
         function slidesCfg() { try { return JSON.parse(localStorage.getItem('vero_store_slides')) || {}; } catch (e) { return {}; } }
         function slideKey(p) { const r = p.raw || {}; return String(r.id || r.listingId || p.name || ''); }
         function slideLabel(g) { const l = (slidesCfg().labels || {})[g.id]; return (l && String(l).trim()) || g.label; }
@@ -2278,6 +2308,26 @@ h3, h4, h5, h6, p,
         border-radius: 50% !important; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.1), 0 0 0 1px rgba(22,21,15,.08); color: #16150f; }
     html.pfx-seller:not(.pfx-embed) .pfx-gedit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     html.pfx-seller:not(.pfx-embed) .pfx-gedit:active { transform: scale(.92); }
+    html.pfx-seller:not(.pfx-embed) .pfx-gadd { right: 64px; }
+    html.pfx-seller:not(.pfx-embed):not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .pfx-gedit { border-radius: 50% !important; }
+    /* ---- The seller's banners and sliders: a picture, darkened at the foot, with
+       the title, a line and a link word on it; a slider snaps picture by picture. ---- */
+    .pfx-blocks { display: none; }
+    html.pfx-seller:not(.pfx-embed) .pfx-blocks:not([hidden]) { display: flex; flex-direction: column; gap: 22px; margin: 30px 0 10px; }
+    .pfx-bk-rail { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .pfx-bk-rail::-webkit-scrollbar { display: none; }
+    .pfx-bk { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 5; max-height: 72vh; overflow: hidden; background: #e9e7e3 center / cover; scroll-snap-align: start; color: #fff; text-decoration: none; }
+    .pfx-bk-rail.is-many .pfx-bk { flex-basis: 86%; }
+    .pfx-bk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.5)); }
+    .pfx-bk.no-pic { background: #16150f; }
+    .pfx-bk-t { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 24px; display: flex; flex-direction: column; gap: 8px; }
+    .pfx-bk-t b:not(#a):not(#b):not(#c) { font-family: 'Raleway', sans-serif !important; font-size: 26px; font-weight: 300; line-height: 1.1; letter-spacing: 0; text-transform: none; color: #fff; }
+    .pfx-bk-t span:not(#a):not(#b) { font-family: 'Raleway', sans-serif !important; font-size: 12.5px; font-weight: 300; line-height: 1.5; color: rgba(255,255,255,.9); }
+    .pfx-bk-t i:not(#a):not(#b) { align-self: flex-start; margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid #fff; font-style: normal; font-family: 'Raleway', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #fff; }
+    .pfx-bk-dots { display: flex; justify-content: center; gap: 6px; margin-top: 10px; }
+    .pfx-bk-dots i { width: 18px; height: 2px; background: rgba(22,21,15,.2); transition: background .3s, width .3s; }
+    .pfx-bk-dots i.on { width: 28px; background: #16150f; }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .pfx-bk { border-radius: 22px !important; }
 
     /* ---- 2. Follow + Send message ---- */
     html.pfx-seller:not(.pfx-embed) .pfx .pfx-body:not(#zz):not(#zz):not(#zz):not(#zz) { padding: 22px 30px 6px; }
