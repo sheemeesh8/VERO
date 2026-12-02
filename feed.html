@@ -693,8 +693,8 @@
         <!-- The structured page (hidden while search / sale results are showing). -->
         <div id="feedStructured">
             <!-- The order: under every section a slider of pieces, then six product cards —
-                 the hero (the collection slider), the categories (the category's slider and
-                 six), the calendar (the newest pieces), Sales (the pieces on sale), then
+                 the hero (the collection slider), the categories (their six; no slider),
+                 the calendar (the newest pieces), Sales (the pieces on sale), then
                  blocks of a promoted slider and six (buildBlocks). -->
             <!-- Under the hero: the current collection, two pieces to a slide. -->
             <section class="hm-rail" id="hmHeroRail" aria-label="The current collection"></section>
@@ -702,8 +702,7 @@
 
             <!-- Category deck: Women, Men, Unisex, Kids as a stack of cards, the chosen one in front. -->
             <section class="hm-cats" id="hmCats" aria-label="Shop by category"></section>
-            <!-- Pieces for the chosen category, as a slider under it. -->
-            <section class="hm-rail" id="hmGenderRail" aria-label="Pieces in this category"></section>
+            <!-- The chosen category's first six pieces, right under it (no slider). -->
             <section class="hm-four" id="hmFour" aria-label="More to browse"></section>
 
             <!-- What's on: markets, fairs, meetups and pop-ups (assets/events-data.js — the
@@ -1061,18 +1060,7 @@
             syncSubnav(); playCurrent();
             if (changed) {
                 var on = catsEl.querySelector('.hm-dk-card[aria-current="true"] .hm-dk-count b'); if (on) countUp(on);
-                // As in the hero: the pieces sink out one after another, then the new
-                // category's rise in.
-                var rail = document.getElementById('hmGenderRail');
-                if (rail && rail.querySelector('.hm-rcard') && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-                    clearTimeout(rail.__swapT);
-                    rail.classList.remove('is-swap', 'is-rise'); rail.classList.add('is-sink');
-                    rail.__swapT = setTimeout(function () {
-                        buildPieces();
-                        rail.classList.remove('is-sink'); void rail.offsetWidth; rail.classList.add('is-rise');
-                        rail.__swapT = setTimeout(function () { rail.classList.remove('is-rise'); }, 1300);
-                    }, 380);
-                } else buildPieces();
+                buildPieces();                                     // the six under it follow the category
             }
         }
         // The hero's garments strip: pick that gender (in Clothing) and go to the cards.
@@ -1199,10 +1187,8 @@
             // With no gender data every category would show the same pieces: start each one further along the list.
             var shift = Math.max(0, ['women', 'men', 'unisex', 'kids'].indexOf(state.gender)) * 2;
             var at = function (i) { return picks.length ? picks[(i + shift) % picks.length] : null; };
-            var take = function (from, n) { var out = []; for (var i = 0; i < n && i < picks.length; i++) out.push(at(from + i)); return out; };
-            fillRail('hmGenderRail', take(0, 8));
-            // Six pieces, then the next section (coming round the list when it is short).
-            var six = []; for (var j = 0; j < 6 && picks.length; j++) six.push(at(8 + j));
+            // Its first six pieces, then the next section (coming round the list when it is short).
+            var six = []; for (var j = 0; j < 6 && picks.length; j++) six.push(at(j));
             fill('hmFour', six.map(card).join('') || EMPTY);
         }
 
@@ -1400,8 +1386,8 @@
         }
         // ----- Blocks: six pieces between every two sections -----------------
         // Under every section of the home page a slider of pieces, then six product
-        // cards: the hero (collection slider), the categories (their slider and six,
-        // #hmFour), the calendar (the newest pieces), Sales (the pieces on sale), then
+        // cards: the hero (collection slider), the categories (their six, #hmFour; no
+        // slider), the calendar (the newest pieces), Sales (the pieces on sale), then
         // blocks of a promoted slider and six. A promoted slider counts as a section, so
         // six cards follow it too. More blocks carry on at the end (#hmBlocks) while
         // there are pieces not shown yet.
@@ -1437,7 +1423,7 @@
             }
             // In page order (the markup above): six under the collection slider, six under the
             // newest pieces, six under the sale slider, then blocks of a promoted slider and
-            // six. (Under the category's slider, its own six: #hmFour.)
+            // six. (Under the categories, their own six: #hmFour.)
             [[slot('t1'), false], [slot('t2'), false], [slot(2), false],
              [document.getElementById('hmPreEvents'), true], [document.getElementById('hmPostEvents'), true]].forEach(function (x) {
                 if (x[0]) x[0].appendChild(block(x[1]));
