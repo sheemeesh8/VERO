@@ -24,7 +24,7 @@
 
         el.classList.add('dc');
         el.innerHTML =
-            '<b class="dc-big"></b>' +
+            '<b class="dc-big" role="img"></b>' +
             '<div class="dc-row"><div><span class="dc-month"></span><span class="dc-year"></span></div><span class="dc-dow"></span></div>' +
             '<div class="dc-nav">' +
                 '<button type="button" class="dc-prev" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>' +
@@ -35,9 +35,31 @@
         var q = function (c) { return el.querySelector(c); };
         function label(ds) { var d = E.parse(ds); return E.DOWF[d.getDay()] + ', ' + E.MONF[d.getMonth()] + ' ' + d.getDate(); }
 
+        // The day as on a digital clock: two seven-segment figures (01–31). A new day
+        // switches its segments one after another, unlit ones staying faintly visible.
+        var SEG = {   // a b c d e f g
+            0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+        var H = function (y) { return '9,' + y + ' 14,' + (y - 5) + ' 46,' + (y - 5) + ' 51,' + y + ' 46,' + (y + 5) + ' 14,' + (y + 5); };
+        var V = function (x, y1, y2) { return x + ',' + y1 + ' ' + (x + 5) + ',' + (y1 + 5) + ' ' + (x + 5) + ',' + (y2 - 5) + ' ' + x + ',' + y2 + ' ' + (x - 5) + ',' + (y2 - 5) + ' ' + (x - 5) + ',' + (y1 + 5); };
+        var SHAPE = { a: H(6), b: V(54, 9, 47), c: V(54, 53, 91), d: H(94), e: V(6, 53, 91), f: V(6, 9, 47), g: H(50) };
+        var digitSvg = '<svg class="dc-dg" viewBox="-1 0 62 100" aria-hidden="true">' +
+            'abcdefg'.split('').map(function (k, i) { return '<polygon data-s="' + k + '" style="--k:' + i + '" points="' + SHAPE[k] + '"/>'; }).join('') + '</svg>';
+        var shownDay = '';
+        function setBig(n) {
+            var big = q('.dc-big'), txt = pad(n);
+            if (!big.querySelector('.dc-dg')) big.innerHTML = digitSvg + digitSvg;
+            big.setAttribute('aria-label', String(n));
+            [].forEach.call(big.querySelectorAll('.dc-dg'), function (svg, i) {
+                var on = SEG[txt[i]];
+                [].forEach.call(svg.querySelectorAll('polygon'), function (p) { p.classList.toggle('on', on.indexOf(p.getAttribute('data-s')) > -1); });
+            });
+            if (shownDay && shownDay !== txt) { big.classList.remove('tick'); void big.offsetWidth; big.classList.add('tick'); }
+            shownDay = txt;
+        }
+
         function render() {
             var d = E.parse(day);
-            q('.dc-big').textContent = d.getDate();
+            setBig(d.getDate());
             q('.dc-month').textContent = E.MONF[d.getMonth()];
             q('.dc-year').textContent = d.getFullYear();
             q('.dc-dow').textContent = E.DOW[d.getDay()];
