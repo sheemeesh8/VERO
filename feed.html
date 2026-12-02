@@ -415,8 +415,9 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261202c">
+    <link rel="stylesheet" href="assets/home.css?v=20261202d">
     <link rel="stylesheet" href="assets/dot-calendar.css?v=1">
+    <link rel="stylesheet" href="assets/event-day.css?v=2">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
     <link rel="stylesheet" href="assets/site-font.css?v=4">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
@@ -769,9 +770,10 @@
                 <!-- The month as a grid of circles, the chosen day large (assets/dot-calendar.js,
                      the same calendar as the events page). Tap a day to see what's on. -->
                 <div class="hm-wo-cal" id="hmWoCal"></div>
-                <div class="hm-wo-list" id="hmWoList" aria-live="polite"></div>
-                <!-- The coming events as cards, side by side: swipe across; each opens its day. -->
-                <div class="hm-ev-slider" id="hmEvSlider" aria-label="Coming events"></div>
+                <!-- The chosen day, exactly as on the events page: its event as a card with
+                     round corners and its host's pieces, or "No events on this day"
+                     (assets/event-day.js). -->
+                <div class="hm-wo-day" id="hmWoDay"></div>
             </section>
 
             <!-- And another block of its own right under What's on. -->
@@ -815,6 +817,7 @@
     <script src="collections.js"></script>
     <script src="assets/events-data.js?v=3"></script>
     <script src="assets/dot-calendar.js?v=1"></script>
+    <script src="assets/event-day.js?v=1"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261130p" defer></script>
     <!-- Peacock Hunt: the game behind the home page's peacock. -->
@@ -1473,41 +1476,14 @@
             showResults(title, list, empty);
             var top = document.querySelector('.hm-search'); if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
         }
-        // ----- What's on: the dot calendar, the chosen day's events under it -----
+        // ----- What's on: the dot calendar and the chosen day, as on the events page -----
         (function whatsOn() {
             var E = window.veroEvents, host = document.getElementById('hmWoCal');
-            if (!E || !host || !window.VeroDotCalendar) return;
-            var todayIso = E.iso(E.today()), byDay = {};
-            E.all().forEach(function (e) { (byDay[e.date] = byDay[e.date] || []).push(e); });
-            // The chosen day: its events, each opening the events page on that date; a day
-            // without one says so.
-            var list = document.getElementById('hmWoList');
-            var showDay = function (ds) {
-                var evs = byDay[ds] || [];
-                list.innerHTML = evs.length ? evs.map(function (e) {
-                    return '<a class="hm-wo-ev" href="events.html?date=' + ds + '">' +
-                        '<span class="hm-wo-name">' + esc(e.title) + '</span>' +
-                        '<span class="hm-wo-meta">' + esc(e.time || 'All day') + (e.place ? ' \u00b7 ' + esc(e.place.split(',')[0]) : '') + '</span>' +
-                        '<span class="hm-wo-go" aria-hidden="true">\u2192</span></a>';
-                }).join('') : '<p class="hm-wo-empty">No events on this day</p>';
-            };
-            VeroDotCalendar(host, { selected: todayIso, onSelect: showDay });
-            showDay(todayIso);
-            // The coming events as a slider of cards (the events page's photos, in black and white).
-            var PICS = ['women-editorial.jpg', 'men-slide.jpg', 'autumn-hero.jpg', 'unisex-slide.jpg', 'women-slide.jpg', 'kids-slide.jpg'];
-            var slider = document.getElementById('hmEvSlider');
-            var coming = E.upcoming(12);
-            if (!coming.length) { slider.hidden = true; return; }
-            slider.innerHTML = coming.map(function (e, i) {
-                var d = E.parse(e.date), t = E.TYPES[e.type] || { name: '' };
-                return '<a class="hm-evc" href="events.html?date=' + e.date + '">' +
-                    '<span class="hm-evc-img" style="background-image:url(\'assets/hero/' + PICS[i % PICS.length] + '\')">' +
-                        '<span class="hm-evc-date"><b>' + d.getDate() + '</b>' + E.MON[d.getMonth()] + '</span>' +
-                        (t.name ? '<span class="hm-evc-type">' + esc(t.name) + '</span>' : '') + '</span>' +
-                    '<span class="hm-evc-body"><span class="hm-evc-when">' + (e.date === todayIso ? 'Today' : E.DOWF[d.getDay()]) + ' \u00b7 ' + esc(e.time || 'All day') + '</span>' +
-                    '<span class="hm-evc-title">' + esc(e.title) + '</span>' +
-                    (e.place ? '<span class="hm-evc-place">' + esc(e.place.split(',')[0]) + '</span>' : '') + '</span></a>';
-            }).join('');
+            if (!E || !host || !window.VeroDotCalendar || !window.VeroEventDay) return;
+            var todayIso = E.iso(E.today());
+            var dayView = VeroEventDay(document.getElementById('hmWoDay'));
+            VeroDotCalendar(host, { selected: todayIso, onSelect: function (ds) { dayView.show(ds); } });
+            dayView.show(todayIso);
         })();
 
         // ----- Find me a good deal ------------------------------------------
