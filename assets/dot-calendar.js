@@ -46,6 +46,12 @@
         function render() {
             var d = E.parse(day);
             setBig(d.getDate());
+            // The large day takes the colour of the circle chosen: today navy, a day with
+            // an event black, a day without one the free days' grey.
+            var big = q('.dc-big');
+            big.classList.toggle('is-today', day === todayIso);
+            big.classList.toggle('is-event', day !== todayIso && !!has[day]);
+            big.classList.toggle('is-free', day !== todayIso && !has[day]);
             q('.dc-month').textContent = E.MONF[d.getMonth()];
             q('.dc-year').textContent = d.getFullYear();
             q('.dc-dow').textContent = E.DOW[d.getDay()];
