@@ -2060,8 +2060,9 @@ h3, h4, h5, h6, p,
     .pfx .pfx-body:not(#zz):not(#zz):not(#zz):not(#zz) { border-radius: 38px 38px 0 0 !important; }
     html.vero-night .pfx .pfx-body:not(#zz) { background: #000; }
     .pfx .pfx-avatar:not(#zz):not(#zz):not(#zz):not(#zz) {
-        width: 108px; height: 108px; margin-top: -56px; border-radius: 30px !important; border-width: 5px;
+        width: 108px; height: 108px; margin-top: -56px; border-radius: 30px !important; border-width: 2px;
         box-shadow: 0 12px 28px -10px rgba(0,0,0,0.35);
+        cursor: zoom-in;
     }
     html.vero-night .pfx .pfx-avatar:not(#zz) { border-color: #000; }
     .pfx .pfx-headrow:not(#zz) { flex-direction: column; gap: 14px; margin-top: 12px; width: 100%; }
@@ -2713,6 +2714,74 @@ h3, h4, h5, h6, p,
     window.addEventListener('resize', report);
     if (window.ResizeObserver) { var h = document.getElementById('hero'); if (h) new ResizeObserver(report).observe(h); }
     setTimeout(report, 300); setTimeout(report, 1200);
+})();
+</script>
+<!-- Profile picture viewer: tapping the avatar opens the full, uncropped photo as a
+     rounded card over a frosted-glass backdrop. The card keeps the file's own
+     proportions (1:1, 16:9, 4:5…). When this page is embedded, the viewer opens in
+     the parent page so the glass covers the whole screen. Tap anywhere or Esc to close. -->
+<script>
+(function avatarViewer() {
+    var av = document.querySelector('.pfx-avatar');
+    var img = document.getElementById('pfCardImg');
+    if (!av || !img) return;
+
+    function hostDoc() {
+        try { if (window.parent !== window && window.parent.document.body) return window.parent.document; } catch (e) {}
+        return document;
+    }
+
+    function ensureStyles(d) {
+        if (d.getElementById('vero-av-viewer-css')) return;
+        var s = d.createElement('style');
+        s.id = 'vero-av-viewer-css';
+        s.textContent =
+            '.vav-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;' +
+            'padding:24px;box-sizing:border-box;cursor:zoom-out;opacity:0;transition:opacity .3s ease;' +
+            'background:rgba(255,255,255,0.28);-webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);}' +
+            '.vav-overlay.is-open{opacity:1;}' +
+            '.vav-card{display:block;max-width:min(92vw,560px);max-height:80vh;width:auto;height:auto;object-fit:contain;' +
+            'box-shadow:0 30px 70px -20px rgba(0,0,0,0.45),0 0 0 1px rgba(255,255,255,0.5);' +
+            'background:#d9d9d6;transform:scale(.86);opacity:0;transition:transform .42s cubic-bezier(0.22,1,0.36,1),opacity .3s ease;}' +
+            '.vav-overlay.is-open .vav-card{transform:scale(1);opacity:1;}' +
+            '.vav-card:not(#vq):not(#vq):not(#vq):not(#vq):not(#vq){border-radius:22px !important;}' +
+            '@media (prefers-reduced-motion: reduce){.vav-overlay,.vav-card{transition:none;}}';
+        d.head.appendChild(s);
+    }
+
+    function open() {
+        var src = img.currentSrc || img.src;
+        if (!src) return;
+        var d = hostDoc();
+        ensureStyles(d);
+        var ov = d.createElement('div');
+        ov.className = 'vav-overlay';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-label', 'Profile picture');
+        var card = d.createElement('img');
+        card.className = 'vav-card';
+        card.alt = 'Profile picture';
+        card.src = src;   // the original file, uncropped, at its own aspect ratio
+        ov.appendChild(card);
+        d.body.appendChild(ov);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add('is-open'); }); });
+
+        var win = d.defaultView || window;
+        function close() {
+            win.removeEventListener('keydown', onKey);
+            ov.classList.remove('is-open');
+            setTimeout(function () { ov.remove(); }, 320);
+        }
+        function onKey(e) { if (e.key === 'Escape') close(); }
+        ov.addEventListener('click', close);
+        win.addEventListener('keydown', onKey);
+    }
+
+    av.setAttribute('role', 'button');
+    av.setAttribute('tabindex', '0');
+    av.setAttribute('aria-label', 'View profile picture');
+    av.addEventListener('click', function (e) { e.stopPropagation(); open(); });
+    av.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
 })();
 </script>
 </body>
