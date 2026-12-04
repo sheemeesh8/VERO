@@ -4673,7 +4673,24 @@ h3, h4, h5, h6, p,
         window.addEventListener('focus', refreshDots);
         setInterval(refreshDots, 2000);   // catch same-window iframe writes
 
+        // Tab-switch transition: the incoming page slides in from the side of the
+        // tapped tab (from the right when moving forward, from the left going back)
+        // while fading in. Skipped on first load and for reduced-motion users.
+        let currentId = null;
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function slideIn(el, dir) {
+            if (!el || !dir || reduceMotion || !el.animate) return;
+            el.animate([
+                { opacity: 0, transform: 'translateX(' + (dir * 36) + 'px)' },
+                { opacity: 1, transform: 'translateX(0)' }
+            ], { duration: 420, easing: 'cubic-bezier(0.22,1,0.36,1)' });
+        }
+
         function activate(id) {
+            const prevIdx = AREAS.findIndex(a => a.id === currentId);
+            const nextIdx = AREAS.findIndex(a => a.id === id);
+            const dir = (currentId === null || currentId === id || prevIdx < 0) ? 0 : (nextIdx > prevIdx ? 1 : -1);
+            currentId = id;
             bar.querySelectorAll('.area-tab').forEach(t =>
                 t.classList.toggle('is-active', t.dataset.id === id));
             // Bring the active tab fully into view so the secondary header never
@@ -4714,6 +4731,7 @@ h3, h4, h5, h6, p,
                     if (szR) szR.classList.remove('sz--detail');
                 }
                 if (paHeader) paHeader.classList.add('revealed');
+                slideIn(document.getElementById(area.section), dir);
                 return;
             }
 
@@ -4739,6 +4757,7 @@ h3, h4, h5, h6, p,
                 p.classList.toggle('is-active', p.dataset.id === id));
             const fr = overlay.querySelector('.area-panel.is-active iframe');
             if (fr && !fr.src) fr.src = fr.dataset.src;
+            slideIn(overlay.querySelector('.area-panel.is-active'), dir);
         }
         // The personal area opens on My Profile.
         if (!seller) activate('profile');
