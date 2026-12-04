@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en" dir="ltr" class="pf-launch">
 <head>
     <script src="assets/product-link.js"></script>
     <meta charset="UTF-8">
@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="moravchick">
     <meta name="theme-color" content="#000000">
     <!-- PWA: installable as a standalone app (Add to Home Screen / Install). -->
-    <link rel="manifest" href="manifest.json?v=6">
+    <link rel="manifest" href="manifest.json?v=7">
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=7">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=4">
@@ -25,9 +25,20 @@
       // it active (skipWaiting) and reload once it takes control.
       if ('serviceWorker' in navigator) {
         var pfReloaded = false;
+        // A worker taking a page that had none (the first visit) changes nothing on it: no reload.
+        var pfHadWorker = !!navigator.serviceWorker.controller;
         navigator.serviceWorker.addEventListener('controllerchange', function () {
-          if (pfReloaded) return;
+          if (pfReloaded || !pfHadWorker) return;
           pfReloaded = true;
+          // Never in the middle of the peacock intro (it would flash up and start again):
+          // wait for it to hand over to the home page.
+          try {
+            var fw = document.getElementById('siteFrame').contentWindow;
+            if (fw && fw.document.documentElement.classList.contains('bi-on')) {
+              fw.addEventListener('vero:hero-in', function () { location.reload(); }, { once: true });
+              return;
+            }
+          } catch (e) {}
           location.reload();
         });
         window.addEventListener('load', function () {
@@ -86,6 +97,9 @@
            colour is a soft warm paper (NOT stark white) so any loading gap between
            pages reads as a calm surface instead of a white flash. */
         :root { --pf-paper: #ffffff; }
+        /* At launch, the intro's grey (as the manifest's background_color, the colour of the
+           app's launch screen), so launch screen → frame → peacock intro is one surface. */
+        html.pf-launch { --pf-paper: #f2f2f2; }
         .screen {
             position: relative;
             width: 100%;
@@ -259,15 +273,20 @@ h3, h4, h5, h6, p,
                 if (!sessionStorage.getItem('vero_healed_209')) {
                     sessionStorage.setItem('vero_healed_209', '1');
                     if (window.caches && caches.keys) {
+                        // The site waits for this: were it loading already, the reload below
+                        // would cut the peacock intro off after its first moment (the logo
+                        // flashed up, then the app started again).
+                        window.__pfHoldFrame = true;
                         caches.keys().then(function (keys) {
                             // The background-removal engine (vero-cutout-*) is versioned and
                             // content-hashed — never stale — so it survives the purge.
                             keys = (keys || []).filter(function (k) { return k.indexOf('vero-cutout-') !== 0; });
                             if (keys.length) {
                                 Promise.all(keys.map(function (k) { return caches.delete(k); }))
-                                    .then(function () { location.reload(); });
-                            }
-                        }).catch(function () {});
+                                    .then(function () { location.reload(); }, pfStartFrame);
+                            } else pfStartFrame();
+                        }).catch(pfStartFrame);
+                        setTimeout(pfStartFrame, 2500);   // never left blank if the caches hang
                     }
                 }
             } catch (e) { /* storage/caches blocked — ignore */ }
@@ -280,7 +299,7 @@ h3, h4, h5, h6, p,
         // file from the network (bypassing cache) and, if the deployed build number is
         // higher than the one running, hard-reload with a cache-bust so the shell
         // catches up too.
-        var PF_BUILD = 257;
+        var PF_BUILD = 258;
         (function shellFreshness() {
             try {
                 if (sessionStorage.getItem('vero_shellfresh')) return;
@@ -352,8 +371,15 @@ h3, h4, h5, h6, p,
             var strip = function (u) { return u.replace(/([?&])_ts=\d+/, '$1').replace(/[?&]$/, ''); };
             return strip(a) === strip(b);
         }
-        // Initial load (with cache-bust so a fresh deploy always wins).
-        frame.src = pageTargetFromHash(true);
+        // Initial load (with cache-bust so a fresh deploy always wins) — once the
+        // self-heal above has decided not to reload the app.
+        var pfStarted = false;
+        function pfStartFrame() {
+            if (pfStarted) return;
+            pfStarted = true;
+            frame.src = pageTargetFromHash(true);
+        }
+        if (!window.__pfHoldFrame) pfStartFrame();
 
         // In-frame navigation via the #page= hash (veroGoAccount / veroOpenArea /
         // veroSlideToCart set window.top.location.hash). Without this listener the hash
@@ -447,6 +473,7 @@ h3, h4, h5, h6, p,
         }
 
         frame.addEventListener('load', function () {
+            document.documentElement.classList.remove('pf-launch');   // the launch grey is for the first page only
             hideFrameScrollbar();
             playSlideIn();        // slide the new page down from the top
             hideCover();          // drop the paper cover so the slide is visible over paper
