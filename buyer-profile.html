@@ -1733,9 +1733,6 @@ h3, h4, h5, h6, p,
                 cap.querySelector('.pfx-gc-name').textContent = slideLabel(GS[sel]);
                 cap.querySelector('.pfx-gc-n').textContent = t.querySelector('.pfx-gcount').textContent;
                 cap.style.left = (G_PAD + w + G_GAP + 6) + 'px';
-                // Level with the top of the chosen slide, right beside it (not above it).
-                if (rail.offsetParent && rail.offsetParent === cap.offsetParent)
-                    cap.style.top = (rail.offsetTop + (parseFloat(getComputedStyle(rail).paddingTop) || 0)) + 'px';
                 cap.style.opacity = Math.max(0, 1 - Math.abs(pos - sel) * 3).toFixed(3);
                 // The name as large as fits beside the slide (24px down to 13px).
                 const nm = cap.querySelector('.pfx-gc-name');
@@ -1744,8 +1741,27 @@ h3, h4, h5, h6, p,
                     let fs = 24; nm.style.fontSize = fs + 'px';
                     while (fs > 13 && nm.scrollWidth > cap.clientWidth) nm.style.fontSize = (--fs) + 'px';
                 }
+                // The top of the letters level with the top edge of the chosen slide: the
+                // caption box is lifted by the empty space above the capitals in its line.
+                if (rail.offsetParent && rail.offsetParent === cap.offsetParent)
+                    cap.style.top = (rail.offsetTop + (parseFloat(getComputedStyle(rail).paddingTop) || 0) - gInk(nm)) + 'px';
             }
             return rail.children[sel];
+        }
+        // How far below the top of its line box the name's capital letters start.
+        let gInkCv = null;
+        function gInk(el) {
+            try {
+                const cs = getComputedStyle(el), fsz = parseFloat(cs.fontSize) || 24;
+                const lh = parseFloat(cs.lineHeight) || fsz * 1.2;
+                gInkCv = gInkCv || document.createElement('canvas');
+                const cx = gInkCv.getContext('2d');
+                cx.font = cs.fontWeight + ' ' + fsz + 'px ' + cs.fontFamily;
+                const m = cx.measureText((el.textContent || 'A').toUpperCase());
+                if (!m.fontBoundingBoxAscent) return Math.round(fsz * 0.2);
+                const fa = m.fontBoundingBoxAscent, fd = m.fontBoundingBoxDescent;
+                return Math.max(0, Math.round((lh - (fa + fd)) / 2 + (fa - m.actualBoundingBoxAscent)));
+            } catch (e) { return 0; }
         }
         function gPick() {
             const best = gMark();
