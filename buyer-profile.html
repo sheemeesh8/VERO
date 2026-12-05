@@ -1468,6 +1468,9 @@ h3, h4, h5, h6, p,
             const empty = document.getElementById('feedEmpty');
             renderPromo(filtered);
             // Gender (photo slider) + item type (chips), on top of search.
+            GS = PFX_SELLER ? liveSlides() : GENDERS;
+            if (pfxGenderSel !== 'all' && !GS.some(g => g.id === pfxGenderSel)) pfxGenderSel = GS.length ? GS[0].id : 'all';
+            if (!GS.length) pfxGenderSel = 'all';
             const byGender = filtered.filter(p => inSlide(p, pfxGenderSel));
             renderChips(byGender);
             const shown = byGender.filter(p => pfxCatSel === 'all' || catOf(p) === pfxCatSel);
@@ -1634,6 +1637,14 @@ h3, h4, h5, h6, p,
         document.addEventListener('DOMContentLoaded', renderBlocks);
         function slidesCfg() { try { return JSON.parse(localStorage.getItem('vero_store_slides')) || {}; } catch (e) { return {}; } }
         function slideKey(p) { const r = p.raw || {}; return String(r.id || r.listingId || p.name || ''); }
+        // The slides the seller kept (store-slides.html): deleted ones drop out, a
+        // custom photo replaces the stock one, and `off` removes the whole slider.
+        function liveSlides() {
+            const c = slidesCfg(); if (c.off) return [];
+            const hid = c.hidden || {}, im = c.images || {};
+            return GENDERS.filter(g => !hid[g.id]).map(g => Object.assign({}, g, { img: im[g.id] || g.img }));
+        }
+        let GS = GENDERS;
         function slideLabel(g) { const l = (slidesCfg().labels || {})[g.id]; return (l && String(l).trim()) || g.label; }
         function inSlide(p, id) {
             if (id === 'all' || genderOf(p) === id) return true;
@@ -1656,8 +1667,13 @@ h3, h4, h5, h6, p,
             // A buyer's personal profile has no gender slider: only the pushed pieces and the cards.
             if (!PFX_SELLER) { host.hidden = true; return; }
             host.hidden = !PRODUCTS.length;
-            if (rail.children.length !== GENDERS.length) {
-                rail.innerHTML = GENDERS.map(g =>
+            // The whole slider removed: only the seller's edit buttons stay (to bring it back).
+            host.classList.toggle('pfx-goff', !GS.length);
+            if (!GS.length) { rail.innerHTML = ''; rail.dataset.sig = ''; return; }
+            const sig = GS.map(g => g.id + '|' + g.img.length + '|' + g.img.slice(-24)).join(',');
+            if (rail.dataset.sig !== sig) {
+                rail.dataset.sig = sig;
+                rail.innerHTML = GS.map(g =>
                     `<button type="button" class="pfx-gtile" data-g="${g.id}" aria-label="${g.label}">` +
                         `<span class="pfx-gphoto" style="background-image:url('${escAttr(g.img)}')"></span>` +
                         `<span class="pfx-gglass" aria-hidden="true"></span>` +
@@ -1665,7 +1681,7 @@ h3, h4, h5, h6, p,
                 requestAnimationFrame(() => gCenterOn(pfxGenderSel, false));
             }
             [].forEach.call(rail.children, (b, i) => {
-                const g = GENDERS[i];
+                const g = GS[i];
                 const n = list.filter(p => inSlide(p, g.id)).length;
                 const nm = b.querySelector('.pfx-gname'), lb = slideLabel(g);
                 if (nm.textContent !== lb) { nm.textContent = lb; b.setAttribute('aria-label', lb); }
@@ -1688,7 +1704,7 @@ h3, h4, h5, h6, p,
         }
         function gCenterOn(id, smooth) {
             const rail = document.getElementById('pfxGenderRail');
-            const i = GENDERS.findIndex(g => g.id === id);
+            const i = GS.findIndex(g => g.id === id);
             if (!rail || i < 0) return;
             const w = gSize();
             rail.scrollTo({ left: i * (w + G_GAP), behavior: smooth ? 'smooth' : 'auto' });
@@ -1714,14 +1730,14 @@ h3, h4, h5, h6, p,
             const cap = document.getElementById('pfxGCap');
             if (cap) {
                 const t = rail.children[sel];
-                cap.querySelector('.pfx-gc-name').textContent = GENDERS[sel].label;
+                cap.querySelector('.pfx-gc-name').textContent = slideLabel(GS[sel]);
                 cap.querySelector('.pfx-gc-n').textContent = t.querySelector('.pfx-gcount').textContent;
                 cap.style.left = (G_PAD + w + G_GAP + 6) + 'px';
                 cap.style.opacity = Math.max(0, 1 - Math.abs(pos - sel) * 3).toFixed(3);
                 // The name as large as fits beside the slide (24px down to 13px).
                 const nm = cap.querySelector('.pfx-gc-name');
-                if (nm.dataset.fit !== GENDERS[sel].label + w) {
-                    nm.dataset.fit = GENDERS[sel].label + w;
+                if (nm.dataset.fit !== slideLabel(GS[sel]) + w) {
+                    nm.dataset.fit = slideLabel(GS[sel]) + w;
                     let fs = 24; nm.style.fontSize = fs + 'px';
                     while (fs > 13 && nm.scrollWidth > cap.clientWidth) nm.style.fontSize = (--fs) + 'px';
                 }
@@ -2310,6 +2326,13 @@ h3, h4, h5, h6, p,
     html.pfx-seller:not(.pfx-embed) .pfx-gedit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
     html.pfx-seller:not(.pfx-embed) .pfx-gedit:active { transform: scale(.92); }
     html.pfx-seller:not(.pfx-embed) .pfx-gadd { right: 64px; }
+    /* Slider removed in store-slides.html: buyers see nothing; the seller keeps a slim
+       row with the edit buttons so it can be brought back. */
+    #pfxGender.pfx-goff .pfx-gender-rail, #pfxGender.pfx-goff .pfx-gcap { display: none !important; }
+    html:not(.pfx-seller) #pfxGender.pfx-goff, html.pfx-embed #pfxGender.pfx-goff { display: none !important; }
+    html.pfx-seller:not(.pfx-embed) #pfxGender.pfx-goff { min-height: 44px; padding: 0 22px; }
+    html.pfx-seller:not(.pfx-embed) #pfxGender.pfx-goff::before { content: 'Slider removed from your store'; display: block; padding-top: 6px;
+        font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8f8c86; }
     html.pfx-seller:not(.pfx-embed):not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .pfx-gedit { border-radius: 50% !important; }
     /* ---- The seller's banners and sliders: a picture, darkened at the foot, with
        the title, a line and a link word on it; a slider snaps picture by picture. ---- */

@@ -59,9 +59,35 @@
   .btn { flex: 1; max-width: 440px; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ink); background: var(--ink); color: #fff; text-decoration: none;
          font-size: 9px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; cursor: pointer; }
   .btn.quiet { flex: 0 0 auto; padding: 0 20px; background: #fff; color: var(--ink); }
+  /* slide photo */
+  .photo { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .photo-pic { flex: none; width: 64px; height: 80px; background: #fff center / cover; }
+  .photo-act { flex: 1; min-width: 0; }
+  .photo-act .lbl { margin-bottom: 10px; }
+  .mini-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mini { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 14px; border: 1px solid var(--ink); background: var(--ink); color: #fff;
+          font-size: 8.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+  .mini.quiet { background: transparent; color: var(--ink); border-color: rgba(22,21,15,.3); }
+  .mini input { display: none; }
+  /* delete / restore */
+  .danger { display: block; width: 100%; margin: 18px 0 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; cursor: pointer;
+            font-size: 9px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: #a3302a; }
+  .danger:active { opacity: .6; }
+  .gone-box { padding: 18px 0 14px; text-align: center; }
+  .gone-box p { margin-bottom: 14px; font-size: 11.5px; font-weight: 300; line-height: 1.6; color: var(--muted); }
+  .tab.gone i { opacity: .35; filter: grayscale(1); }
+  .tab.gone span { text-decoration: line-through; }
+  .kill { display: block; margin: 26px auto 0; padding: 8px 4px; border: 0; background: none; cursor: pointer;
+          font-size: 9px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #a3302a; text-decoration: underline; text-underline-offset: 4px; }
+  .off-box { margin-top: 26px; padding: 30px 22px; background: var(--ground); text-align: center; }
+  .off-box b { display: block; font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+  .off-box p { margin: 10px auto 18px; max-width: 280px; font-size: 11.5px; font-weight: 300; line-height: 1.6; color: var(--muted); }
+  [hidden] { display: none !important; }
   .saved { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%) translateY(10px); padding: 8px 14px; background: var(--ink); color: #fff; font-size: 9px; letter-spacing: .18em; text-transform: uppercase; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
   .saved.show { opacity: 1; transform: translateX(-50%); }
-  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .card { border-radius: 24px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.card, .off-box) { border-radius: 24px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .photo-pic { border-radius: 14px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .mini { border-radius: 999px !important; }
   html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.tab i, .pic) { border-radius: 14px !important; }
   html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .chk { border-radius: 50% !important; }
   html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.btn, .saved) { border-radius: 999px !important; }
@@ -70,9 +96,15 @@
 <body>
   <main class="wrap">
     <div class="head"><small>Your store</small><h1>Edit slides</h1>
-      <p>Rename each slide and choose which of your pieces it shows. Pieces made for that gender are in it already.</p></div>
+      <p>Rename each slide, change its photo and choose which of your pieces it shows. Pieces made for that gender are in it already.</p></div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Slides"></div>
     <section class="card" id="card"></section>
+    <button type="button" class="kill" id="kill">Remove the whole slider</button>
+    <section class="off-box" id="offBox" hidden>
+      <b>Slider removed</b>
+      <p>Your store shows no slider now. Bring it back any time, with your slides as you left them.</p>
+      <button type="button" class="mini" id="unkill">Restore the slider</button>
+    </section>
   </main>
   <div class="foot"><a class="btn quiet" href="javascript:history.length>1?history.back():location.href='buyer-profile.html?for=seller'">Back</a>
     <a class="btn" id="done" href="buyer-profile.html?for=seller">Done</a></div>
@@ -91,6 +123,7 @@
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var read = function (k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } };
     var cfg = read('vero_store_slides', {}); cfg.labels = cfg.labels || {}; cfg.extra = cfg.extra || {};
+    cfg.images = cfg.images || {}; cfg.hidden = cfg.hidden || {};   // custom photos, deleted slides (cfg.off: whole slider removed)
     // The store's pieces: its active listings, as the store page lists them.
     var items = (read('vero_listings', []) || []).filter(function (p) { return p && (p.status === 'active' || p.status == null); }).map(function (p) {
       return { key: String(p.id || p.listingId || p.name || p.title || ''), name: p.name || p.title || 'Item', icon: p.icon || p.emoji || '🛍️',
@@ -101,17 +134,47 @@
     if (!SLIDES.some(function (s) { return s.id === sel; })) sel = 'women';
     var savedT = 0;
     function save() {
-      try { localStorage.setItem('vero_store_slides', JSON.stringify(cfg)); } catch (e) {}
-      var t = document.getElementById('saved'); t.classList.add('show'); clearTimeout(savedT); savedT = setTimeout(function () { t.classList.remove('show'); }, 1100);
+      var ok = true;
+      try { localStorage.setItem('vero_store_slides', JSON.stringify(cfg)); } catch (e) { ok = false; }
+      var t = document.getElementById('saved'); t.textContent = ok ? 'Saved' : 'Not saved — photo too large'; t.classList.add('show');
+      clearTimeout(savedT); savedT = setTimeout(function () { t.classList.remove('show'); }, ok ? 1100 : 2400);
+      return ok;
+    }
+    var imgOf = function (s) { return cfg.images[s.id] || s.img; };
+    // A chosen photo, scaled down (longest side 1000px) so it fits in storage.
+    function shrink(file, cb) {
+      var r = new FileReader();
+      r.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          cb(c.toDataURL('image/jpeg', 0.82));
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(file);
     }
     var label = function (s) { return (cfg.labels[s.id] || '').trim() || s.label; };
     function renderTabs() {
       document.getElementById('tabs').innerHTML = SLIDES.map(function (s) {
-        return '<button type="button" role="tab" class="tab' + (s.id === sel ? ' on' : '') + '" data-s="' + s.id + '" aria-selected="' + (s.id === sel) + '"><i style="background-image:url(\'' + esc(s.img) + '\')"></i><span>' + esc(label(s)) + '</span></button>';
+        return '<button type="button" role="tab" class="tab' + (s.id === sel ? ' on' : '') + (cfg.hidden[s.id] ? ' gone' : '') + '" data-s="' + s.id + '" aria-selected="' + (s.id === sel) + '"><i style="background-image:url(\'' + esc(imgOf(s)) + '\')"></i><span>' + esc(label(s)) + '</span></button>';
       }).join('');
     }
     function renderCard() {
       var s = SLIDES.filter(function (x) { return x.id === sel; })[0], add = cfg.extra[s.id] || [];
+      var off = !!cfg.off;
+      document.getElementById('tabs').hidden = off;
+      document.getElementById('card').hidden = off;
+      document.getElementById('kill').hidden = off;
+      document.getElementById('offBox').hidden = !off;
+      if (off) return;
+      if (cfg.hidden[s.id]) {
+        document.getElementById('card').innerHTML = '<div class="gone-box"><span class="lbl">' + esc(label(s)) + '</span>' +
+          '<p>This slide is deleted — it no longer shows in your store.</p><button type="button" class="mini" data-act="restore">Restore slide</button></div>';
+        return;
+      }
       var rows = items.map(function (p) {
         var auto = s.id === 'all' || p.gender === s.id, on = auto || add.indexOf(p.key) > -1;
         var pic = p.cover ? '<span class="pic" style="background-image:url(\'' + esc(p.cover) + '\')"></span>' : '<span class="pic">' + esc(p.icon) + '</span>';
@@ -121,10 +184,22 @@
       }).join('');
       var n = items.filter(function (p) { return s.id === 'all' || p.gender === s.id || add.indexOf(p.key) > -1; }).length;
       document.getElementById('card').innerHTML =
+        '<div class="photo"><span class="photo-pic" style="background-image:url(\'' + esc(imgOf(s)) + '\')"></span><div class="photo-act"><span class="lbl">Slide photo</span>' +
+          '<div class="mini-row"><label class="mini">Change photo<input type="file" accept="image/*" id="ph"></label>' +
+          (cfg.images[s.id] ? '<button type="button" class="mini quiet" data-act="reset-img">Original</button>' : '') + '</div></div></div>' +
         '<label class="lbl" for="nm">Slide name</label><input class="name" id="nm" maxlength="24" value="' + esc(cfg.labels[s.id] || '') + '" placeholder="' + esc(s.label) + '">' +
         '<p class="hint">Shown on the slide in your store. Leave it empty for “' + esc(s.label) + '”.</p>' +
         '<div class="sec"><label class="lbl" style="margin:0">Pieces in this slide</label><span id="cnt">' + n + ' of ' + items.length + '</span></div>' +
-        '<div class="list" id="list">' + (rows || '<p class="empty">You have no pieces listed yet — list one and add it here.</p>') + '</div>';
+        '<div class="list" id="list">' + (rows || '<p class="empty">You have no pieces listed yet — list one and add it here.</p>') + '</div>' +
+        '<button type="button" class="danger" data-act="delete">Delete this slide</button>';
+      document.getElementById('ph').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        shrink(f, function (url) {
+          var prev = cfg.images[s.id]; cfg.images[s.id] = url;
+          if (!save()) { if (prev) cfg.images[s.id] = prev; else delete cfg.images[s.id]; }
+          renderTabs(); renderCard();
+        });
+      });
       var nm = document.getElementById('nm');
       nm.addEventListener('input', function () { cfg.labels[s.id] = nm.value; save(); var t = document.querySelector('.tab.on span'); if (t) t.textContent = label(s); });
     }
@@ -141,7 +216,22 @@
       var b = e.target.closest('[data-s]'); if (!b) return;
       sel = b.getAttribute('data-s'); history.replaceState(null, '', '#slide=' + sel); renderTabs(); renderCard();
     });
-    document.getElementById('card').addEventListener('click', function (e) { toggle(e.target.closest('.row')); });
+    document.getElementById('card').addEventListener('click', function (e) {
+      var a = e.target.closest('[data-act]');
+      if (a) {
+        var act = a.getAttribute('data-act'), s = SLIDES.filter(function (x) { return x.id === sel; })[0];
+        if (act === 'reset-img') delete cfg.images[sel];
+        else if (act === 'delete') { if (!confirm('Delete the “' + label(s) + '” slide from your store?')) return; cfg.hidden[sel] = true; }
+        else if (act === 'restore') delete cfg.hidden[sel];
+        save(); renderTabs(); renderCard(); return;
+      }
+      toggle(e.target.closest('.row'));
+    });
+    document.getElementById('kill').addEventListener('click', function () {
+      if (!confirm('Remove the whole slider from your store? You can bring it back later.')) return;
+      cfg.off = true; save(); renderCard();
+    });
+    document.getElementById('unkill').addEventListener('click', function () { delete cfg.off; save(); renderTabs(); renderCard(); });
     document.getElementById('card').addEventListener('keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && e.target.classList.contains('row')) { e.preventDefault(); toggle(e.target); } });
     renderTabs(); renderCard();
   })();
