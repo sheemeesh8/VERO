@@ -1128,8 +1128,8 @@
         .vd-e .vd-switch:hover { opacity: 0.6; }
         .vd-e .vd-switch:focus-visible, .vd-e .vero-drawer-nav a.vd-av:focus-visible { outline: 1px solid #1b1916; outline-offset: 3px; }
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
-        /* The four shops in one row */
-        .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); margin: 14px 0 6px; border: 1px solid #e4e0da; }
+        /* The five shops in one row */
+        .vd-e .vd-seg { display: grid; grid-template-columns: repeat(5, 1fr); margin: 14px 0 6px; border: 1px solid #e4e0da; }
         .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; padding: 11px 0; font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px;
             text-transform: uppercase; color: #1b1916; }
         .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 1px solid #e4e0da; }
@@ -1697,6 +1697,7 @@
                 <div class="vd-seg" role="group" aria-label="Shop">
                     <a data-seg="women" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
                     <a data-seg="men" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
+                    <a data-seg="unisex" onclick="veroCloseDrawer(); veroGoSegment('unisex')">Unisex</a>
                     <a data-seg="kids" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
                     <a data-seg="art" href="feed.html?mode=art">Art</a>
                 </div>
