@@ -1128,17 +1128,6 @@
         .vd-e .vd-switch:hover { opacity: 0.6; }
         .vd-e .vd-switch:focus-visible, .vd-e .vero-drawer-nav a.vd-av:focus-visible { outline: 1px solid #1b1916; outline-offset: 3px; }
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
-        /* Mode switch: Clothing / Art & Home, a black pill sliding under the chosen one. */
-        .vd-e .vd-mode { position: relative; display: grid; grid-template-columns: 1fr 1fr; margin: 18px 0 0; padding: 3px;
-            border-radius: 999px; background: #ebe8e3; }
-        .vd-e .vd-mode-ind { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 999px;
-            background: #1b1916; transition: transform .35s cubic-bezier(.22,1,.36,1); }
-        .vd-e .vd-mode.is-art .vd-mode-ind { transform: translateX(100%); }
-        .vd-e .vd-mode button { position: relative; z-index: 1; border: none !important; background: none !important; box-shadow: none !important;
-            padding: 10px 0 !important; border-radius: 999px; font-size: 9.5px !important; font-weight: 500; letter-spacing: 1.6px !important;
-            text-transform: uppercase; color: #1b1916 !important; cursor: pointer; transition: color .3s; }
-        .vd-e .vd-mode button[aria-checked="true"] { color: #fff !important; }
-        @media (prefers-reduced-motion: reduce) { .vd-e .vd-mode-ind { transition: none; } }
         /* The five shops in one row */
         .vd-e .vd-seg { display: grid; grid-template-columns: repeat(5, 1fr); margin: 14px 0 6px; border: 1px solid #e4e0da; }
         .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; padding: 11px 0; font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px;
@@ -1705,12 +1694,6 @@
                         </div>
                     </div>
                 </div>
-                <!-- Mode: Clothing or Art & Home, a sliding switch. -->
-                <div class="vd-mode" id="veroModeSw" role="radiogroup" aria-label="Mode">
-                    <span class="vd-mode-ind" aria-hidden="true"></span>
-                    <button type="button" role="radio" data-mode="fashion" onclick="veroSetMode('fashion')">Clothing</button>
-                    <button type="button" role="radio" data-mode="art" onclick="veroSetMode('art')">Art &amp; Home</button>
-                </div>
                 <div class="vd-seg" role="group" aria-label="Shop">
                     <a data-seg="women" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
                     <a data-seg="men" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
@@ -1718,6 +1701,8 @@
                     <a data-seg="kids" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
                     <a data-seg="art" href="feed.html?mode=art">Art</a>
                 </div>
+                <!-- Mode: switch between Clothing and Art & Home (the label names the other one). -->
+                <a class="vd-row" id="veroModeRow" role="button" tabindex="0" onclick="veroToggleMode()">${DI('<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>')}<span id="veroModeLbl">Switch to Art &amp; Home</span>${DRAWER_CH}</a>
                 <a class="vd-row" onclick="veroCloseDrawer(); openUploadProduct()">${DI('<path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>')}<span>Sell a piece</span>${DRAWER_CH}</a>
                 <a class="vd-row" id="veroChatsLink" onclick="veroCloseDrawer(); location.href = (localStorage.getItem('vero_active_account')==='seller' ? 'chats.html?from=seller' : 'chats.html')">${DI('<path d="M4 5h16v11H9l-5 4z"/>')}<span>Chats</span>${DRAWER_CH}</a>
                 <a class="vd-row" onclick="veroCloseDrawer(); (window.openMagazine ? window.openMagazine() : (location.href = 'feed.html#magazine'))">${DI('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>')}<span>Magazine</span>${DRAWER_CH}</a>
@@ -1794,23 +1779,18 @@
     };
     // Mark the shop the user is in now: Art in Art mode, otherwise the gender the
     // feed is showing (feed.html keeps it in sessionStorage 'vero_seg').
+    function veroIsArt() { try { return localStorage.getItem('vero_category') === 'art'; } catch (e) { return false; } }
     function veroMarkMode() {
-        let art = false;
-        try { art = localStorage.getItem('vero_category') === 'art'; } catch (e) {}
-        const sw = document.getElementById('veroModeSw'); if (!sw) return;
-        sw.classList.toggle('is-art', art);
-        sw.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-checked', String((b.dataset.mode === 'art') === art)));
+        const lbl = document.getElementById('veroModeLbl');
+        if (lbl) lbl.textContent = veroIsArt() ? 'Switch to Clothing' : 'Switch to Art & Home';
     }
     // Switch mode: on the feed in place (its own animation), elsewhere by opening the feed in that mode.
-    window.veroSetMode = function (mode) {
-        mode = mode === 'art' ? 'art' : 'fashion';
+    window.veroToggleMode = function () {
+        const mode = veroIsArt() ? 'fashion' : 'art';
         try { localStorage.setItem('vero_category', mode === 'art' ? 'art' : 'clothing'); } catch (e) {}
-        veroMarkMode();
-        setTimeout(() => {
-            window.veroCloseDrawer();
-            if (typeof window.veroSetFeedMode === 'function') window.veroSetFeedMode(mode);
-            else location.href = 'feed.html?mode=' + mode;
-        }, 380);   // let the pill finish sliding first
+        window.veroCloseDrawer();
+        if (typeof window.veroSetFeedMode === 'function') window.veroSetFeedMode(mode);
+        else location.href = 'feed.html?mode=' + mode;
     };
     function veroMarkSegment() {
         let seg = '';
