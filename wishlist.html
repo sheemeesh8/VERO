@@ -184,9 +184,9 @@
                 </div>`;
         }
 
-        // Which cart items (by index) are ticked for checkout. Everything starts
-        // selected, so the total matches the whole cart until the buyer unticks.
-        const selected = new Set(cart.map((_, i) => i));
+        // Which wishlist pieces (by index) are ticked to add to the cart. Nothing
+        // starts ticked: every box is empty until the buyer picks pieces.
+        const selected = new Set();
         window.toggleSelect = function (idx) {
             if (selected.has(idx)) selected.delete(idx); else selected.add(idx);
             render();
@@ -327,9 +327,10 @@
         window.removeItem = function (idx) {
             cart.splice(idx, 1);
             if (!DEMO) localStorage.setItem('vero_wishlist', JSON.stringify(cart));
-            // Indices shifted — resync the selection to the remaining items.
+            // Indices shifted — keep the buyer's own ticks, moved to their new places.
+            const kept = [...selected].filter(i => i !== idx).map(i => i > idx ? i - 1 : i);
             selected.clear();
-            cart.forEach((_, i) => selected.add(i));
+            kept.forEach(i => selected.add(i));
             render();
         };
 
