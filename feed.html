@@ -979,6 +979,9 @@
         // A facet the current mode doesn't have (e.g. 'men' in Art) left the deck with
         // no card in front — fall back to the mode's default.
         if (!modeCats().some(function (c) { return c.g === state.gender; })) state.gender = defaultFacet();
+        // The header's menu marks the shop we're on (Women / Men / Kids) from this.
+        function keepSeg() { try { sessionStorage.setItem('vero_seg', state.mode === 'art' ? 'art' : state.gender); } catch (e) {} }
+        keepSeg();
         // What a piece says for the deck's facet: its gender in Fashion, its category in Art.
         function facetOf(p) { return (state.mode === 'art') ? artGroupOf(p) : genderOf(p); }
         // Art falls into three groups: Canvas (paintings, works on paper, photographs,
@@ -1106,7 +1109,7 @@
         function setGender(g, fromScroll, el) {
             if (!g) return;
             var changed = g !== state.gender;
-            state.gender = g; liveG = g;
+            state.gender = g; liveG = g; keepSeg();
             placeDeck(!fromScroll, false, el);                             // a tap / link slides the card in; a user scroll does not
             syncSubnav(); playCurrent();
             if (changed) {
@@ -1744,7 +1747,7 @@
         function currentMode() { return (localStorage.getItem('vero_category') === 'art') ? 'art' : 'fashion'; }
         window.addEventListener('pageshow', function () {
             var m = currentMode();
-            if (m !== state.mode) { state.mode = m; state.gender = defaultFacet(); buildAll(); if (input && input.value.trim()) runSearch(input.value); }
+            if (m !== state.mode) { state.mode = m; state.gender = defaultFacet(); keepSeg(); buildAll(); if (input && input.value.trim()) runSearch(input.value); }
         });
         // Quick fade "page" with the mode name, shown while the feed re-renders.
         function showModeFade(mode) {
@@ -1772,6 +1775,7 @@
                 try { document.body.setAttribute('data-mode', mode); } catch (e) {}
                 state.mode = mode;
                 state.gender = defaultFacet();    // the new mode's facets differ (genders vs art categories) — the first one of the mode
+                keepSeg();
                 buildAll();                // rebuilds the feed and re-marks the active sub-header tab (via syncSubnav)
                 if (input && input.value.trim()) runSearch(input.value);
                 if (cb) cb();

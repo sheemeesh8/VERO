@@ -1134,6 +1134,8 @@
             text-transform: uppercase; color: #1b1916; }
         .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 1px solid #e4e0da; }
         .vd-e .vero-drawer-nav .vd-seg a:hover { background: #efece7; }
+        /* The shop the feed is on now: black, white letters. */
+        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: #1b1916; color: #fff; }
         /* The list */
         .vd-e .vero-drawer-nav a.vd-row { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-bottom: 1px solid #e4e0da;
             font-size: 14px; color: #1b1916; }
@@ -1693,10 +1695,10 @@
                     </div>
                 </div>
                 <div class="vd-seg" role="group" aria-label="Shop">
-                    <a onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
-                    <a onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
-                    <a onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
-                    <a href="feed.html?mode=art">Art</a>
+                    <a data-seg="women" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
+                    <a data-seg="men" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
+                    <a data-seg="kids" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
+                    <a data-seg="art" href="feed.html?mode=art">Art</a>
                 </div>
                 <a class="vd-row" onclick="veroCloseDrawer(); openUploadProduct()">${DI('<path d="M12 16V5"/><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>')}<span>Sell a piece</span>${DRAWER_CH}</a>
                 <a class="vd-row" id="veroChatsLink" onclick="veroCloseDrawer(); location.href = (localStorage.getItem('vero_active_account')==='seller' ? 'chats.html?from=seller' : 'chats.html')">${DI('<path d="M4 5h16v11H9l-5 4z"/>')}<span>Chats</span>${DRAWER_CH}</a>
@@ -1761,6 +1763,7 @@
         if (d && d.classList.contains('open')) { window.veroCloseDrawer(); return; }
         veroRefreshAreaLink();
         veroStatsRotate(true);
+        veroMarkSegment();
         const o = document.getElementById('veroDrawerOverlay');
         // Cancel any in-flight close so a quick re-open starts clean.
         clearTimeout(d._closeTimer);
@@ -1770,6 +1773,20 @@
         d.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
     };
+    // Mark the shop the user is in now: Art in Art mode, otherwise the gender the
+    // feed is showing (feed.html keeps it in sessionStorage 'vero_seg').
+    function veroMarkSegment() {
+        let seg = '';
+        try {
+            if (localStorage.getItem('vero_category') === 'art') seg = 'art';
+            else seg = sessionStorage.getItem('vero_seg') || '';
+        } catch (e) {}
+        document.querySelectorAll('#veroDrawer .vd-seg [data-seg]').forEach(a => {
+            const on = a.dataset.seg === seg;
+            a.classList.toggle('is-on', on);
+            if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+        });
+    }
     // The numbers slider turns Followers → Items every 4s while the menu is open.
     let statsTimer = 0;
     function veroStatsRotate(on) {
