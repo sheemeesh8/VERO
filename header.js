@@ -1365,6 +1365,17 @@
         .vs-user b { max-width: 100%; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .vs-user b mark { background: none; color: inherit; font-weight: 700; }
         .vs-user small { font-size: 12px; color: #8a877f; line-height: 1.5; }
+        /* A product card of the seller's newest piece, under their details. */
+        .vs-ucell { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 0; }
+        .vs-ucard { display: flex; flex-direction: column; gap: 6px; min-width: 0; text-decoration: none; color: #111; }
+        .vs-ucard-img { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; background: #F2F2F2; font-size: 44px; }
+        .vs-ucard-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
+        .vs-ucard:hover .vs-ucard-img img, .vs-ucard.hi .vs-ucard-img img { transform: scale(1.03); }
+        .vs-ucard-name { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vs-ucard-price { margin-top: -3px; font-size: 12px; color: #3c3935; }
+        .vs-ucard-price s { color: #9a958c; }
+        .vs-ucard-price em { font-style: normal; color: #B3433B; }
+        .vs-ucard.hi { outline: 1px solid #111; outline-offset: 4px; border-radius: 14px; }
 
         .vs-chips { display: flex; flex-wrap: wrap; gap: 6px 22px; padding-top: 8px; }
         .vs-chip {
@@ -2034,15 +2045,35 @@
                     <span class="vs-row-end">${price}</span>
                 </a>`;
     }
-    function vsUserRow(u, tokens) {
-        return `<a class="vs-user vs-hit" href="index.html?seller=${encodeURIComponent(u.name)}">
+    // Under each seller: a product card of one of their pieces (the newest).
+    function vsUserCard(p) {
+        if (!p) return '';
+        const d = vsPrice(p);
+        const pic = p.cover ? `<img src="${vspEscape(p.cover)}" alt="" loading="lazy">` : `<span class="vs-ucard-ic" aria-hidden="true">${vspEscape(p.icon || '🛍️')}</span>`;
+        const price = d.onSale ? `<s>${vsMoney(d.original)}</s> <em>${vsMoney(d.price)}</em>` : vsMoney(d.original);
+        return `<a class="vs-ucard vs-hit" href="${vspEscape(vsProductHref(p, d.price))}" data-icon="${vspEscape(p.icon || '🛍️')}">
+                    <span class="vs-ucard-img">${pic}</span>
+                    <span class="vs-ucard-name">${vspEscape(p.name)}</span>
+                    <span class="vs-ucard-price">${price}</span>
+                </a>`;
+    }
+    function vsUserRow(u, tokens, piece) {
+        return `<div class="vs-ucell"><a class="vs-user vs-hit" href="index.html?seller=${encodeURIComponent(u.name)}">
                     <span class="vs-ava" style="${vspAvatarStyle(u.name)}">${vspEscape(u.name[0] || '?')}</span>
                     <b>${vsMark(u.name, tokens)}</b>
                     <small>★ ${vspSellerRating(u.name)}</small>
                     <small>${u.items ? vsPieces(u.items) : 'No pieces yet'}</small>
-                </a>`;
+                </a>${vsUserCard(piece)}</div>`;
     }
-    function vsUsersHTML(list, tokens) { return `<div class="vs-users">` + list.map(u => vsUserRow(u, tokens)).join('') + `</div>`; }
+    function vsUsersHTML(list, tokens) {
+        const newest = {};
+        vsProducts().forEach(p => {
+            if (!p.seller) return;
+            const cur = newest[p.seller];
+            if (!cur || (p.createdAt || 0) > (cur.createdAt || 0)) newest[p.seller] = p;
+        });
+        return `<div class="vs-users">` + list.map(u => vsUserRow(u, tokens, newest[u.name])).join('') + `</div>`;
+    }
     function vsEmpty(q, what, picks) {
         const chips = picks.length
             ? `<div class="vs-chips">${picks.map(t => `<button class="vs-chip" type="button" data-vs="term" data-term="${vspEscape(t)}">${vspEscape(t)}</button>`).join('')}</div>` : '';
