@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <title>moravchick — Watch</title>
+    <link rel="icon" href="favicon-32.png">
+    <link rel="stylesheet" href="assets/site-font.css?v=4">
+    <script src="assets/product-link.js"></script>
+    <script src="media-store.js"></script>
+    <style>
+        /* Watch — the sellers' promo videos, one piece per screen, swiped upwards. */
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; background: #000; color: #fff; overflow: hidden; }
+        body { font-family: 'Arimo', 'Segoe UI', Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+        @media (min-width: 620px) { body { background: radial-gradient(circle at 50% 30%, #24241f 0%, #0b0b0a 70%); } }
+
+        .wt { position: relative; height: 100dvh; max-width: 460px; margin: 0 auto;
+            overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; background: #000; }
+        .wt::-webkit-scrollbar { display: none; }
+        @media (min-width: 620px) { .wt { height: min(94dvh, 900px); margin-top: 3dvh; border-radius: 22px; } }
+
+        .wt-slide { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+        .wt-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #111; }
+        .wt-slide::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(to top, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0.15) 42%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.35) 100%); }
+
+        /* Top bar: back, title, sound. */
+        .wt-top { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 460px; z-index: 20;
+            display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) 16px 10px; pointer-events: none; }
+        @media (min-width: 620px) { .wt-top { top: 3dvh; } }
+        .wt-top > * { pointer-events: auto; }
+        .wt-title { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; font-weight: 600; }
+        .wt-ic { width: 38px; height: 38px; border-radius: 50%; border: none; background: rgba(0,0,0,0.32); color: #fff;
+            display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); text-decoration: none; }
+        .wt-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* Right rail: like, cart, share. */
+        .wt-rail { position: absolute; right: 12px; bottom: 150px; z-index: 3; display: flex; flex-direction: column; gap: 18px; align-items: center; }
+        .wt-act { border: none; background: none; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px;
+            font: inherit; font-size: 10px; letter-spacing: 0.04em; cursor: pointer; }
+        .wt-act span.c { width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,0.3); display: grid; place-items: center;
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: transform .2s; }
+        .wt-act:active span.c { transform: scale(0.88); }
+        .wt-act svg { width: 23px; height: 23px; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+        .wt-act.on svg { fill: #e0465a; stroke: #e0465a; }
+
+        /* The piece, bottom left, and the shop button. */
+        .wt-info { position: absolute; left: 16px; right: 76px; bottom: calc(env(safe-area-inset-bottom) + 26px); z-index: 3; }
+        .wt-seller { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .wt-badge { font-size: 9px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 600;
+            border: 1px solid rgba(255,255,255,0.6); padding: 2px 6px; border-radius: 3px; }
+        .wt-name { font-size: 15px; line-height: 1.3; margin-bottom: 3px; }
+        .wt-meta { font-size: 12px; opacity: 0.8; margin-bottom: 12px; }
+        .wt-buy { display: inline-flex; align-items: center; gap: 12px; border: none; border-radius: 999px; background: #fff; color: #000;
+            padding: 11px 18px 11px 20px; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; text-decoration: none; }
+        .wt-buy b { font-weight: 700; letter-spacing: 0; font-size: 15px; }
+
+        /* Progress line along the foot of the playing clip. */
+        .wt-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,0.18); z-index: 3; }
+        .wt-prog i { display: block; height: 100%; width: 0; background: #fff; }
+
+        .wt-paused { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .2s; }
+        .wt-slide.is-paused .wt-paused { opacity: 1; }
+        .wt-paused svg { width: 64px; height: 64px; fill: rgba(255,255,255,0.85); }
+
+        .wt-toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%) translateY(20px); z-index: 30; background: rgba(255,255,255,0.95);
+            color: #000; font-size: 12px; padding: 9px 16px; border-radius: 999px; opacity: 0; transition: all .3s; pointer-events: none; }
+        .wt-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* The last screen: an invitation to post your own. */
+        .wt-end { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 40px; background: #0b0b0a; }
+        .wt-end::after { display: none; }
+        .wt-end h2 { font-family: 'Didot', 'Bodoni 72', Georgia, serif; font-weight: 400; font-size: 30px; }
+        .wt-end p { font-size: 13px; opacity: 0.75; max-width: 260px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+    <header class="wt-top">
+        <a class="wt-ic" href="feed.html" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></a>
+        <span class="wt-title">Watch</span>
+        <button class="wt-ic" id="wtSound" type="button" aria-label="Sound on"></button>
+    </header>
+    <main class="wt" id="wt"></main>
+    <div class="wt-toast" id="wtToast"></div>
+
+    <script>
+    (function watch() {
+        var ICON = {
+            heart: '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+            bag: '<svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>',
+            share: '<svg viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/></svg>',
+            muted: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/></svg>',
+            sound: '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+            play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'
+        };
+        var readJSON = function (k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } };
+        var writeJSON = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+        var nis = function (n) { return '₪' + Math.round(parseFloat(n) || 0); };
+
+        // Sample clips, so the feed is never empty while few sellers have posted one.
+        var DEMO = [
+            { id: 'demo_w1', name: 'Oversized wool coat', seller: 'Atelier Nord', price: 640, size: 'M', condition: 'Like new', src: 'assets/hero/clothing-section.mp4' },
+            { id: 'demo_w2', name: 'Relaxed linen set', seller: 'Studio Vero', price: 380, size: 'S', condition: 'Excellent', src: 'assets/hero/unisex.mp4' },
+            { id: 'demo_w3', name: 'Tailored blazer', seller: 'Urban Thread', price: 520, size: '48', condition: 'Excellent', src: 'assets/hero/men.mp4' },
+            { id: 'demo_w4', name: 'Kids denim jacket', seller: 'Little Loop', price: 140, size: '6Y', condition: 'Good', src: 'assets/hero/kids.mp4' },
+            { id: 'demo_w5', name: 'Hand-cast sculpture', seller: 'Clay & Co.', price: 900, condition: 'New', src: 'assets/hero/sculptures.mp4' },
+            { id: 'demo_w6', name: 'Original oil on canvas', seller: 'Gallery Mor', price: 1250, condition: 'New', src: 'assets/hero/paintings.mp4' }
+        ];
+
+        // Real listings with a promo video come first, newest first.
+        function ownClips() {
+            var list = readJSON('vero_listings', []);
+            if (!Array.isArray(list) || !window.veroMediaURL) return Promise.resolve([]);
+            var withVid = list.filter(function (l) { return l && l.video === 'idb' && l.status !== 'sold'; });
+            return Promise.all(withVid.map(function (l) {
+                return veroMediaURL('promo_' + l.id).then(function (u) {
+                    return u ? { id: l.id, name: l.title || l.name, seller: l.seller || l.brand || 'Your store', price: l.price,
+                        size: l.size, condition: l.condition, src: u, listing: l, own: true } : null;
+                });
+            })).then(function (a) { return a.filter(Boolean); });
+        }
+
+        var host = document.getElementById('wt');
+        var muted = true;
+        var soundBtn = document.getElementById('wtSound');
+        function paintSound() { soundBtn.innerHTML = muted ? ICON.muted : ICON.sound; soundBtn.setAttribute('aria-label', muted ? 'Sound on' : 'Sound off'); }
+        paintSound();
+        soundBtn.addEventListener('click', function () {
+            muted = !muted; paintSound();
+            host.querySelectorAll('video').forEach(function (v) { v.muted = muted; });
+        });
+
+        var toastT;
+        function toast(m) {
+            var t = document.getElementById('wtToast'); t.textContent = m; t.classList.add('show');
+            clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 1600);
+        }
+
+        function wishKey(c) { return 'id:' + c.id; }
+        function isSaved(c) { return readJSON('vero_wishlist', []).some(function (w) { return w && ('id:' + w.id) === wishKey(c); }); }
+        function toggleSave(c) {
+            var wl = readJSON('vero_wishlist', []);
+            var i = wl.findIndex(function (w) { return w && ('id:' + w.id) === wishKey(c); });
+            if (i >= 0) wl.splice(i, 1); else wl.unshift({ id: c.id, name: c.name, seller: c.seller, price: parseFloat(c.price) || 0, type: 'clothing' });
+            writeJSON('vero_wishlist', wl);
+            toast(i >= 0 ? 'Removed from wishlist' : 'Added to wishlist');
+            return i < 0;
+        }
+        function addToCart(c) {
+            var cart = readJSON('vero_cart', []), now = Date.now(), HOLD = 48 * 3600 * 1000;
+            var ex = cart.find(function (x) { return x.id === c.id; });
+            if (ex) { toast('Already in your bag'); return; }
+            cart.push({ id: c.id, name: c.name, price: parseFloat(c.price) || 0, seller: c.seller, icon: '🛍️', type: 'clothing', qty: 1, addedAt: now, expiresAt: now + HOLD });
+            writeJSON('vero_cart', cart);
+            toast('Added to your bag');
+        }
+        function productUrl(c) {
+            var p = c.listing || { id: c.id, name: c.name, title: c.name, seller: c.seller, price: c.price, size: c.size, condition: c.condition, type: 'clothing' };
+            var u = 'product-showcase.html?product=' + encodeURIComponent(JSON.stringify(p));
+            return window.veroShortProductUrl ? veroShortProductUrl(u) : u;
+        }
+
+        function slide(c) {
+            var s = document.createElement('section');
+            s.className = 'wt-slide';
+            var meta = [c.size ? 'Size ' + c.size : '', c.condition || ''].filter(Boolean).join(' · ');
+            s.innerHTML =
+                '<video muted loop playsinline preload="none"></video>' +
+                '<div class="wt-paused">' + ICON.play + '</div>' +
+                '<div class="wt-rail">' +
+                    '<button class="wt-act" data-a="save" type="button"><span class="c">' + ICON.heart + '</span>Save</button>' +
+                    '<button class="wt-act" data-a="bag" type="button"><span class="c">' + ICON.bag + '</span>Bag</button>' +
+                    '<button class="wt-act" data-a="share" type="button"><span class="c">' + ICON.share + '</span>Share</button>' +
+                '</div>' +
+                '<div class="wt-info">' +
+                    '<div class="wt-seller">' + esc(c.seller) + (c.own ? '' : ' <span class="wt-badge">Sample</span>') + '</div>' +
+                    '<div class="wt-name">' + esc(c.name) + '</div>' +
+                    (meta ? '<div class="wt-meta">' + esc(meta) + '</div>' : '<div class="wt-meta"></div>') +
+                    '<a class="wt-buy" href="' + esc(productUrl(c)) + '">View piece <b>' + nis(c.price) + '</b></a>' +
+                '</div>' +
+                '<div class="wt-prog"><i></i></div>';
+            var v = s.querySelector('video');
+            v.dataset.src = c.src;
+            var saveBtn = s.querySelector('[data-a="save"]');
+            saveBtn.classList.toggle('on', isSaved(c));
+            s.addEventListener('click', function (e) {
+                var a = e.target.closest('[data-a]');
+                if (a) {
+                    if (a.dataset.a === 'save') a.classList.toggle('on', toggleSave(c));
+                    else if (a.dataset.a === 'bag') addToCart(c);
+                    else if (a.dataset.a === 'share') {
+                        var url = new URL(productUrl(c), location.href).href;
+                        if (navigator.share) navigator.share({ title: c.name, url: url }).catch(function () {});
+                        else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copied'); });
+                    }
+                    return;
+                }
+                if (e.target.closest('a')) return;
+                // A tap on the clip pauses / plays it.
+                if (v.paused) { v.play().catch(function () {}); s.classList.remove('is-paused'); }
+                else { v.pause(); s.classList.add('is-paused'); }
+            });
+            // Double tap: save, as in any short-video feed.
+            var lastTap = 0;
+            s.addEventListener('pointerup', function (e) {
+                if (e.target.closest('[data-a], a')) return;
+                var now = Date.now();
+                if (now - lastTap < 300 && !saveBtn.classList.contains('on')) { saveBtn.classList.add('on'); toggleSave(c); }
+                lastTap = now;
+            });
+            var bar = s.querySelector('.wt-prog i');
+            v.addEventListener('timeupdate', function () { if (v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%'; });
+            return s;
+        }
+
+        function endSlide() {
+            var s = document.createElement('section');
+            s.className = 'wt-slide wt-end';
+            s.innerHTML = '<h2>Your piece here</h2><p>Add a short video when you list an item, and it shows up in Watch.</p>' +
+                '<a class="wt-buy" href="product-upload.html">Sell a piece</a>';
+            return s;
+        }
+
+        // Load the clip on screen and its neighbours; play only the one on screen.
+        function wake(v) { if (v && !v.src && v.dataset.src) { v.src = v.dataset.src; v.preload = 'auto'; } }
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                var s = en.target, v = s.querySelector('video');
+                if (!v) return;
+                if (en.isIntersecting && en.intersectionRatio > 0.6) {
+                    wake(v); wake(s.nextElementSibling && s.nextElementSibling.querySelector('video'));
+                    v.muted = muted; s.classList.remove('is-paused');
+                    v.play().catch(function () { muted = true; paintSound(); v.muted = true; v.play().catch(function () {}); });
+                } else {
+                    v.pause();
+                    if (!en.isIntersecting) { try { v.currentTime = 0; } catch (e) {} }
+                }
+            });
+        }, { root: host, threshold: [0, 0.6] });
+
+        ownClips().then(function (own) {
+            own.concat(DEMO).forEach(function (c) { var s = slide(c); host.appendChild(s); io.observe(s); });
+            host.appendChild(endSlide());
+        });
+    })();
+    </script>
+</body>
+</html>

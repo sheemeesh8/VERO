@@ -153,6 +153,11 @@
         .pu-slot .pu-slot-lbl { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #44403b; font-weight: 600; }
         .pu-slot.filled .pu-slot-plus, .pu-slot.filled .pu-slot-lbl { display: none; }
         .pu-slot input { display: none; }
+        .pu-vid { overflow: hidden; }
+        .pu-vid video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+        .pu-vid.filled video { display: block; }
+        .pu-vid-x { position: absolute; top: 8px; right: 8px; z-index: 2; width: 26px; height: 26px; border-radius: 50%;
+            border: none; background: rgba(0,0,0,0.55); color: #fff; font-size: 16px; line-height: 26px; padding: 0; cursor: pointer; }
         .pu-slot-status { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
             background: rgba(242,240,239,0.92); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #3c3933; }
         .pu-slot.working .pu-slot-status { display: flex; }
@@ -420,8 +425,17 @@ h3, h4, h5, h6, p,
                         <label class="pu-slot" data-photo="detail"><span class="pu-slot-plus">+</span><span class="pu-slot-lbl">Detail</span><input type="file" accept="image/*"></label>
                         <label class="pu-slot" data-photo="label"><span class="pu-slot-plus">+</span><span class="pu-slot-lbl">Label</span><input type="file" accept="image/*"></label>
                         <label class="pu-slot" data-photo="angle"><span class="pu-slot-plus">+</span><span class="pu-slot-lbl">Angle</span><input type="file" accept="image/*"></label>
+                        <!-- One promo video per piece: a short vertical clip, shown in the Watch feed. -->
+                        <label class="pu-slot pu-vid" id="puVid">
+                            <video muted loop playsinline preload="metadata"></video>
+                            <span class="pu-slot-plus"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M9 7v10l8-5z"/></svg></span><span class="pu-slot-lbl">Video · optional</span>
+                            <button type="button" class="pu-vid-x" aria-label="Remove video" hidden>&times;</button>
+                            <input type="file" accept="video/*">
+                        </label>
                     </div>
                     <p class="pu-hint">The first image becomes a clean cut-out on the sand ground buyers see across the app.</p>
+                    <p class="pu-hint">A video of up to 30 seconds, shot upright, shows the piece in the Watch feed.</p>
+                    <p class="pu-hint" id="vidNote" hidden style="color:#9a3b2f"></p>
                     <p class="pu-hint" id="coverNote" hidden style="color:#9a3b2f"></p>
                 </section>
 
@@ -554,6 +568,7 @@ h3, h4, h5, h6, p,
     <!-- Background-removal engine for the cover shot. -->
     <script src="cutout.js?v=20261201a"></script>
     <script src="media-offload.js?v=1" data-migrate></script>
+    <script src="media-store.js"></script>
     <script>
       // Fetch the cut-out engine while the seller fills in the first step.
       (window.requestIdleCallback || function (f) { setTimeout(f, 1200); })(function () { if (typeof veroCutoutWarm === 'function') veroCutoutWarm(); });
@@ -814,7 +829,7 @@ h3, h4, h5, h6, p,
 
         // ---- Photo slots ----
         var lastCoverRaw = null, recutCover = function () {};
-        document.querySelectorAll('.pu-slot').forEach(function (slot) {
+        document.querySelectorAll('.pu-slot[data-photo]').forEach(function (slot) {
             var key = slot.getAttribute('data-photo');
             var input = slot.querySelector('input');
             if (data.photos[key]) { slot.style.backgroundImage = 'url("' + data.photos[key] + '")'; slot.classList.add('filled'); }
@@ -877,6 +892,58 @@ h3, h4, h5, h6, p,
                     } else { shrinkPhoto(raw, PHOTO_MAX, PHOTO_Q).then(done); }
             }
         });
+
+        // ---- Promo video: one clip per piece ----
+        // Too big for localStorage, so the clip itself lives in IndexedDB (media-store.js):
+        // under 'promo_draft' while the form is open, under 'promo_<listing id>' once kept.
+        // The form only remembers that there is one (data.hasVideo).
+        var VID_DRAFT = 'promo_draft', VID_MAX_SEC = 30, VID_MAX_MB = 100;
+        (function promoVideo() {
+            var slot = document.getElementById('puVid'); if (!slot) return;
+            var input = slot.querySelector('input'), vid = slot.querySelector('video'), x = slot.querySelector('.pu-vid-x');
+            var note = function (m) { var h = document.getElementById('vidNote'); if (h) { h.textContent = m; h.hidden = !m; } };
+            var url = null;
+            function paint(blob) {
+                if (url) { URL.revokeObjectURL(url); url = null; }
+                if (blob) { url = URL.createObjectURL(blob); vid.src = url; vid.play().catch(function () {}); }
+                else { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+                slot.classList.toggle('filled', !!blob); x.hidden = !blob;
+            }
+            if (data.hasVideo && window.veroMediaGet) {
+                veroMediaGet(VID_DRAFT).then(function (b) { if (b) paint(b); else { data.hasVideo = false; save(); } }).catch(function () {});
+            }
+            input.addEventListener('change', function () {
+                var f = input.files && input.files[0]; input.value = '';
+                if (!f) return;
+                note('');
+                if (f.size > VID_MAX_MB * 1024 * 1024) return note('That video is too large (up to ' + VID_MAX_MB + 'MB).');
+                var probe = document.createElement('video'), purl = URL.createObjectURL(f);
+                probe.preload = 'metadata';
+                probe.onloadedmetadata = function () {
+                    var d = probe.duration; URL.revokeObjectURL(purl);
+                    if (isFinite(d) && d > VID_MAX_SEC + 0.5) return note('Keep it to ' + VID_MAX_SEC + ' seconds or less — this one is ' + Math.round(d) + '.');
+                    if (!window.veroMediaSet) return note('Videos can’t be saved in this browser.');
+                    veroMediaSet(VID_DRAFT, f).then(function () {
+                        data.hasVideo = true; save(); paint(f);
+                    }).catch(function () { note('There isn’t enough space on this device for that video.'); });
+                };
+                probe.onerror = function () { URL.revokeObjectURL(purl); note('That file can’t be played here. Try an MP4.'); };
+                probe.src = purl;
+            });
+            x.addEventListener('click', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                if (window.veroMediaDelete) veroMediaDelete(VID_DRAFT);
+                data.hasVideo = false; save(); paint(null); note('');
+            });
+        })();
+        // Give the draft clip to the listing being kept: copied to its own key.
+        function attachVideo(item) {
+            if (!data.hasVideo || !window.veroMediaGet) return Promise.resolve(item);
+            return veroMediaGet(VID_DRAFT).then(function (b) {
+                if (!b) return item;
+                return veroMediaSet('promo_' + item.id, b).then(function () { item.video = 'idb'; return item; });
+            }).catch(function () { return item; });
+        }
 
         // ---- Price recommendation ----
         var MARKET = { Dresses: 220, Tops: 90, Jackets: 280, Pants: 150, Skirts: 120, Knitwear: 180, Shoes: 260, Accessories: 80,
@@ -1014,7 +1081,9 @@ h3, h4, h5, h6, p,
             var own = ''; try { own = sessionStorage.getItem('vero_upload_owner') || ''; } catch (e) {}
             built.owner = (data && data.owner) || own || 'store';
             var M = window.veroMediaOffload;
-            (M ? M.offloadItem(built, built.id) : Promise.resolve(built)).then(function (item) {
+            attachVideo(built).then(function (b) {
+                return M ? M.offloadItem(b, b.id) : b;
+            }).then(function (item) {
                 return storeListing(listKey, item).then(function (r) {
                     if (r.ok || !M) return r;
                     return M.migrate().then(function () { return storeListing(listKey, item); });
@@ -1026,6 +1095,7 @@ h3, h4, h5, h6, p,
                     return;
                 }
                 try { localStorage.removeItem(KEY); } catch (e) {}
+                if (window.veroMediaDelete) veroMediaDelete(VID_DRAFT);
                 location.href = 'listing-done.html?state=' + state + (r.trimmed ? '&trimmed=1' : '');
             });
         }
