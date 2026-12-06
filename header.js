@@ -1107,7 +1107,9 @@
            and the Change profile button under them. */
         .vd-e .vd-acct { display: grid; gap: 14px; padding: 2px 0 4px; }
         .vd-e .vd-acct-row { display: flex; align-items: center; gap: 16px; min-width: 0; }
-        .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 50% !important; font-size: 19px;
+        .vd-e .vd-acct-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+        .vd-e .vd-acct-side .vd-stats { flex: none; width: 100%; }
+        .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 104px; height: 104px; padding: 0; border-radius: 50% !important; font-size: 28px;
             font-weight: 500; letter-spacing: .5px; color: #1b1916; cursor: pointer; justify-content: center; }
         .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: center / cover no-repeat; }
         .vd-e .vd-stats { position: relative; flex: 1; min-width: 0; height: 58px; overflow: hidden; }
@@ -1117,9 +1119,13 @@
         .vd-e .vd-stat b { font-size: 28.9px; font-weight: 400; letter-spacing: 2px; line-height: 40px; color: #171717; font-variant-numeric: tabular-nums; }
         .vd-e .vd-stat small { margin-top: 2px; font-size: 9.35px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: #41403c; }
         @media (prefers-reduced-motion: reduce) { .vd-e .vd-stat { transition: none; } }
-        .vd-e .vd-switch { display: block; width: 100%; padding: 12px 14px; background: #1b1916; color: #fff; border: 1px solid #1b1916;
-            border-radius: 0; font-size: 10.5px; font-weight: 500; letter-spacing: 1.8px; text-transform: uppercase; cursor: pointer; }
-        .vd-e .vd-switch:hover { background: #fff; color: #1b1916; }
+        /* Change profile: a small text button under the numbers — no frame, no fill. */
+        .vd-e .vd-switch { display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; min-height: 0 !important; height: auto !important;
+            padding: 4px 0 !important; margin: 0 !important; background: none !important; color: #1b1916 !important; border: none !important;
+            border-radius: 0 !important; box-shadow: none !important; font-size: 9.5px !important; font-weight: 500; letter-spacing: 1.8px !important;
+            text-transform: uppercase; cursor: pointer; }
+        .vd-e .vd-switch svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        .vd-e .vd-switch:hover { opacity: 0.6; }
         .vd-e .vd-switch:focus-visible, .vd-e .vero-drawer-nav a.vd-av:focus-visible { outline: 1px solid #1b1916; outline-offset: 3px; }
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
         /* The four shops in one row */
@@ -1677,12 +1683,14 @@
                            onclick="veroCloseDrawer(); veroGoAccount('buyer','profile.html')"><span id="veroMeAv"></span></a>
                         <!-- The numbers slider, as in the personal area: one number at a time,
                              Followers then Items, each rising into place in turn. -->
-                        <div class="vd-stats" id="veroStats" aria-live="off">
-                            <div class="vd-stat is-active"><b id="veroStFollowers">0</b><small>Followers</small></div>
-                            <div class="vd-stat"><b id="veroStItems">0</b><small>Items</small></div>
+                        <div class="vd-acct-side">
+                            <div class="vd-stats" id="veroStats" aria-live="off">
+                                <div class="vd-stat is-active"><b id="veroStFollowers">0</b><small>Followers</small></div>
+                                <div class="vd-stat"><b id="veroStItems">0</b><small>Items</small></div>
+                            </div>
+                            <button type="button" class="vd-switch" onclick="veroCloseDrawer(); veroSwitchAccount()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Change profile</button>
                         </div>
                     </div>
-                    <button type="button" class="vd-switch" onclick="veroCloseDrawer(); veroSwitchAccount()">Change profile</button>
                 </div>
                 <div class="vd-seg" role="group" aria-label="Shop">
                     <a onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
