@@ -9,7 +9,8 @@
                           the summary shows the count and the total.
 
    Usage (on every render):
-       veroCheckoutBar(hostEl, selectedCount, '1,200.00', onCheckout);
+       veroCheckoutBar(hostEl, selectedCount, '1,200.00', onCheckout[, 'Add to cart']);
+   (the last, optional argument is the action's label; Checkout by default)
    The bar is built once and then updated in place, so the pill animates
    instead of being redrawn.
 ------------------------------------------------------------------ */
@@ -49,7 +50,7 @@
         if (!animate) { void ind.offsetWidth; ind.style.transition = ''; }
     }
 
-    window.veroCheckoutBar = function (host, count, totalStr, onCheckout) {
+    window.veroCheckoutBar = function (host, count, totalStr, onCheckout, actionLabel) {
         if (!host) return;
         // The bar is fixed to the screen: keep the page's scroll-reveal (motion.js)
         // from hiding its container until it is "scrolled into view".
@@ -76,6 +77,8 @@
         bar.querySelector('.vco-n').textContent = has ? count + ' selected' : 'Select items';
         bar.querySelector('.vco-t').textContent = has ? '₪' + String(totalStr).replace(/\.00$/, '') : '';
         var go = bar.querySelector('.vco-go');
+        var lbl = (actionLabel || 'Checkout') + ' \u2192';
+        if (go.textContent !== lbl) go.textContent = lbl;
         go.disabled = !has;
         bar.querySelector('.vco-sum').classList.toggle('on', !has);
         go.classList.toggle('on', has);
