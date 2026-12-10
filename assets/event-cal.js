@@ -5,7 +5,8 @@
 
      var c = VeroEventCal(el, {
          selected: '2026-12-13',   // optional; today by default
-         dayEl: otherEl            // optional; where the chosen day's line goes (in el by default)
+         dayEl: otherEl,           // optional; where the chosen day's line goes (in el by default)
+         onOpen: function (iso, events) {}   // optional; in place of the sheet
      });
      c.select(iso, open)   c.setQuery(words)   c.next() → the next day with something on
    A month (arrows for the others), a dot on each day with an event. Tapping a
@@ -83,12 +84,13 @@
         }
         function select(ds, openIt) {
             sel = ds; view = E.parse(ds); draw();
-            if (openIt && (byDay()[ds] || []).length) open(ds);
+            var l = byDay()[ds] || [];
+            if (openIt && l.length) { if (opts.onOpen) opts.onOpen(ds, l); else open(ds); }
         }
         grid.addEventListener('click', function (e) { var b = e.target.closest('.ecal-d'); if (b) select(b.dataset.d, true); });
         line.addEventListener('click', function (e) {
             var o = e.target.closest('[data-open]'), g = e.target.closest('[data-go]');
-            if (o) open(o.dataset.open); else if (g) select(g.dataset.go, true);
+            if (o) { if (opts.onOpen) opts.onOpen(o.dataset.open, byDay()[o.dataset.open] || []); else open(o.dataset.open); } else if (g) select(g.dataset.go, true);
         });
         el.querySelector('.ecal-arr').addEventListener('click', function (e) {
             var b = e.target.closest('[data-m]'); if (!b) return;
@@ -100,6 +102,7 @@
             select: select,
             setQuery: function (t) { q = String(t || '').trim(); draw(); },
             next: function () { return nextFrom(E.iso(addDays(E.today(), -1)), byDay()); },
+            redraw: draw,
             get selected() { return sel; }
         };
     };

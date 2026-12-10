@@ -758,10 +758,17 @@
                 <!-- As on the events page (assets/event-cal.js): a month with a dot on each day that
                      has something on; tapping one opens its event. The panel turns black with white
                      type once it's on screen. -->
+                <!-- Full screen, pinned while it scrolls in and out: the month; a day with something
+                     on fades the calendar out and its event in (‹ back fades the calendar back). -->
+                <div class="hm-wo-pin" id="hmWoPin">
                 <div class="hm-wo-x" id="hmWoX">
                     <div class="hm-wo-intro"><span>Markets · fairs · pop-ups</span><p>Meet moravchick sellers in person: see the pieces up close, try them on, and buy on the spot.</p></div>
-                    <div id="hmWoMonth"></div>
+                    <div class="hm-wo-stage" id="hmWoStage">
+                        <div id="hmWoMonth"></div>
+                        <div class="wox-ev" id="hmWoEv" aria-hidden="true"></div>
+                    </div>
                     <nav class="hm-wo-links"><a href="event-host.html">Host an event</a><a href="my-events.html">My events</a></nav>
+                </div>
                 </div>
             </section>
             <div class="hm-slot" data-slot="t2"></div>   <!-- six pieces -->
@@ -888,7 +895,7 @@
     <script src="assets/events-data.js?v=3"></script>
     <script src="assets/seg-digits.js?v=1"></script>
     <script src="assets/week-strip.js?v=1"></script>
-    <script src="assets/event-cal.js?v=1"></script>
+    <script src="assets/event-cal.js?v=2"></script>
     <script src="assets/event-day.js?v=6"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261210b" defer></script>
@@ -1593,13 +1600,48 @@
         }
         // ----- What's on: the month (assets/event-cal.js), as on the events page -----
         (function whatsOn() {
-            var host = document.getElementById('hmWhatsOn'), x = document.getElementById('hmWoX');
-            if (!window.veroEvents || !host || !window.VeroEventCal) return;
-            VeroEventCal(document.getElementById("hmWoMonth"));
-            // Black with white type while the panel is on screen; back to white as it leaves.
+            var E = window.veroEvents, host = document.getElementById('hmWhatsOn'), x = document.getElementById('hmWoX'), pin = document.getElementById('hmWoPin');
+            if (!E || !host || !window.VeroEventCal) return;
+            var stage = document.getElementById('hmWoStage'), evBox = document.getElementById('hmWoEv'), monthEl = document.getElementById('hmWoMonth');
+            var esc2 = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
+            var IC = {
+                cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
+                pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'
+            };
+            var openDay = null;
+            // The chosen day's event(s), in place of the calendar.
+            function showEvents(ds, list) {
+                openDay = ds;
+                var d = E.parse(ds), n = Math.round((d - E.today()) / 864e5), rel = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? 'In ' + n + ' days' : '';
+                evBox.innerHTML = '<button type="button" class="wox-back" data-back>&lsaquo; ' + E.MONF[d.getMonth()] + '</button>' +
+                    '<div class="wox-evd"><b>' + d.getDate() + '</b><span>' + E.DOWF[d.getDay()] + '<br>' + E.MONF[d.getMonth()] + (rel ? ' · ' + rel : '') + '</span></div>' +
+                    list.slice(0, 2).map(function (e) {
+                        var going = E.isGoing(e.id);
+                        return '<article class="wox-e" data-id="' + esc2(e.id) + '"><small>' + esc2((E.TYPES[e.type] || {}).name || 'Event') + ' · hosted by ' + esc2(E.hostOf(e)) + '</small>' +
+                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + esc2([e.time, e.place].filter(Boolean).join(' · ')) + '</p>' +
+                            (list.length === 1 && e.blurb ? '<p class="b">' + esc2(e.blurb) + '</p>' : '') +
+                            '<div class="wox-act"><button type="button" class="wox-go' + (going ? ' on' : '') + '" aria-pressed="' + going + '">' + (going ? 'Going' : 'I&rsquo;m going') + '</button>' +
+                            '<button type="button" class="wox-ic" data-ics aria-label="Add to calendar">' + IC.cal + '</button>' +
+                            '<a class="wox-ic" href="' + esc2(E.mapsUrl(e)) + '" target="_blank" rel="noopener" aria-label="Directions">' + IC.pin + '</a>' +
+                            '<span class="wox-n">' + E.goingCount(e) + ' going</span></div></article>';
+                    }).join('') +
+                    '<a class="wox-more" href="events.html?date=' + ds + '">Full details &rarr;</a>';
+                stage.classList.add('show-ev'); evBox.setAttribute('aria-hidden', 'false'); monthEl.setAttribute('aria-hidden', 'true');
+            }
+            function back() { openDay = null; stage.classList.remove('show-ev'); evBox.setAttribute('aria-hidden', 'true'); monthEl.setAttribute('aria-hidden', 'false'); cal.redraw(); }
+            var cal = VeroEventCal(monthEl, { onOpen: showEvents });
+            evBox.addEventListener('click', function (ev) {
+                if (ev.target.closest('[data-back]')) return back();
+                var art = ev.target.closest('.wox-e'); if (!art) return;
+                var e = E.byId(art.dataset.id); if (!e) return;
+                if (ev.target.closest('[data-ics]')) return E.downloadIcs(e);
+                var go = ev.target.closest('.wox-go');
+                if (go) { var on = !E.isGoing(e.id); E.setGoing(e.id, on); go.classList.toggle('on', on); go.setAttribute('aria-pressed', on); go.innerHTML = on ? 'Going' : 'I&rsquo;m going'; art.querySelector('.wox-n').textContent = E.goingCount(e) + ' going'; }
+            });
+            // Black with white type while the panel is pinned on screen; white again as it leaves.
             if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
                 en.forEach(function (e) { x.classList.toggle('is-dark', e.isIntersecting); });
-            }, { rootMargin: '-35% 0px -35% 0px' }).observe(x);
+            }, { rootMargin: '-35% 0px -35% 0px' }).observe(pin);
         })();
 
         // ----- Find me a good deal ------------------------------------------
@@ -2427,8 +2469,35 @@
     #hmWoStrip.hw { --hw-free: rgba(255,255,255,.6); }
     /* What's on: a panel edge to edge — the line on events, the month (assets/event-cal.css),
        the links — white, turning black with white type while it's on screen. */
-    #hmWoX:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { width: 100vw; max-width: none; margin: 14px 0 0 calc(50% - 50vw); padding: 30px 14px 34px; box-sizing: border-box; background: #fff; color: #16150f;
+    /* Full screen and pinned: the wrapper is taller than the screen, the panel sticks to its top
+       while the extra scrolls past (the way in and the way out both hold it in place). */
+    #hmWoPin:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { position: relative; width: 100vw; max-width: none; height: calc(100vh + 55vh); height: calc(100svh + 55svh); margin: 14px 0 0 calc(50% - 50vw); }
+    #hmWoX:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { position: sticky; top: 0; width: 100%; height: 100vh; height: 100svh; margin: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: center;
+        padding: 96px 14px 80px; box-sizing: border-box; background: #fff; color: #16150f;
         transition: background-color .6s cubic-bezier(0.22, 1, 0.36, 1), color .6s cubic-bezier(0.22, 1, 0.36, 1); }
+    @media (max-height: 760px) { #hmWoX .hm-wo-intro p:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: none; } #hmWoX .hm-wo-intro:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin-bottom: 14px; } }
+    /* The calendar and the chosen day's event share one place, cross-fading. */
+    .hm-wo-stage { display: grid; }
+    .hm-wo-stage > * { grid-area: 1 / 1; min-width: 0; transition: opacity .5s ease, visibility .5s; }
+    #hmWoEv { opacity: 0; visibility: hidden; padding: 0 8px; align-self: start; }
+    .hm-wo-stage.show-ev #hmWoMonth { opacity: 0; visibility: hidden; }
+    .hm-wo-stage.show-ev #hmWoEv { opacity: 1; visibility: visible; }
+    .wox-back:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 0 0 18px; padding: 0 0 3px; background: none; border: 0; border-bottom: 1px solid currentColor; border-radius: 0 !important; color: inherit; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; cursor: pointer; opacity: .8; }
+    .wox-evd { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+    .wox-evd b { font-size: 64px; font-weight: 200; line-height: .9; }
+    .wox-evd span { font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; line-height: 1.7; opacity: .65; }
+    .wox-e { padding: 18px 0; border-top: 1px solid rgba(255,255,255,.14); }
+    .wox-e small { font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: #d9a3ab; }
+    .wox-e h3:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 8px 0 4px; padding: 0; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 26px; font-weight: 200; line-height: 1.15; letter-spacing: 0; text-transform: none; color: inherit; }
+    .wox-e .m { margin: 0; font-size: 11px; opacity: .7; }
+    .wox-e .b { margin: 12px 0 0; font-size: 12px; line-height: 1.65; opacity: .6; }
+    .wox-act { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+    .wox-go:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { padding: 10px 18px; background: #fff; color: #16150f; border: 0; border-radius: 99px !important; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; cursor: pointer; transition: background-color .2s, color .2s; }
+    .wox-go.on:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #6e1f2a; color: #fff; }
+    .wox-ic:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { width: 38px; height: 38px; display: grid; place-items: center; padding: 0; background: none; border: 1px solid rgba(255,255,255,.25); border-radius: 50% !important; color: inherit; cursor: pointer; }
+    .wox-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .wox-n { margin-left: auto; font-size: 10px; opacity: .55; }
+    .wox-more:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: inline-block; margin-top: 6px; padding-bottom: 3px; border-bottom: 1px solid currentColor; color: inherit; text-decoration: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
     #hmWoX.is-dark:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #0f0f0e; color: #fff; }
     #hmWoX .hm-wo-intro:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 0 8px 26px; padding: 0; max-width: 320px; text-align: left; }
     #hmWoX .hm-wo-intro span:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: block; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: #8f8c86; }
