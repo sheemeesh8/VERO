@@ -143,6 +143,8 @@
     .mg-pl .sl { font-size: 11px; color: var(--muted); margin-top: 2px; }
     .mg-pl .mg-price { font-size: 12.5px; text-align: right; }
     /* Shop the look */
+    .mg-look.noimg, .mg-sf:not(:has(.mg-img)) { grid-template-columns: 1fr; }
+    .mg-cover.noimg { height: auto; min-height: 380px; background: #1b1916; }
     .mg-look { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(18px, 3vw, 40px); align-items: stretch; }
     .mg-look > .mg-img { min-height: 520px; }
     .mg-look-list { display: flex; flex-direction: column; }
@@ -315,6 +317,7 @@
     // gallery shot; otherwise its mark on the card ground.
     function pImg(p, lifestyle) {
         var src = lifestyle ? ((p.gallery && p.gallery[0]) || p.cover) : (p.cover || (p.gallery && p.gallery[0]));
+        if (src && !/^(data:|blob:)/.test(src)) src = '';   // no stock photographs in the magazine: a seller's own upload only, else the glyph
         return '<div class="mg-img"><span class="mg-glyph" aria-hidden="true">' + esc(p.icon || '🛍️') + '</span>' +
             (src ? '<img src="' + esc(src) + '" alt="' + esc(p.name) + '" loading="lazy" onerror="this.remove()">' : '') + '</div>';
     }
@@ -382,7 +385,7 @@
     }
     // 6 · shop the look: a photograph beside the pieces in it
     function cardLook(photo, list, title, text) {
-        return '<div class="mg-look mg-s12"><div class="mg-img"><img src="' + esc(photo.img) + '" alt="" loading="lazy"></div>' +
+        return '<div class="mg-look mg-s12' + (photo && photo.img ? '' : ' noimg') + '">' + (photo && photo.img ? '<div class="mg-img"><img src="' + esc(photo.img) + '" alt="" loading="lazy"></div>' : '') +
             '<div class="mg-look-list"><span class="mg-kick red">Shop the look</span><h3 class="mg-serif">' + esc(title) + '</h3><p>' + esc(text) + '</p>' +
             list.map(function (p) {
                 return '<a class="mg-mini mg-hov" href="' + esc(hrefOf(p)) + '">' + pImg(p) +
@@ -535,6 +538,10 @@
             { img: 'assets/hero/art-canvas-light.jpg', tag: 'Canvas', cap: 'Sea and sun, painted flat.' }
         ]
     };
+    // No photographs in the magazine (until it has its own): the stories keep their
+    // words, the photo spots and the Photos tab are left out.
+    Object.keys(STORIES).forEach(function (m) { STORIES[m].forEach(function (s) { s.img = ''; s.body = s.body.filter(function (b) { return !(b && b.img); }); }); });
+    PHOTOS = { fashion: [], art: [] };
     var QUOTES = {
         fashion: [
             { q: 'The best wardrobe is one that has already lived a little.', by: 'The Closet' },
@@ -548,7 +555,7 @@
 
     function words(s) { return s.body.reduce(function (n, b) { var t = typeof b === 'string' ? b : (b.q || b.h || ''); return n + t.split(/\s+/).length; }, 0); }
     function readTime(s) { return Math.max(2, Math.round(words(s) / 200) + 1) + ' min read'; }
-    function storyImg(s) { return '<div class="mg-img"><img src="' + esc(s.img) + '" alt="" loading="lazy"></div>'; }
+    function storyImg(s) { return s.img ? '<div class="mg-img"><img src="' + esc(s.img) + '" alt="" loading="lazy"></div>' : ''; }
 
     function storyFeature(s, span) {
         return '<article class="mg-sf mg-hov ' + (span || 'mg-s8') + '" data-story="' + esc(s.id) + '" tabindex="0" role="link">' + storyImg(s) +
@@ -566,6 +573,7 @@
             '<h3 class="mg-serif">' + esc(s.title) + '</h3><p>' + esc(s.dek) + '</p><span class="mg-read">Read · ' + readTime(s) + '</span></article>';
     }
     function photo(ph, cls) {
+        if (!ph || !ph.img) return '';
         return '<figure class="mg-ph ' + (cls || 'mg-s12') + '"><div class="mg-img"><img src="' + esc(ph.img) + '" alt="' + esc(ph.cap) + '" loading="lazy"></div>' +
             '<figcaption><b>' + esc(ph.tag) + '</b><span>' + esc(ph.cap) + '</span></figcaption></figure>';
     }
@@ -573,7 +581,7 @@
         return '<div class="mg-q ' + (span || 'mg-s4') + '"><span class="mk mg-serif">“</span><blockquote class="mg-serif">' + esc(q.q) + '</blockquote><cite>' + esc(q.by) + '</cite></div>';
     }
     function head(title, note) { return '<div class="mg-head"><h2 class="mg-serif">' + esc(title) + '</h2>' + (note ? '<span>' + esc(note) + '</span>' : '') + '</div>'; }
-    function row(html, cls) { return '<section class="mg-row' + (cls ? ' ' + cls : '') + '">' + html + '</section>'; }
+    function row(html, cls) { if (!html) return ''; return '<section class="mg-row' + (cls ? ' ' + cls : '') + '">' + html + '</section>'; }
 
     // ---- Issue state ----------------------------------------------------------
     var st = { mode: 'fashion', tab: 'all' };
@@ -606,7 +614,7 @@
         var withPhoto = function (p) { return !!(p.cover || (p.gallery && p.gallery[0])); };
 
         // Cover story
-        out.push('<a class="mg-cover" data-story="' + esc(lead.id) + '" href="#" role="link"><img src="' + esc(lead.img) + '" alt="">' +
+        out.push('<a class="mg-cover' + (lead.img ? '' : ' noimg') + '" data-story="' + esc(lead.id) + '" href="#" role="link">' + (lead.img ? '<img src="' + esc(lead.img) + '" alt="">' : '') +
             '<div class="mg-cover-top"><span class="mg-kick">' + esc(issueName(mode)) + '</span><span class="mg-kick">' + esc(issueDate()) + '</span></div>' +
             '<div class="mg-cover-in"><span class="mg-kick">Cover story · ' + esc(lead.kicker) + '</span><h1 class="mg-serif">' + esc(lead.title) + '</h1>' +
             '<p>' + esc(lead.dek) + '</p><span class="mg-cta inv">Read the story →</span></div></a>');
@@ -686,7 +694,7 @@
     }
 
     // ---- Render ---------------------------------------------------------------
-    var TABS = [['all', 'All'], ['pieces', 'Pieces'], ['stories', 'Stories'], ['photos', 'Photos']];
+    var TABS = [['all', 'All'], ['pieces', 'Pieces'], ['stories', 'Stories']];
     function render() {
         var root = document.getElementById('magRoot');
         var m = st.mode;
@@ -730,7 +738,7 @@
         rd.innerHTML =
             '<div class="mg-rbar"><button type="button" class="mg-back" data-act="back">' + ICON.back + 'Back to the issue</button>' +
             '<span class="mg-kick">' + esc(issueName(mode)) + '</span><span class="mg-prog"></span></div>' +
-            '<div class="mg-img mg-r-hero"><img src="' + esc(s.img) + '" alt=""></div>' +
+            (s.img ? '<div class="mg-img mg-r-hero"><img src="' + esc(s.img) + '" alt=""></div>' : '') +
             '<header class="mg-r-head"><span class="mg-kick red">' + esc(s.kicker) + '</span><h1 class="mg-serif">' + esc(s.title) + '</h1>' +
             '<p class="dek">' + esc(s.dek) + '</p><div class="mg-meta">By ' + esc(s.by) + ' · ' + readTime(s) + '</div></header>' +
             '<div class="mg-r-body">' + body + '</div>' +
