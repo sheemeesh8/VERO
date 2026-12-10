@@ -429,8 +429,7 @@
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
     <link rel="stylesheet" href="assets/home.css?v=20261210a">
     <link rel="stylesheet" href="assets/week-strip.css?v=3">
-    <link rel="stylesheet" href="assets/day-slider.css?v=2">
-    <link rel="stylesheet" href="assets/event-board.css?v=6">
+    <link rel="stylesheet" href="assets/event-cal.css?v=1">
     <link rel="stylesheet" href="assets/event-day.css?v=8">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=noguides1">
     <link rel="stylesheet" href="assets/site-font.css?v=4">
@@ -754,14 +753,15 @@
                  same events as the events page). Pick a day on the calendar to see what's on;
                  each event opens the events page on that date. -->
             <section class="hm-wo" id="hmWhatsOn" aria-labelledby="hmWoTitle">
-                <div class="hm-wo-head"><h2 id="hmWoTitle">What&rsquo;s on</h2><a class="hm-wo-all" href="events.html">Full calendar</a><button type="button" class="hm-wo-find" id="hmWoFindBtn" aria-label="Search events" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><svg class="ph-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><label class="hm-wo-findbox" hidden><input type="search" id="hmWoFind" data-usearch="done" placeholder="Find markets, fairs, pop-ups" aria-label="Find events" enterkeyhint="search" autocomplete="off"></label>
-                <!-- The events board (assets/event-board.js): hello, search and the upcoming events
-                     as cards on the dark fabric, the categories; then the days, three to a slide. -->
-                <div class="hm-wo-board" id="hmWoBoard"></div><div class="hm-wo-pick"><h3>Pick a day</h3><a href="event-host.html">Add event</a></div><div id="hmWoDays"></div>
-                <!-- The chosen day, exactly as on the events page: its event as a card with
-                     round corners and its host's pieces, or "No events on this day"
-                     (assets/event-day.js). -->
-                <div class="hm-wo-day" id="hmWoDay"></div>
+                <div class="hm-wo-head"><h2 id="hmWoTitle">What&rsquo;s on</h2><a class="hm-wo-all" href="events.html">Full calendar</a></div>
+                <!-- As on the events page (assets/event-cal.js): a month with a dot on each day that
+                     has something on; tapping one opens its event. The panel turns black with white
+                     type once it's on screen. -->
+                <div class="hm-wo-x" id="hmWoX">
+                    <div class="hm-wo-intro"><span>Markets · fairs · pop-ups</span><p>Meet moravchick sellers in person: see the pieces up close, try them on, and buy on the spot.</p></div>
+                    <div id="hmWoMonth"></div>
+                    <nav class="hm-wo-links"><a href="event-host.html">Host an event</a><a href="my-events.html">My events</a></nav>
+                </div>
             </section>
             <div class="hm-slot" data-slot="t2"></div>   <!-- six pieces -->
 
@@ -887,8 +887,7 @@
     <script src="assets/events-data.js?v=3"></script>
     <script src="assets/seg-digits.js?v=1"></script>
     <script src="assets/week-strip.js?v=1"></script>
-    <script src="assets/day-slider.js?v=2"></script>
-    <script src="assets/event-board.js?v=2"></script>
+    <script src="assets/event-cal.js?v=1"></script>
     <script src="assets/event-day.js?v=6"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261210b" defer></script>
@@ -1590,30 +1589,15 @@
             showResults(title, list, empty);
             var top = document.querySelector('.hm-search'); if (top) window.scrollTo({ top: top.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
         }
-        // ----- What's on: the dot calendar and the chosen day, as on the events page -----
+        // ----- What's on: the month (assets/event-cal.js), as on the events page -----
         (function whatsOn() {
-            var E = window.veroEvents, host = document.getElementById('hmWhatsOn');
-            if (!E || !host || !window.VeroEventDay) return;
-            var todayIso = E.iso(E.today());
-            var dayView = VeroEventDay(document.getElementById('hmWoDay'));
-            // The next four weeks, three days to a slide (assets/day-slider.js).
-            var slider = VeroDaySlider(document.getElementById('hmWoDays'), { selected: todayIso, onSelect: function (ds) { dayView.show(ds); } });
-            var board = window.VeroEventBoard && VeroEventBoard(document.getElementById('hmWoBoard'), { kicker: 'Markets · fairs · pop-ups', onPick: function (e) {
-                slider.select(e.date);
-                var d = document.getElementById('hmWoDay'); window.scrollTo({ top: d.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
-            } });
-            // The section's header search: the icon opens a field under the heading; it filters the cards.
-            (function () {
-                var btn = document.getElementById('hmWoFindBtn'), box = host.querySelector('.hm-wo-findbox'), inp = document.getElementById('hmWoFind');
-                if (!btn || !board) return;
-                btn.addEventListener('click', function () {
-                    var open = box.hidden; box.hidden = !open; btn.classList.toggle('on', open); btn.setAttribute('aria-expanded', open);
-                    if (!open && inp.value) { inp.value = ''; board.setQuery(''); }
-                });
-                inp.addEventListener('input', function () { board.setQuery(inp.value); });
-                inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
-            })();
-            dayView.show(todayIso);
+            var host = document.getElementById('hmWhatsOn'), x = document.getElementById('hmWoX');
+            if (!window.veroEvents || !host || !window.VeroEventCal) return;
+            VeroEventCal(document.getElementById("hmWoMonth"));
+            // Black with white type while the panel is on screen; back to white as it leaves.
+            if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+                en.forEach(function (e) { x.classList.toggle('is-dark', e.isIntersecting); });
+            }, { rootMargin: '-35% 0px -35% 0px' }).observe(x);
         })();
 
         // ----- Find me a good deal ------------------------------------------
@@ -2439,21 +2423,17 @@
     #hmWoCal > *:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { position: relative; z-index: 1; }
     /* Two weeks, no swiping (assets/week-strip.css): on the glass, the free days are frosted white. */
     #hmWoStrip.hw { --hw-free: rgba(255,255,255,.6); }
-    /* What's on: the events board edge to edge (assets/event-board.css), then the days. */
-    #hmWoBoard:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { width: 100vw; max-width: none; margin: 14px 0 0 calc(50% - 50vw); }
-    /* The section's search, in its heading row: an icon that opens a field under it. */
-    .hm-wo-find:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -6px 0 0; padding: 0; border: 0; background: none; color: #16150f; cursor: pointer; align-self: center; }
-    .hm-wo-find svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-    .hm-wo-find .ph-x, .hm-wo-find.on svg:first-child { display: none; }
-    .hm-wo-find.on .ph-x { display: block; }
-    .hm-wo-findbox:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: flex; align-items: center; height: 42px; margin: 12px 0 0; padding: 0 14px; background: #F2F2F2; border-radius: 12px !important; }
-    .hm-wo-findbox[hidden] { display: none !important; }
-    .hm-wo-findbox input:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 13px; color: #16150f; -webkit-appearance: none; appearance: none; }
-    .hm-wo-findbox input::-webkit-search-cancel-button { display: none; }
-    .hm-wo-pick { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 12px; }
-    .hm-wo-pick h3:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 0; padding: 0; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #16150f; }
-    .hm-wo-pick a:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { color: #6e1f2a; text-decoration: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 8.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; padding-bottom: 2px; border-bottom: 1px solid rgba(110,31,42,.35); }
-    #hmWoDays:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 0 calc(-1 * var(--hm-g, 20px)); }
+    /* What's on: a panel edge to edge — the line on events, the month (assets/event-cal.css),
+       the links — white, turning black with white type while it's on screen. */
+    #hmWoX:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { width: 100vw; max-width: none; margin: 14px 0 0 calc(50% - 50vw); padding: 30px 14px 34px; box-sizing: border-box; background: #fff; color: #16150f;
+        transition: background-color .6s cubic-bezier(0.22, 1, 0.36, 1), color .6s cubic-bezier(0.22, 1, 0.36, 1); }
+    #hmWoX.is-dark:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #0f0f0e; color: #fff; }
+    #hmWoX .hm-wo-intro:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 0 8px 26px; padding: 0; max-width: 320px; text-align: left; }
+    #hmWoX .hm-wo-intro span:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: block; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: #8f8c86; }
+    #hmWoX .hm-wo-intro p:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 10px 0 0; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 12px; line-height: 1.65; color: #3d3a35; text-transform: none; letter-spacing: 0; transition: color .6s; }
+    #hmWoX.is-dark .hm-wo-intro p:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { color: rgba(255,255,255,.6); }
+    .hm-wo-links { display: flex; gap: 24px; margin: 26px 8px 0; }
+    .hm-wo-links a:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { padding-bottom: 3px; border-bottom: 1px solid currentColor; color: inherit; text-decoration: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
     /* As tall as the hero (90% of the screen, as the events page's hero), the fabric
        starting sharp at the top, the calendar low in it, fading to white only below. */
     #hmWoCal:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { height: 60vh; height: 60svh; min-height: 560px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end;
