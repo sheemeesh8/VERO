@@ -33,7 +33,7 @@
                 '<article class="ev-card" aria-live="polite"></article>' +
                 // Who's coming, right under the card: round profile pictures, the name under each; a tap opens that seller's pieces.
                 '<section class="ev-ppl" hidden><div class="ev-shop-head"><h2>Who’s coming</h2><span></span></div>' +
-                    '<div class="ev-ppl-rail" role="list"></div>' +
+                    '<div class="ev-ppl-rail" role="list"></div><div class="ev-ppl-dots" aria-hidden="true"></div>' +
                     '<div class="ev-ppl-shop" hidden><div class="ev-shop-head"><h2></h2><button type="button" class="ev-ppl-x" data-ppl-close aria-label="Close">×</button></div><div class="ev-rail"></div></div>' +
                 '</section>' +
                 '<section class="ev-shop"><div class="ev-shop-head"><h2>From the host</h2><span></span></div><div class="ev-rail"></div></section>' +
@@ -101,13 +101,18 @@
             var box = q('.ev-ppl');
             box.hidden = !people.length;
             q('.ev-ppl > .ev-shop-head span').textContent = people.length > 1 ? (people.length - 1) + (people.length === 2 ? ' seller' : ' sellers') + ' + host' : 'host';
-            q('.ev-ppl-rail').innerHTML = people.map(function (a, i) {
+            var cells = people.map(function (a, i) {
                 var pic = a.you ? E.hostPic({ own: true }) : E.hostPic({ host: a.name });
                 return '<button type="button" class="ev-p" role="listitem" data-ppl="' + i + '" aria-pressed="false" style="--i:' + i + '">' +
                     '<span class="ev-av"' + (pic ? '' : ' style="' + avBg(a.name) + '"') + '>' +
                         (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc(initials(a.name))) + '</span>' +
                     '<span class="ev-p-n">' + esc(a.you ? 'You' : a.name) + '</span>' + (a.host ? '<span class="ev-p-h">Host</span>' : '') + '</button>';
-            }).join('');
+            });
+            // Two sellers to a slide, snapping slide by slide; dots under it when there's more than one.
+            var pages = [];
+            for (var k = 0; k < cells.length; k += 2) pages.push('<div class="ev-pp">' + cells[k] + (cells[k + 1] || '') + '</div>');
+            q('.ev-ppl-rail').innerHTML = pages.join('');
+            q('.ev-ppl-dots').innerHTML = pages.length > 1 ? pages.map(function (x, k) { return '<i' + (k ? '' : ' class="on"') + '></i>'; }).join('') : '';
             q('.ev-ppl-rail').scrollLeft = 0;
             q('.ev-ppl-shop').hidden = true;
         }
@@ -174,6 +179,10 @@
                 shopTimer = setTimeout(function () { renderShop(e); renderPeople(e); }, 120);
             }
         }
+        q('.ev-ppl-rail').addEventListener('scroll', function () {
+            var r = this, n = Math.round(r.scrollLeft / (r.clientWidth || 1));
+            [].forEach.call(el.querySelectorAll('.ev-ppl-dots i'), function (d, k) { d.classList.toggle('on', k === n); });
+        }, { passive: true });
         el.addEventListener('click', function (ev) {
             var t;
             if ((t = ev.target.closest('[data-ppl]'))) { openPerson(+t.getAttribute('data-ppl')); return; }
