@@ -1592,7 +1592,30 @@
             if (!E || !host || !window.VeroDotCalendar || !window.VeroEventDay) return;
             var todayIso = E.iso(E.today());
             var dayView = VeroEventDay(document.getElementById('hmWoDay'));
-            VeroDotCalendar(host, { selected: todayIso, onSelect: function (ds) { dayView.show(ds); } });
+            // Two weeks in two rows of seven (this week and next), no swiping:
+            // today ringed in navy, event days black, the chosen day white with a ring.
+            var has = {}; E.all().forEach(function (e) { has[e.date] = 1; });
+            var mon = E.today(); mon.setDate(mon.getDate() - (mon.getDay() + 6) % 7);
+            var days = []; for (var i = 0; i < 14; i++) { var d = new Date(mon); d.setDate(mon.getDate() + i); days.push(d); }
+            var m1 = E.MONF[days[0].getMonth()], m2 = E.MONF[days[13].getMonth()];
+            var sel = todayIso;
+            function render() {
+                var h = '<div class="hw-head">' + (m1 === m2 ? m1 : m1 + ' \u2013 ' + m2) + '</div><div class="hw-two">';
+                ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach(function (x) { h += '<span class="hw-h">' + x + '</span>'; });
+                days.forEach(function (d, i) {
+                    if (i === 0) h += '<span class="hw-lbl">This week</span>';
+                    if (i === 7) h += '<span class="hw-lbl">Next week</span>';
+                    var ds = E.iso(d), past = ds < todayIso;
+                    var cls = 'hw-c' + (past ? ' past' : '') + (has[ds] ? ' ev' : '') + (ds === todayIso ? ' today' : '') + (ds === sel ? ' on' : '');
+                    h += '<button type="button" class="' + cls + '" data-d="' + ds + '"' + (past ? ' disabled' : '') + ' aria-pressed="' + (ds === sel) + '" aria-label="' + E.DOWF[d.getDay()] + ' ' + d.getDate() + (has[ds] ? ', event' : '') + '">' + d.getDate() + '</button>';
+                });
+                host.innerHTML = h + '</div>';
+            }
+            host.addEventListener('click', function (ev) {
+                var c = ev.target.closest('.hw-c[data-d]'); if (!c || c.disabled) return;
+                sel = c.getAttribute('data-d'); render(); dayView.show(sel);
+            });
+            render();
             dayView.show(todayIso);
         })();
 
@@ -2398,6 +2421,18 @@
         padding-left: 30px; padding-right: 30px; padding-bottom: 70px; box-sizing: border-box; background: #fff !important; }
     #hmWoCal .dc-nav:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8) { padding-top: 6px; }
     #hmWoCal > *:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { position: relative; z-index: 1; }
+    /* Two weeks, no swiping. */
+    #hmWoCal .hw-head:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: #3d3a35; text-align: center; margin: 0 0 12px; }
+    #hmWoCal .hw-two:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px 6px; }
+    #hmWoCal .hw-h:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { text-align: center; font-size: 10px; color: #3d3a35; padding-bottom: 2px; }
+    #hmWoCal .hw-lbl:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { grid-column: 1 / -1; font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #3d3a35; margin-top: 4px; }
+    #hmWoCal .hw-c:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { aspect-ratio: 1; width: 100%; padding: 0; border: 0; border-radius: 50% !important; clip-path: circle(50%); display: grid; place-items: center;
+        background: rgba(255,255,255,.6); color: #141412; font: inherit; font-size: 13px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    #hmWoCal .hw-c.past:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { opacity: .4; cursor: default; }
+    #hmWoCal .hw-c.ev:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { background: #141412; color: #fff; }
+    #hmWoCal .hw-c.today:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { box-shadow: inset 0 0 0 1.5px #1f2a44; color: #1f2a44; font-weight: 700; }
+    #hmWoCal .hw-c.ev.today:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { color: #fff; box-shadow: inset 0 0 0 2px #1f2a44; }
+    #hmWoCal .hw-c.on:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) { background: #fff; color: #141412; box-shadow: inset 0 0 0 1.5px #141412; font-weight: 700; }
 </style>
 <script>
 (function layoutC() {
