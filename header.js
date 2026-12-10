@@ -1456,6 +1456,15 @@
         /* Matching pieces as the site's product cards, two to a row. */
         .vs-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; padding-top: 14px; }
         .vs-cards .product-card { width: 100%; margin: 0; }
+        /* Recommendations on the starting point: the sellers slider, then pieces by category. */
+        .vs-recs { margin-top: 34px; }
+        .vs-recs .vs-head { margin-top: 30px; }
+        .vs-recs .vs-head:first-child { margin-top: 0; }
+        .vs-srail { display: flex; gap: 16px; margin: 14px 0 0; padding: 0 0 4px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .vs-srail::-webkit-scrollbar { display: none; }
+        .vs-scard { flex: 0 0 78px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; scroll-snap-align: start; text-decoration: none; color: #111; }
+        .vs-scard .vs-ava { width: 72px; height: 72px; margin: 0; font-size: 24px; font-weight: 300; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+        .vs-scard b { max-width: 100%; font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         @media (min-width: 700px) { .vs-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         .vs-empty { padding: 54px 0 10px; text-align: center; }
         .vs-empty-t { font-size: 20px; font-weight: 300; letter-spacing: 0.3px; }
@@ -2195,6 +2204,7 @@
                     + popular.map(t => `<button class="vs-chip" type="button" data-vs="term" data-term="${vspEscape(t)}">${vspEscape(t)}</button>`).join('') + `</div>`;
             }
             if (all.length) html += `<button class="vs-filterbtn" type="button" data-vs="f-open">Filter</button>`;
+            if (all.length) html += vsRecsHTML(all, users);
         } else if (!hits.length) {
             html = vsEmpty(vs.q, 'pieces', popular.slice(0, 5));
         } else if (!narrowed.length) {
@@ -2241,6 +2251,40 @@
 
     // Results as the site's own product cards, two to a row. Falls back to the
     // plain rows if the card renderer is not there.
+    // The starting point's recommendations: sellers to follow as a slider (a round profile
+    // picture, the name under it), then pieces picked for you, by category (the mode's own).
+    // The demo shops' profile pictures (the same photos the events page uses for its hosts).
+    const VS_SELLER_PICS = {
+        'Vintage Vault': 'assets/hero/rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
+        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/rail-unisex.jpg',
+        'Sole Society': 'assets/hero/rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
+        'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg'
+    };
+    const VS_ART_CATS = ['Furniture', 'Lighting', 'Ceramics', 'Wall Art', 'Mirrors', 'Rugs', 'Sculpture', 'Textiles'];
+    function vsRecsHTML(all, users) {
+        const art = document.body.dataset.mode === 'art';
+        const mine = all.filter(p => (VS_ART_CATS.indexOf(p.category) > -1) === art);
+        const sellers = users.filter(u => u.items).sort((a, b) => b.items - a.items).slice(0, 10);
+        let html = '';
+        if (sellers.length) {
+            html += `<div class="vs-head">Sellers for you</div><div class="vs-srail">` + sellers.map(u => {
+                const pic = VS_SELLER_PICS[u.name];
+                return `<a class="vs-scard" href="index.html?seller=${encodeURIComponent(u.name)}">
+                        <span class="vs-ava" style="${pic ? `background:#F2F2F2 url('${pic}') center/cover no-repeat;` : vspAvatarStyle(u.name)}">${pic ? '' : vspEscape(u.name[0] || '?')}</span>
+                        <b>${vspEscape(u.name)}</b>
+                    </a>`;
+            }).join('') + `</div>`;
+        }
+        const by = {}, order = [];
+        mine.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach(p => {
+            const c = p.category || 'More'; if (!by[c]) { by[c] = []; order.push(c); } by[c].push(p);
+        });
+        order.sort((a, b) => by[b].length - by[a].length).slice(0, 6).forEach(c => {
+            html += `<div class="vs-head vs-rec-h">${vspEscape(c)} <button class="vs-link" type="button" data-vs="term" data-term="${vspEscape(c)}">See all</button></div>`
+                + vsCardsHTML(by[c].slice(0, 4).map(p => ({ p: p })), []);
+        });
+        return html ? `<div class="vs-recs">` + html + `</div>` : '';
+    }
     function vsCardsHTML(list, tokens) {
         const vc = window.veroCollections;
         if (!vc || typeof vc.cardHTML !== 'function') return list.map(h => vsProductRow(h.p, tokens)).join('');
