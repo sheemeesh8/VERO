@@ -18,7 +18,7 @@
         var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
         var todayIso = E.iso(E.today());
         var has = {}; E.all().forEach(function (e) { (has[e.date] = has[e.date] || []).push(e); });
-        var n = opts.days || 30, days = [], t0 = E.today();
+        var n = opts.days || 42, days = [], t0 = E.today();
         for (var i = 0; i < n; i++) { var d = new Date(t0); d.setDate(t0.getDate() + i); days.push(d); }
         var last = E.iso(days[days.length - 1]);
         var sel = opts.selected && opts.selected >= todayIso && opts.selected <= last ? opts.selected : todayIso;
@@ -51,6 +51,10 @@
         // Open on the slide that holds the chosen day.
         var idx = Math.floor(Math.round((E.parse(sel) - E.parse(todayIso)) / 864e5) / 3);
         if (idx) requestAnimationFrame(function () { rail.scrollLeft = idx * rail.clientWidth; mark(); });
-        return { select: function (ds) { choose(ds); }, get selected() { return sel; } };
+        function reveal(ds, smooth) {
+            var k = Math.floor(Math.round((E.parse(ds) - E.parse(todayIso)) / 864e5) / 3);
+            if (k >= 0) rail.scrollTo({ left: k * rail.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+        }
+        return { select: function (ds) { choose(ds); reveal(ds, true); }, get selected() { return sel; } };
     };
 })();
