@@ -833,7 +833,7 @@
         #siteHeader .icon-wrap { position: relative; display: inline-flex; }
         #siteHeader .badge {
             position: absolute; top: 4px; right: 8px;
-            background: #EB2323; color: #fff; font-size: 9.17px; font-weight: 700;
+            background: #6e1f2a; color: #fff; font-size: 9.17px; font-weight: 700;
             min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: none;
             align-items: center; justify-content: center; line-height: 1;
             border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.22);
@@ -961,8 +961,8 @@
         .vero-drawer-nav a.secondary:hover { color: #000; transform: translateX(6px); }
         .vero-drawer-nav a.secondary.action { align-items: center; gap: 9px; color: #000; }
         /* My Profile (the personal-area link) stands out in red. */
-        .vero-drawer-nav a.secondary#veroAreaLink { color: #c8102e; }
-        .vero-drawer-nav a.secondary#veroAreaLink:hover { color: #9d0c24; }
+        .vero-drawer-nav a.secondary#veroAreaLink { color: #6e1f2a; }
+        .vero-drawer-nav a.secondary#veroAreaLink:hover { color: #6e1f2a; }
         .vero-drawer-nav a.secondary.action svg { flex: none; }
 
         /* ===== Menu items — staggered entrance =====
@@ -1058,7 +1058,7 @@
         .vero-drawer-social svg { width: 22px; height: 22px; }
         .vero-drawer-social .badge {
             position: absolute; top: -6px; right: -8px;
-            background: #EB2323; color: #fff; font-size: 9.17px; font-weight: 700;
+            background: #6e1f2a; color: #fff; font-size: 9.17px; font-weight: 700;
             min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; display: none;
             align-items: center; justify-content: center; line-height: 1;
             border: 2px solid #f3f3f3;
@@ -1102,7 +1102,7 @@
             display: grid; place-items: center; font-size: 13px; font-weight: 600; letter-spacing: .5px; color: #1b1916; }
         .vd-e .vd-me-t { display: grid; gap: 3px; min-width: 0; }
         .vd-e .vd-me-t b { font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .vd-e .vd-me-t small { font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: #b8433a; }
+        .vd-e .vd-me-t small { font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: #6e1f2a; }
         /* The account block: a round profile picture, the numbers on a slider beside it,
            and the Change profile button under them. */
         .vd-e .vd-acct { display: grid; gap: 14px; padding: 2px 0 4px; }
@@ -1351,7 +1351,7 @@
         }
         .vs-row-end { flex: none; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: right; }
         .vs-row-end s { display: block; font-size: 11px; color: #a09c94; }
-        .vs-row-end em { font-style: normal; color: #b3261e; }
+        .vs-row-end em { font-style: normal; color: #6e1f2a; }
         .vs-count { color: #8a877f; font-size: 12px; }
         .vs-chev { flex: none; color: #c3bfb7; font-size: 18px; line-height: 1; }
         .vs-x { flex: none; width: 30px; height: 30px; margin: -6px -6px -6px 0; color: #a09c94; font-size: 17px; line-height: 1; }
@@ -1386,7 +1386,7 @@
         .vs-ucard-name { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .vs-ucard-price { margin-top: -3px; font-size: 12px; color: #3c3935; }
         .vs-ucard-price s { color: #9a958c; }
-        .vs-ucard-price em { font-style: normal; color: #B3433B; }
+        .vs-ucard-price em { font-style: normal; color: #6e1f2a; }
         .vs-ucard.hi { outline: 1px solid #111; outline-offset: 4px; border-radius: 14px; }
 
         .vs-chips { display: flex; flex-wrap: wrap; gap: 6px 22px; padding-top: 8px; }
