@@ -673,7 +673,15 @@
             <!-- The two pictures side by side: the rack (Clothing) and the table (Art). The
                  switch slides them sideways, only the pictures; the words stay put. -->
             <div class="hm-pic hm-pic-rack" aria-hidden="true"></div>
-            <div class="hm-pic hm-pic-art" aria-hidden="true"></div>
+            <!-- Art: a slider — the brooch, then New Arrivals (a tap opens the new pieces). -->
+            <div class="hm-pic hm-pic-art" id="hmArtSlider" aria-label="Art highlights">
+                <div class="hm-as-track">
+                    <div class="hm-as-slide" style="background-image:url('assets/hero/home-brooch.jpg?v=1')" aria-hidden="true"></div>
+                    <a class="hm-as-slide hm-as-new" href="category.html?cat=new" aria-label="New arrivals — shop now"
+                       style="background-image:url('assets/hero/new-arrivals.jpg?v=1')"></a>
+                </div>
+                <div class="hm-as-dots" aria-hidden="true"><i class="on"></i><i></i></div>
+            </div>
             <div class="hm-words" id="hmHeroWords">
                 <div class="hm-w-brand"><span class="hm-w-mark" data-peacock-game role="button" tabindex="0" aria-label="moravchick. Tap to play Peacock Hunt"></span><span class="hm-w-slogan">straight fashion</span>
                     <!-- A greeting under the slogan: "hey" and the first name from the personal details. -->
@@ -2334,7 +2342,24 @@
        Both are full scenes, so each covers the whole hero. */
     .hm-pic-rack { background-image: url('assets/hero/home-sunglasses.jpg?v=1'); transform: translateX(0); }
     .hm-pic-art { background-image: url('assets/hero/home-brooch.jpg?v=1'); transform: translateX(100%); }
-    .hm-pic-rack, .hm-pic-art { background-size: cover; background-position: center 70%; }
+    .hm-pic-rack { background-size: cover; background-position: center 70%; }
+    /* The Art slider: slides side by side in a track, swiped or turned every 5s. */
+    .hm-pic-art { background: none !important; overflow: hidden; }
+    html[data-hero-pic="art"] .hm-pic-art { pointer-events: auto; }
+    .hm-as-track { display: flex; height: 100%; transition: transform .7s cubic-bezier(.65,0,.25,1); touch-action: pan-y; }
+    .hm-as-slide { flex: 0 0 100%; height: 100%; background: no-repeat center 70% / cover; display: block; }
+    .hm-as-new { background-position: center center; cursor: pointer; }
+    .hm-as-dots { position: absolute; left: 0; right: 0; bottom: 2.4%; display: flex; justify-content: center; gap: 7px; z-index: 7; pointer-events: none; }
+    .hm-as-dots i { width: 6px; height: 6px; border-radius: 50% !important; clip-path: circle(50%); background: rgba(255,255,255,.5); transition: background .3s; }
+    .hm-as-dots i.on { background: #fff; }
+    /* On New Arrivals the poster carries its own words, so the hero's words step aside. */
+    #hmHeroWords { transition: opacity .4s ease; }
+    html[data-hero-pic="art"].hm-as-on-new #hmHeroWords { opacity: 0 !important; pointer-events: none; }
+    html[data-hero-pic="art"].hm-as-on-new #hmHeroWords * { pointer-events: none !important; }
+    @media (prefers-reduced-motion: reduce) { .hm-as-track { transition: none; } }
+    /* Over the poster's white the header goes back to black. */
+    html.hm-as-on-new[data-hero-pic="art"]:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) #siteHeader:not(.scrolled) .logo .logo-script, html.hm-as-on-new[data-hero-pic="art"]:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) #siteHeader:not(.scrolled) .header-left > a, html.hm-as-on-new[data-hero-pic="art"]:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) #siteHeader:not(.scrolled) .icon-btn, html.hm-as-on-new[data-hero-pic="art"]:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) #siteHeader:not(.scrolled) .logo .logo-mark { color: #1b1916 !important; }
+    html.hm-as-on-new[data-hero-pic="art"]:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) #siteHeader:not(.scrolled) .icon-btn svg { stroke: #1b1916 !important; }
     html[data-hero-pic="art"] .hm-pic-rack { transform: translateX(-100%); }
     html[data-hero-pic="art"] .hm-pic-art { transform: translateX(0); }
     @media (prefers-reduced-motion: reduce) { .hm-pic { transition: none; } }
@@ -2494,6 +2519,39 @@
     }, true);
     if (window.MutationObserver) new MutationObserver(function () { set(document.body.getAttribute('data-mode')); })
         .observe(document.body, { attributes: true, attributeFilter: ['data-mode'] });
+})();
+(function artSlider() {
+    var box = document.getElementById('hmArtSlider'); if (!box) return;
+    var track = box.querySelector('.hm-as-track'), dots = box.querySelectorAll('.hm-as-dots i');
+    var n = track.children.length, i = 0, timer = 0, root = document.documentElement;
+    function go(k) {
+        i = (k + n) % n;
+        track.style.transform = 'translateX(' + (-100 * i) + '%)';
+        dots.forEach(function (d, j) { d.classList.toggle('on', j === i); });
+        root.classList.toggle('hm-as-on-new', track.children[i].classList.contains('hm-as-new'));
+    }
+    function isArt() { return root.getAttribute('data-hero-pic') === 'art'; }
+    function play() { clearInterval(timer); timer = setInterval(function () { if (isArt() && !document.hidden) go(i + 1); }, 5000); }
+    // Swipe left / right; a short tap still follows the New Arrivals link.
+    var x0 = null, y0 = 0, moved = false;
+    box.addEventListener('pointerdown', function (e) { x0 = e.clientX; y0 = e.clientY; moved = false; }, { passive: true });
+    box.addEventListener('pointerup', function (e) {
+        if (x0 === null) return;
+        var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; go(i + (dx < 0 ? 1 : -1)); play(); }
+    });
+    // A swipe is not a tap; a tap on New Arrivals opens the new pieces (handled here,
+    // since the hero's own tap handling would otherwise swallow the link).
+    box.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (moved) { moved = false; return; }
+        var a = e.target.closest && e.target.closest('.hm-as-new');
+        if (a) location.href = a.getAttribute('href');
+    }, true);
+    // Entering or leaving Art starts the slider again from its first slide.
+    if (window.MutationObserver) new MutationObserver(function () { go(0); play(); })
+        .observe(root, { attributes: true, attributeFilter: ['data-hero-pic'] });
+    go(0); play();
 })();
 (function heroModes() {
     // The Clothing / Art words under the slogan drive the page's own switch (the pill),
