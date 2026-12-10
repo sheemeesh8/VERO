@@ -2402,6 +2402,7 @@
             if (window.veroCollections) toFilter();                         // data already here (e.g. the feed)
             else vsEnsureData(function () { vsRender(); toFilter(); });      // otherwise wait for it
         } else {
+            if (opts && opts.q) { input.value = opts.q; input.dispatchEvent(new Event('input')); }   // carry what was typed
             input.focus();                     // straight to typing, keyboard up on phones
         }
     };
