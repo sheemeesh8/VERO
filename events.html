@@ -34,125 +34,233 @@
 <link rel="stylesheet" href="assets/site-font.css?v=4">
 <link rel="stylesheet" href="assets/old-money.css?v=5">
 <link rel="stylesheet" href="assets/editorial.css?v=20261203a">
-<link rel="stylesheet" href="assets/day-slider.css?v=2">
-<link rel="stylesheet" href="assets/event-board.css?v=6">
 <link rel="stylesheet" href="assets/event-day.css?v=8">
 <style>
-  /* ---- Events: the home hero (Art), the calendar, the event, the host's pieces. ---- */
-  :root { --ink: #16150f; --muted: rgba(22,21,15,0.62); --faint: rgba(22,21,15,0.42); --line: rgba(22,21,15,0.14);
-          --ground: #F2F2F2; --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+  /* ---- Events: a short intro on white; then the month calendar, which sticks under the
+     header — and once it does, the whole page turns black with white type. Under it every
+     upcoming event as a ticket, by day; tapping one opens its day in a sheet. ---- */
+  :root { --ink: #16150f; --ease: cubic-bezier(0.22, 1, 0.36, 1); --hd: calc(env(safe-area-inset-top, 0px) + 64px); }
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { min-height: 100%; }
-  body { font-family: 'Raleway', 'Inter', 'Segoe UI', Arial, sans-serif; background: #fff; color: var(--ink);
-         font-size: 12px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
-  button { font: inherit; color: inherit; }
+  body { --bg: #fff; --fg: #16150f; --soft: #8f8c86; --dim: #cfcac2; --line: rgba(22,21,15,.1); --card: #16150f; --card-fg: #fff; --sel: #16150f; --sel-fg: #fff; --tag: #6e1f2a;
+         font-family: 'Raleway', 'Inter', 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--fg); font-size: 12px; line-height: 1.5;
+         -webkit-font-smoothing: antialiased; overflow-x: clip; transition: background-color .5s var(--ease), color .5s var(--ease); min-height: 100vh; }
+  body.is-dark { --bg: #0f0f0e; --fg: #fff; --soft: rgba(255,255,255,.55); --dim: rgba(255,255,255,.22); --line: rgba(255,255,255,.12); --card: #1d1c1a; --card-fg: #fff; --sel: #fff; --sel-fg: #16150f; --tag: #d9a3ab; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   html.is-embed .page-header { display: none; }
+  .caps { font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; }
+  .soft { color: var(--soft); transition: color .5s var(--ease); }
 
-  /* ===== Hero: the events board (assets/event-board.css) — the dark fabric with hello,
-     the title and search, the upcoming events as cards half over it, the categories. ===== */
-  .evh { position: relative; padding-bottom: 6px; }
-  /* As tall as before: the fabric and the cards end at 90% of the screen (at least 660px),
-     the cards' lower part (~150px) below the fabric. */
-  #evBoard { --eb-pt: calc(env(safe-area-inset-top, 0px) + 84px); --eb-h: calc(max(660px, 90vh) - 150px); --eb-h: calc(max(660px, 90svh) - 150px); }
-  /* The header over the fabric: dark title and icons. */
-  .page-header.ph-overlay:not(.ph-stuck) .ph-name,
-  .page-header.ph-overlay:not(.ph-stuck) .ph-back,
-  .page-header.ph-overlay:not(.ph-stuck) .ph-actions .tb-ico { color: var(--ink) !important; }
-
-  /* The header's search: a field in place of the title while open (the icon turns into ×). */
-  .page-header .ph-find { flex: 1; min-width: 0; display: flex; align-items: center; height: 38px; margin: 0 6px 0 0; padding: 0 14px; background: rgba(255,255,255,.6); border-radius: 12px !important;
-      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-  .page-header .ph-find[hidden] { display: none; }
+  /* The header turns black with the page. */
+  .page-header { transition: background-color .5s var(--ease), color .5s var(--ease); }
+  body.is-dark .page-header { background: rgba(15,15,14,.94); }
+  body.is-dark .page-header .ph-name, body.is-dark .page-header .ph-back, body.is-dark .page-header .ph-actions .tb-ico { color: #fff !important; }
+  .page-header .ph-name, .page-header .ph-back, .page-header .ph-actions .tb-ico { transition: color .5s var(--ease); }
+  /* Search: a field in place of the title; it filters the tickets. */
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .page-header .ph-find { flex: 1; min-width: 0; display: flex; align-items: center; height: 38px; margin: 0 6px 0 0; padding: 0 14px; background: rgba(22,21,15,.06); border-radius: 12px !important; }
+  body.is-dark .page-header .ph-find { background: rgba(255,255,255,.1); }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .page-header .ph-find[hidden] { display: none; }
   .page-header.ph-finding .ph-name { display: none; }
-  html:not(#ec0):not(#ec1):not(#ec2):not(#ec3):not(#ec4):not(#ec5):not(#ec6):not(#ec7):not(#ec8) .page-header .ph-find input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none;
-      font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 13px; color: var(--ink); -webkit-appearance: none; appearance: none; }
-  .page-header .ph-find input::placeholder { color: #8f8c86; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .page-header .ph-find input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; box-shadow: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 13px; color: inherit; -webkit-appearance: none; appearance: none; }
+  .page-header .ph-find input::placeholder { color: var(--soft); }
   .page-header .ph-find input::-webkit-search-cancel-button { display: none; }
   #evFindBtn .ph-x, .ph-finding #evFindBtn svg:first-child { display: none; }
   .ph-finding #evFindBtn .ph-x { display: block; }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 20px 20px calc(56px + env(safe-area-inset-bottom, 0px)); }
 
-  /* ===== Pick a day: three days to a slide (assets/day-slider.css). ===== */
-  .evp-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 2px 12px; }
-  html:not(#ec0):not(#ec1):not(#ec2):not(#ec3):not(#ec4):not(#ec5):not(#ec6):not(#ec7):not(#ec8) .evp-head h2 { margin: 0; padding: 0; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
-  .evp-links { display: flex; gap: 16px; }
-  html:not(#ec0):not(#ec1):not(#ec2):not(#ec3):not(#ec4):not(#ec5):not(#ec6):not(#ec7):not(#ec8) .evp-links a { color: #6e1f2a; text-decoration: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 8.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; padding-bottom: 2px; border-bottom: 1px solid rgba(110,31,42,.35); }
-  .evp-links a[hidden] { display: none; }
-  html:not(#ec0):not(#ec1):not(#ec2):not(#ec3):not(#ec4):not(#ec5):not(#ec6):not(#ec7):not(#ec8) #eStrip { margin: 0 -20px; }
-  #evDay { scroll-margin-top: calc(env(safe-area-inset-top, 0px) + 70px); }
-  /* The day under it: assets/event-day.css. */
+  /* ---- Intro (white) ---- */
+  .ev-intro { padding: 26px 22px 30px; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-intro h1 { margin: 10px 0 0; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 40px; font-weight: 200; line-height: 1.05; letter-spacing: -.01em; text-transform: none; color: var(--fg); }
+  .ev-intro p { margin-top: 12px; max-width: 320px; font-size: 12px; line-height: 1.65; color: #3d3a35; }
+  body.is-dark .ev-intro p { color: var(--soft); }
+  .ev-next { display: inline-flex; gap: 8px; align-items: baseline; margin-top: 18px; padding-bottom: 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+  .ev-next b { font-weight: 500; }
+
+  /* ---- The month calendar: sticky under the header ---- */
+  .ev-cal { position: sticky; top: var(--hd); z-index: 50; background: var(--bg); padding: 14px 14px 12px; border-bottom: 1px solid var(--line);
+            transition: background-color .5s var(--ease), border-color .5s var(--ease); }
+  html.is-embed .ev-cal { top: 0; }
+  .ev-mh { display: flex; justify-content: space-between; align-items: center; padding: 0 8px; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-mh h2 { margin: 0; padding: 0; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 26px; font-weight: 200; letter-spacing: 0; text-transform: none; line-height: 1.2; color: var(--fg); cursor: pointer; }
+  .ev-mh h2 small { margin-left: 8px; vertical-align: middle; }
+  .ev-mh h2 i { display: none; margin-left: 6px; font-style: normal; font-size: 12px; color: var(--soft); transition: transform .3s var(--ease); vertical-align: middle; }
+  .ev-cal:not(.is-stuck) .ev-mh h2 i { display: none; }
+  .ev-cal.is-open .ev-mh h2 i { transform: rotate(180deg); }
+  .ev-arr { display: flex; gap: 6px; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-arr button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50% !important; color: var(--fg); font-size: 15px; transition: border-color .5s, color .5s; }
+  .ev-arr button:active { opacity: .5; }
+  .ev-dow, .ev-wk { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+  .ev-dow { padding: 14px 0 6px; }
+  .ev-d { height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 13px; color: var(--fg); transition: color .5s; }
+  .ev-d.out { color: var(--dim); }
+  .ev-d.past { color: var(--dim); }
+  .ev-d.today span { font-weight: 700; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-d span { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50% !important; transition: background-color .25s, color .25s; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-d.on span { background: var(--sel); color: var(--sel-fg); }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-d.ev::after { content: ""; width: 4px; height: 4px; margin-top: -6px; border-radius: 50% !important; background: #6e1f2a; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) body.is-dark .ev-d.ev::after { background: #d9a3ab; }
+  .ev-d.on.ev::after { opacity: 0; }
+  /* ---- Under the month: the chosen day, and the links ---- */
+  .cl-tail { min-height: calc(100vh - var(--hd) - var(--cal-h, 420px)); padding: 22px 22px calc(40px + env(safe-area-inset-bottom, 0px)); }
+  .cl-day { min-height: 64px; }
+  .cl-day .caps { display: block; color: var(--fg); transition: color .5s; }
+  .cl-day button { text-transform: none; letter-spacing: 0; font-family: 'Raleway', 'Inter', sans-serif; display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); text-align: left; color: var(--fg); transition: color .5s, border-color .5s; }
+  .cl-day button b { font-size: 17px; font-weight: 300; }
+  .cl-day button span { font-size: 10.5px; color: var(--soft); white-space: nowrap; }
+  .cl-day p { margin-top: 10px; font-size: 12px; color: var(--soft); }
+  .cl-day p a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .cl-links { display: flex; gap: 24px; margin-top: 30px; }
+  .cl-links a { color: var(--fg); text-decoration: none; padding-bottom: 3px; border-bottom: 1px solid var(--line); transition: color .5s, border-color .5s; }
+  /* ---- The sheet: the chosen event's day (assets/event-day.js) ---- */
+  .ev-sh { position: fixed; inset: 0; z-index: 400; visibility: hidden; }
+  .ev-sh.open { visibility: visible; }
+  .ev-sh-bg { position: absolute; inset: 0; background: rgba(0,0,0,.55); opacity: 0; transition: opacity .3s; }
+  .ev-sh.open .ev-sh-bg { opacity: 1; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-sh-p { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88vh; overflow-y: auto; background: #fff; color: #16150f; border-radius: 24px 24px 0 0 !important; padding: 10px 20px calc(30px + env(safe-area-inset-bottom, 0px));
+               transform: translateY(100%); transition: transform .4s var(--ease); overscroll-behavior: contain; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-sh.open .ev-sh-p { transform: none; }
+  html:not(#v0):not(#v1):not(#v2):not(#v3):not(#v4):not(#v5):not(#v6):not(#v7):not(#v8):not(#v9):not(#v10) .ev-sh-k { display: block; width: 40px; height: 4px; margin: 0 auto 6px; border-radius: 4px !important; background: rgba(22,21,15,.18); }
+  .ev-sh-x { position: absolute; right: 12px; top: 10px; width: 36px; height: 36px; font-size: 22px; line-height: 1; color: #16150f; }
 </style>
 </head>
 <body>
-  <header class="page-header ph-overlay ph-float" data-hero="#evHero">
+  <header class="page-header">
     <div class="ph-name" role="heading" aria-level="1">Events</div>
-    <!-- Find an event: the icon opens a field in place of the title; it filters the cards. -->
     <label class="ph-find" hidden><input type="search" id="evFind" data-usearch="done" placeholder="Find markets, fairs, pop-ups" aria-label="Find events" enterkeyhint="search" autocomplete="off"></label>
     <div class="ph-actions"><button type="button" class="tb-ico" id="evFindBtn" aria-label="Search events" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><svg class="ph-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <a class="ph-back" href="feed.html" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   </header>
 
-  <!-- Hero: the events board (assets/event-board.js). -->
-  <section class="evh" id="evHero" aria-label="Events" data-no-motion>
-    <h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Events</h1>
-    <div id="evBoard"></div>
-  </section>
+  <main>
+    <section class="ev-intro">
+      <span class="caps soft">Markets · fairs · pop-ups</span>
+      <h1>What&rsquo;s on</h1>
+      <p>Meet moravchick sellers in person: see the pieces up close, try them on, and buy on the spot.</p>
+      <a class="ev-next caps" id="evNext" href="#evCal" hidden></a>
+    </section>
 
-  <main class="wrap">
-    <!-- Pick a day: three days to a slide, swiped (assets/day-slider.js). -->
-    <div class="evp-head"><h2>Pick a day</h2><nav class="evp-links" aria-label="Shortcuts"><a href="event-host.html" id="evhHost">Add event</a><a href="my-events.html" id="evhMine">My events</a></nav></div>
-    <div id="eStrip"></div>
-    <!-- The chosen day: its event card and the host's pieces (assets/event-day.js). -->
-    <div id="evDay"></div>
+    <!-- The month: sticks under the header; once it does, the page turns black. -->
+    <section class="ev-cal" id="evCal" aria-label="Calendar">
+      <div class="ev-mh"><h2 id="evMonth" role="button" tabindex="0"></h2><div class="ev-arr"><button type="button" id="evPrev" aria-label="Earlier">&lsaquo;</button><button type="button" id="evNextM" aria-label="Later">&rsaquo;</button></div></div>
+      <div class="ev-dow caps soft" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+      <div id="evGrid" role="group" aria-label="Days"></div>
+    </section>
+
+    <!-- Under the month: what the chosen day holds (tap a day with a dot to open its event). -->
+    <section class="cl-tail" aria-live="polite">
+      <div class="cl-day" id="evDayLine"></div>
+      <nav class="cl-links caps"><a href="event-host.html">Host an event</a><a href="my-events.html">My events</a></nav>
+    </section>
   </main>
 
+  <div class="ev-sh" id="evSheet" aria-hidden="true"><div class="ev-sh-bg" data-close></div><div class="ev-sh-p" role="dialog" aria-modal="true" aria-label="Event"><i class="ev-sh-k"></i><button type="button" class="ev-sh-x" data-close aria-label="Close">&times;</button><div id="evDay"></div></div></div>
+
   <script src="assets/events-data.js?v=5"></script>
-  <script src="assets/day-slider.js?v=2"></script>
-  <script src="assets/event-board.js?v=2"></script>
   <script src="assets/event-day.js?v=6"></script>
   <script src="collections.js"></script>
   <script>
   (function eventsPage() {
-    var E = window.veroEvents;
+    var E = window.veroEvents; if (!E) return;
     if (/[?&]embed=1/.test(location.search)) document.documentElement.classList.add('is-embed');
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
-
-
+    var $ = function (id) { return document.getElementById(id); };
+    var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     var todayIso = E.iso(E.today());
     var qd = (location.search.match(/[?&]date=(\d{4}-\d{2}-\d{2})/) || [])[1];
-    var day = todayIso;
-
-    function relDay(ds) {
-      var n = Math.round((E.parse(ds) - E.today()) / 864e5);
-      return n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? 'In ' + n + ' days' : '';
+    var sel = qd || todayIso, view = E.parse(sel), q = '';
+    var cal = $('evCal'), grid = $('evGrid'), line = $('evDayLine');
+    function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+    function rel(ds) { var n = Math.round((E.parse(ds) - E.today()) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 0 ? 'in ' + n + ' days' : n === -1 ? 'yesterday' : -n + ' days ago'; }
+    function label(ds) { var d = E.parse(ds); return E.DOWF[d.getDay()] + ' ' + d.getDate() + ' ' + E.MONF[d.getMonth()]; }
+    // The events the calendar shows: all of them, or those matching the header's search.
+    function events() {
+      var t = q.toLowerCase();
+      return E.all().filter(function (e) { return !t || [e.title, e.place, e.host, (E.TYPES[e.type] || {}).name].join(' ').toLowerCase().indexOf(t) > -1; });
     }
-    function dayLabel(ds) { var d = E.parse(ds); return E.DOWF[d.getDay()] + ', ' + E.MONF[d.getMonth()] + ' ' + d.getDate(); }
+    function byDay() { var h = {}; events().forEach(function (e) { (h[e.date] = h[e.date] || []).push(e); }); return h; }
+    function nextFrom(ds, h) { return Object.keys(h).filter(function (d) { return d > ds && d >= todayIso; }).sort()[0]; }
 
-    // ---- The calendar (assets/day-slider.js) ----
-    var dayView = VeroEventDay(document.getElementById('evDay'));
-    if (qd) day = qd;
-    var slider = VeroDaySlider(document.getElementById('eStrip'), { selected: day, onSelect: function (ds) { day = ds; dayView.show(ds); } });
-    // ---- The board: a card opens its day under it ----
-    var board = VeroEventBoard(document.getElementById('evBoard'), { onPick: function (e) {
-      slider.select(e.date);
-      document.getElementById('evDay').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    } });
-    // ---- The header's search: opens a field in place of the title (no keyboard until it's
-    //      tapped); the words filter the board's cards; × clears and closes. ----
-    (function headerFind() {
-      var hd = document.querySelector('.page-header'), btn = document.getElementById('evFindBtn'), box = hd.querySelector('.ph-find'), inp = document.getElementById('evFind');
+    // ---- The intro's "next" line: opens that event ----
+    var nx = E.upcoming()[0];
+    if (nx) { var a = $('evNext'); a.hidden = false; a.innerHTML = '<span class="soft">Next</span><b>' + esc(nx.title) + '</b><span class="soft">' + rel(nx.date) + '</span>'; a.dataset.d = nx.date; }
+
+    // ---- The month ----
+    function drawCal() {
+      var h = byDay(), m = view.getMonth(), y = view.getFullYear();
+      $('evMonth').innerHTML = E.MONF[m] + '<small class="caps soft">' + y + '</small>';
+      var first = new Date(y, m, 1), start = addDays(first, -first.getDay()), rows = [];
+      for (var w = 0; w < 6; w++) {
+        var ws = addDays(start, w * 7); if (w > 3 && ws.getMonth() !== m) break;
+        for (var i = 0; i < 7; i++) {
+          var d = addDays(ws, i), ds = E.iso(d), n = (h[ds] || []).length;
+          rows.push('<button type="button" class="ev-d' + (d.getMonth() !== m ? ' out' : '') + (ds < todayIso ? ' past' : '') + (ds === todayIso ? ' today' : '') + (n ? ' ev' : '') + (ds === sel ? ' on' : '') +
+            '" data-d="' + ds + '" aria-pressed="' + (ds === sel) + '" aria-label="' + esc(label(ds) + (n ? ', ' + n + (n > 1 ? ' events' : ' event') : '')) + '"><span>' + d.getDate() + '</span></button>');
+        }
+      }
+      grid.innerHTML = '<div class="ev-wk">' + rows.join('') + '</div>';
+      drawDay(h);
+      document.documentElement.style.setProperty('--cal-h', cal.offsetHeight + 'px');
+    }
+    // ---- Under it: the chosen day's events (tap to open), or the next day with something on ----
+    function drawDay(h) {
+      var l = h[sel] || [], nd = nextFrom(sel, h);
+      line.innerHTML = '<span class="caps">' + esc(label(sel)) + ' <span class="soft">· ' + rel(sel) + '</span></span>' +
+        (l.length ? l.map(function (e) { return '<button type="button" data-open="' + e.date + '"><b>' + esc(e.title) + '</b><span>' + esc([e.time, e.place].filter(Boolean).join(' · ')) + ' &rarr;</span></button>'; }).join('')
+          : '<p>' + (q ? 'Nothing matching &ldquo;' + esc(q) + '&rdquo; on this day.' : 'Nothing on this day.') + (nd ? ' Next: <a data-go="' + nd + '">' + esc(label(nd)) + '</a>' : '') + '</p>');
+    }
+
+    // ---- The sheet: the day's event(s) in full (assets/event-day.js) ----
+    var sheet = $('evSheet'), dayView = window.VeroEventDay ? VeroEventDay($('evDay')) : null;
+    function openSheet(ds) {
+      if (!dayView) return;
+      dayView.show(ds); sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); sheet.querySelector('.ev-sh-p').scrollTop = 0;
+    }
+    function closeSheet() { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); drawCal(); }
+    sheet.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sheet.classList.contains('open')) closeSheet(); });
+
+    // A day with something on opens its event; any day becomes the chosen one.
+    function choose(ds) {
+      sel = ds; view = E.parse(ds); drawCal();
+      if ((byDay()[ds] || []).length) openSheet(ds);
+    }
+    grid.addEventListener('click', function (e) { var b = e.target.closest('.ev-d'); if (b) { e.preventDefault(); choose(b.dataset.d); } });
+    line.addEventListener('click', function (e) {
+      var o = e.target.closest('[data-open]'), g = e.target.closest('[data-go]');
+      if (o) openSheet(o.dataset.open); else if (g) choose(g.dataset.go);
+    });
+    $('evPrev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); drawCal(); });
+    $('evNextM').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); drawCal(); });
+    $('evNext').addEventListener('click', function (e) {
+      e.preventDefault(); var ds = this.dataset.d;
+      var y = cal.getBoundingClientRect().top + window.scrollY - (document.querySelector('.page-header').offsetHeight || 0);
+      window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+      setTimeout(function () { choose(ds); }, reduce ? 0 : 450);
+    });
+
+    // ---- Once the month reaches the header it sticks, and the page turns black ----
+    function onScroll() {
+      var hd = document.querySelector('.page-header'), top = hd && getComputedStyle(hd).display !== 'none' ? hd.offsetHeight : 0;
+      var st = cal.getBoundingClientRect().top <= top + 1 && window.scrollY > 10;
+      if (st !== cal.classList.contains('is-stuck')) { cal.classList.toggle('is-stuck', st); document.body.classList.toggle('is-dark', st); }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // ---- Search in the header: the dots show only the matching events ----
+    (function () {
+      var hd = document.querySelector('.page-header'), btn = $('evFindBtn'), box = hd.querySelector('.ph-find'), inp = $('evFind');
       btn.addEventListener('click', function () {
         var open = !hd.classList.contains('ph-finding');
-        hd.classList.toggle('ph-finding', open); box.hidden = !open; btn.setAttribute('aria-expanded', open);
-        btn.setAttribute('aria-label', open ? 'Close search' : 'Search events');
-        if (!open && inp.value) { inp.value = ''; board.setQuery(''); }
+        hd.classList.toggle('ph-finding', open); box.hidden = !open; btn.setAttribute('aria-expanded', open); btn.setAttribute('aria-label', open ? 'Close search' : 'Search events');
+        if (!open && inp.value) { inp.value = ''; q = ''; drawCal(); }
       });
-      inp.addEventListener('input', function () { board.setQuery(inp.value); });
-      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
+      inp.addEventListener('input', function () { q = inp.value.trim(); drawCal(); });
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return; inp.blur();
+        var nd = nextFrom(E.iso(addDays(E.today(), -1)), byDay()); if (nd) { sel = nd; view = E.parse(nd); drawCal(); }
+      });
     })();
-    dayView.show(day);
 
-    if (qd) setTimeout(function () { document.getElementById('evDay').scrollIntoView({ block: 'start' }); }, 50);
+    drawCal();
+    if (qd) setTimeout(function () { choose(qd); }, 60);
   })();
   </script>
 </body>
