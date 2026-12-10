@@ -11,10 +11,19 @@
         var E = window.veroEvents; if (!E || !el) return null;
         var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
         var TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+        var IC = {
+            plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+            cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
+            pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg>',
+            more: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.4"/></svg>'
+        };
+        function circ(tag, attrs, on, icon, label) {
+            return '<' + tag + ' class="ev-cb' + (on ? ' on' : '') + '" ' + attrs + '><span class="ev-cb-c">' + icon + '</span><span class="ev-cb-t">' + label + '</span></' + tag + '>';
+        }
         var todayIso = E.iso(E.today());
         var day = todayIso, pick = 0, shown = '', shopTimer = 0;
 
-        el.classList.add('evd');
+        el.classList.add('evd', 'evd-h');   // evd-h: the day as circles (assets/event-day.css)
         el.setAttribute('data-no-motion', '');
         el.innerHTML =
             '<p class="cal-lead" hidden></p>' +
@@ -87,16 +96,17 @@
         var people = [], openP = -1;
         function renderPeople(e) {
             people = E.attendees ? E.attendees(e).filter(function (a) { return a && a.name !== E.hostOf(e); }) : [];
+            people.unshift({ name: E.hostOf(e), you: !!e.own, host: true });   // the host first, among the circles
             openP = -1;
             var box = q('.ev-ppl');
             box.hidden = !people.length;
-            q('.ev-ppl > .ev-shop-head span').textContent = people.length ? people.length + ' sellers' : '';
+            q('.ev-ppl > .ev-shop-head span').textContent = people.length > 1 ? (people.length - 1) + (people.length === 2 ? ' seller' : ' sellers') + ' + host' : 'host';
             q('.ev-ppl-rail').innerHTML = people.map(function (a, i) {
                 var pic = a.you ? E.hostPic({ own: true }) : E.hostPic({ host: a.name });
                 return '<button type="button" class="ev-p" role="listitem" data-ppl="' + i + '" aria-pressed="false" style="--i:' + i + '">' +
                     '<span class="ev-av"' + (pic ? '' : ' style="' + avBg(a.name) + '"') + '>' +
                         (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc(initials(a.name))) + '</span>' +
-                    '<span class="ev-p-n">' + esc(a.you ? 'You' : a.name) + '</span></button>';
+                    '<span class="ev-p-n">' + esc(a.you ? 'You' : a.name) + '</span>' + (a.host ? '<span class="ev-p-h">Host</span>' : '') + '</button>';
             }).join('');
             q('.ev-ppl-rail').scrollLeft = 0;
             q('.ev-ppl-shop').hidden = true;
@@ -119,23 +129,20 @@
         function renderCard(e, animate) {
             var card = q('.ev-card'), d = E.parse(e.date), t = E.TYPES[e.type] || {};
             var going = E.isGoing(e.id), n = E.goingCount(e), past = e.date < todayIso;
-            var host = E.hostOf(e), pic = E.hostPic ? E.hostPic(e) : '';
-            card.innerHTML =
-                // Top right: the host's profile picture in a circle, the name beside it.
-                '<div class="ev-who"><span class="ev-av"' + (pic ? '' : ' style="' + avBg(host) + '"') + '>' +
-                    (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc(initials(host))) + '</span>' +
-                    '<span class="ev-who-t"><small>Hosted by</small><b>' + esc(host) + '</b></span></div>' +
-                '<div class="ev-k"><i style="background:' + esc(t.color || '#16150f') + '"></i>' + esc(t.name || e.type) + (relDay(e.date) ? ' · ' + esc(relDay(e.date)) : '') + '</div>' +
+                        card.innerHTML =
+                // The day as one big circle, as the event days in the strip above.
                 '<div class="ev-day"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + ' · ' + E.DOW[d.getDay()] + '</span></div>' +
+                '<div class="ev-k">' + esc(t.name || e.type) + (relDay(e.date) ? ' · ' + esc(relDay(e.date)) : '') + '</div>' +
                 '<h2 class="ev-title"><a href="event.html?id=' + encodeURIComponent(e.id) + '">' + esc(e.title) + '</a></h2>' +
-                '<div class="ev-meta">' + (e.time ? esc(e.time) : 'All day') + (e.place ? '<br>' + esc(e.place) : '') + '</div>' +
+                '<div class="ev-meta">' + (e.time ? esc(e.time) : 'All day') + (e.place ? ' · ' + esc(e.place) : '') + '</div>' +
                 (e.blurb ? '<p class="ev-blurb">' + esc(e.blurb) + '</p>' : '') +
                 '<p class="ev-going"><b>' + n + '</b> going' + (going ? ' · including you' : e.own ? ' · your event' : '') + '</p>' +
+                // The actions as circles too, a word under each.
                 '<div class="ev-acts">' +
-                    (e.own || past ? '' : '<button type="button" class="ev-btn' + (going ? ' on' : '') + '" data-going="' + esc(e.id) + '" aria-pressed="' + going + '">' + (going ? TICK + 'Going' : 'I’m going') + '</button>') +
-                    (past ? '' : '<button type="button" class="ev-lnk" data-ics="' + esc(e.id) + '">Add to calendar</button>') +
-                    (e.place ? '<a class="ev-lnk" href="' + esc(E.mapsUrl(e)) + '" target="_blank" rel="noopener">Directions</a>' : '') +
-                    '<a class="ev-lnk" href="event.html?id=' + encodeURIComponent(e.id) + '">Details</a>' +
+                    (e.own || past ? '' : circ('button', 'type="button" data-going="' + esc(e.id) + '" aria-pressed="' + going + '"', going, going ? TICK : IC.plus, 'Going')) +
+                    (past ? '' : circ('button', 'type="button" data-ics="' + esc(e.id) + '"', false, IC.cal, 'Calendar')) +
+                    (e.place ? circ('a', 'href="' + esc(E.mapsUrl(e)) + '" target="_blank" rel="noopener"', false, IC.pin, 'Map') : '') +
+                    circ('a', 'href="event.html?id=' + encodeURIComponent(e.id) + '"', false, IC.more, 'More') +
                 '</div>';
             if (animate) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); }
         }
