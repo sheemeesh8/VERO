@@ -24,7 +24,7 @@
         market: { name: 'Market',  plural: 'Markets', color: '#16150f' },
         fair:   { name: 'Fair',    plural: 'Fairs',   color: '#5f5b54' },
         meetup: { name: 'Meetup',  plural: 'Meetups', color: '#8a857c' },
-        popup:  { name: 'Pop-up',  plural: 'Pop-ups', color: '#B3433B' }
+        popup:  { name: 'Pop-up',  plural: 'Pop-ups', color: '#6e1f2a' }
     };
     var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var MONF = ['January','February','March','April','May','June','July','August','September','October','November','December'];

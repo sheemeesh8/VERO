@@ -24,7 +24,7 @@
 
     var CSS = `
     .mag-root {
-        --ink: #111; --paper: #fff; --ground: #F2F2F2; --muted: #6f6b66; --line: #e6e3de; --red: #EB2323;
+        --ink: #111; --paper: #fff; --ground: #F2F2F2; --muted: #6f6b66; --line: #e6e3de; --red: #6e1f2a;
         --gut: clamp(16px, 4vw, 56px);
         position: fixed; inset: 0; z-index: 700; background: var(--paper); color: var(--ink);
         overflow-y: auto; overflow-x: hidden; display: none; direction: ltr;
@@ -125,7 +125,7 @@
     .mg-ps .mg-price { margin-top: 14px; font-size: 17px; }
     /* Sale card */
     .mg-pd { display: flex; flex-direction: column; height: 100%; background: var(--ink); color: var(--paper); padding: 22px; min-height: 380px; }
-    .mg-pd .big { font-size: clamp(64px, 7.5vw, 112px); line-height: .9; font-weight: 500; margin: 10px 0 auto; color: #ff5a5a; }
+    .mg-pd .big { font-size: clamp(64px, 7.5vw, 112px); line-height: .9; font-weight: 500; margin: 10px 0 auto; color: #6e1f2a; }
     .mg-pd .mg-img { aspect-ratio: 16 / 10; margin: 16px 0; background: #2a2a2a; }
     .mg-pd h3 { margin: 0 0 6px; font-size: 20px; font-weight: 500; }
     .mg-pd .mg-price s { color: #9a9a9a; }
