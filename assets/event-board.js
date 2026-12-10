@@ -5,8 +5,8 @@
      VeroEventBoard(el, {
          kicker: 'Markets · fairs · pop-ups',   // optional small line on top
          onPick: function (event) {}            // a card was tapped
-     });
-   On the dark fabric: hello, "Discover events near you", a search field, then
+     });   // → { refresh(), setQuery(words) } — the page's header search filters the cards
+   On the fabric: hello, "Discover events near you", then
    the upcoming events as cards (photo, I'm-going heart, date, place, who's
    coming) half over the dark, and the categories as chips under them.
 ------------------------------------------------------------------ */
@@ -14,7 +14,6 @@
     'use strict';
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var IC = {
-        search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
         heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
         cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
         pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'
@@ -40,7 +39,6 @@
                     (opts.kicker ? '<p class="eb-kick">' + esc(opts.kicker) + '</p>' : '') +
                     '<p class="eb-hi">Hello' + (name ? ' ' + esc(name) : '') + '</p>' +
                     '<h2 class="eb-title">Discover events near you</h2>' +
-                    '<label class="eb-search">' + IC.search + '<input type="search" placeholder="Find markets, fairs, pop-ups" aria-label="Find events" enterkeyhint="search"></label>' +
                     '<div class="eb-head"><h3>Upcoming events</h3><span class="eb-count"></span></div>' +
                 '</div>' +
             '</div>' +
@@ -50,7 +48,7 @@
                 '<button type="button" class="eb-chip on" data-t="">All</button>' +
                 cats.map(function (k) { return '<button type="button" class="eb-chip" data-t="' + k + '"><i style="background:' + E.TYPES[k].color + '"></i>' + esc(E.TYPES[k].plural) + '</button>'; }).join('') +
             '</div>';
-        var rail = el.querySelector('.eb-rail'), input = el.querySelector('.eb-search input'), count = el.querySelector('.eb-count');
+        var rail = el.querySelector('.eb-rail'), count = el.querySelector('.eb-count');
 
         function card(e) {
             var d = E.parse(e.date), going = E.isGoing(e.id), pic = E.hostPic(e), ppl = E.attendees(e).slice(0, 3);
@@ -74,7 +72,6 @@
             rail.innerHTML = list.length ? list.map(card).join('') : '<p class="eb-none">Nothing matches — try another word or category.</p>';
             rail.scrollLeft = 0;
         }
-        input.addEventListener('input', function () { q = input.value.trim(); render(); });
         el.querySelector('.eb-chips').addEventListener('click', function (ev) {
             var c = ev.target.closest('.eb-chip'); if (!c) return;
             type = c.getAttribute('data-t');
@@ -96,6 +93,7 @@
             if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('eb-card')) { ev.preventDefault(); pick(ev.target); }
         });
         render();
-        return { refresh: render };
+        // The search lives in the page's header: it hands its words in here.
+        return { refresh: render, setQuery: function (t) { q = String(t || '').trim(); render(); } };
     };
 })();

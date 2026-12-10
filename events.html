@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="assets/old-money.css?v=5">
 <link rel="stylesheet" href="assets/editorial.css?v=20261203a">
 <link rel="stylesheet" href="assets/day-slider.css?v=2">
-<link rel="stylesheet" href="assets/event-board.css?v=4">
+<link rel="stylesheet" href="assets/event-board.css?v=5">
 <link rel="stylesheet" href="assets/event-day.css?v=8">
 <style>
   /* ---- Events: the home hero (Art), the calendar, the event, the host's pieces. ---- */
@@ -57,6 +57,17 @@
   .page-header.ph-overlay:not(.ph-stuck) .ph-back,
   .page-header.ph-overlay:not(.ph-stuck) .ph-actions .tb-ico { color: var(--ink) !important; }
 
+  /* The header's search: a field in place of the title while open (the icon turns into ×). */
+  .page-header .ph-find { flex: 1; min-width: 0; display: flex; align-items: center; height: 38px; margin: 0 6px 0 0; padding: 0 14px; background: rgba(255,255,255,.6); border-radius: 12px !important;
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .page-header .ph-find[hidden] { display: none; }
+  .page-header.ph-finding .ph-name { display: none; }
+  html:not(#ec0):not(#ec1):not(#ec2):not(#ec3):not(#ec4):not(#ec5):not(#ec6):not(#ec7):not(#ec8) .page-header .ph-find input { flex: 1; min-width: 0; height: 100%; margin: 0; padding: 0; border: 0; outline: 0; background: none; box-shadow: none;
+      font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 13px; color: var(--ink); -webkit-appearance: none; appearance: none; }
+  .page-header .ph-find input::placeholder { color: #8f8c86; }
+  .page-header .ph-find input::-webkit-search-cancel-button { display: none; }
+  #evFindBtn .ph-x, .ph-finding #evFindBtn svg:first-child { display: none; }
+  .ph-finding #evFindBtn .ph-x { display: block; }
   .wrap { max-width: 520px; margin: 0 auto; padding: 20px 20px calc(56px + env(safe-area-inset-bottom, 0px)); }
 
   /* ===== Pick a day: three days to a slide (assets/day-slider.css). ===== */
@@ -73,6 +84,9 @@
 <body>
   <header class="page-header ph-overlay ph-float" data-hero="#evHero">
     <div class="ph-name" role="heading" aria-level="1">Events</div>
+    <!-- Find an event: the icon opens a field in place of the title; it filters the cards. -->
+    <label class="ph-find" hidden><input type="search" id="evFind" data-usearch="done" placeholder="Find markets, fairs, pop-ups" aria-label="Find events" enterkeyhint="search" autocomplete="off"></label>
+    <div class="ph-actions"><button type="button" class="tb-ico" id="evFindBtn" aria-label="Search events" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg><svg class="ph-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <a class="ph-back" href="feed.html" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   </header>
 
@@ -92,7 +106,7 @@
 
   <script src="assets/events-data.js?v=5"></script>
   <script src="assets/day-slider.js?v=2"></script>
-  <script src="assets/event-board.js?v=1"></script>
+  <script src="assets/event-board.js?v=2"></script>
   <script src="assets/event-day.js?v=6"></script>
   <script src="collections.js"></script>
   <script>
@@ -117,10 +131,23 @@
     if (qd) day = qd;
     var slider = VeroDaySlider(document.getElementById('eStrip'), { selected: day, onSelect: function (ds) { day = ds; dayView.show(ds); } });
     // ---- The board: a card opens its day under it ----
-    VeroEventBoard(document.getElementById('evBoard'), { onPick: function (e) {
+    var board = VeroEventBoard(document.getElementById('evBoard'), { onPick: function (e) {
       slider.select(e.date);
       document.getElementById('evDay').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     } });
+    // ---- The header's search: opens a field in place of the title (no keyboard until it's
+    //      tapped); the words filter the board's cards; × clears and closes. ----
+    (function headerFind() {
+      var hd = document.querySelector('.page-header'), btn = document.getElementById('evFindBtn'), box = hd.querySelector('.ph-find'), inp = document.getElementById('evFind');
+      btn.addEventListener('click', function () {
+        var open = !hd.classList.contains('ph-finding');
+        hd.classList.toggle('ph-finding', open); box.hidden = !open; btn.setAttribute('aria-expanded', open);
+        btn.setAttribute('aria-label', open ? 'Close search' : 'Search events');
+        if (!open && inp.value) { inp.value = ''; board.setQuery(''); }
+      });
+      inp.addEventListener('input', function () { board.setQuery(inp.value); });
+      inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') inp.blur(); });
+    })();
     dayView.show(day);
 
     if (qd) setTimeout(function () { document.getElementById('evDay').scrollIntoView({ block: 'start' }); }, 50);
