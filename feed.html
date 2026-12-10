@@ -716,7 +716,9 @@
         <input class="fsn-q" data-usearch="done" type="text" inputmode="search" enterkeyhint="search" placeholder="Search pieces, brands, people" aria-label="Search" tabindex="-1">
         <!-- Right of Art: search (moved here from the header on the home page). -->
         <button type="button" class="fsn-add fsn-search" aria-label="Search" title="Search">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+            <svg class="fsn-ic-s" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4 4"></path></svg>
+            <!-- With the field open: the filter (sliders) — straight to the filters. -->
+            <svg class="fsn-ic-f" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>
         </button>
     </nav>
 
@@ -2321,6 +2323,11 @@
         border-radius: 50% !important; background: transparent; color: #1b1916; border: 0; cursor: pointer; }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) body nav#feedSubnav .fsn-add svg { width: 20px; height: 20px; }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) body nav#feedSubnav .fsn-add.fsn-search { margin: 0 0 0 4px; }
+    /* The magnifier opens the field; once open, it turns into the filter. */
+    nav#feedSubnav .fsn-search .fsn-ic-f, nav#feedSubnav.is-search .fsn-search .fsn-ic-s { display: none; }
+    nav#feedSubnav.is-search .fsn-search .fsn-ic-f { display: block; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) body nav#feedSubnav.is-search .fsn-add.fsn-search { color: #141412 !important; opacity: 1 !important; }
+    html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) body nav#feedSubnav.is-search .fsn-search .fsn-ic-f { stroke: #141412 !important; stroke-width: 1.6; }
     /* Search mode of the bar: + and Clothing / Art give way to a field; a ✕ closes it. */
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) body nav#feedSubnav .fsn-x, html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) body nav#feedSubnav .fsn-q { display: none !important; }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6) body nav#feedSubnav.is-search .fsn-add:not(.fsn-search):not(.fsn-x),
@@ -2613,14 +2620,15 @@
     function open() {
         setWidth(function () { bar.classList.add('is-search'); });
         q.tabIndex = 0; x.tabIndex = 0; q.value = '';
+        go.setAttribute('aria-label', 'Filter'); go.title = 'Filter';
         setTimeout(function () { q.focus(); }, 60);
     }
     function close() {
-        q.blur(); q.tabIndex = -1; x.tabIndex = -1;
+        q.blur(); q.tabIndex = -1; x.tabIndex = -1; go.setAttribute('aria-label', 'Search'); go.title = 'Search';
         setWidth(function () { bar.classList.remove('is-search'); });
     }
     // From the field to the search page: the bar widens into the whole screen, then the page opens on top.
-    function expand() {
+    function expand(filter) {
         if (busy || typeof window.veroOpenSearchPage !== 'function') return;
         busy = true;
         var r = bar.getBoundingClientRect(), text = q.value.trim();
@@ -2630,12 +2638,12 @@
         el.style.cssText = 'top:0;left:0;width:100vw;height:100vh;border-radius:0;box-shadow:none;';
         q.blur();
         setTimeout(function () {
-            window.veroOpenSearchPage(text ? { q: text } : undefined);
-            bar.classList.remove('is-search'); bar.style.width = ''; q.value = ''; q.tabIndex = -1; x.tabIndex = -1;
+            window.veroOpenSearchPage(filter ? { filter: true } : text ? { q: text } : undefined);
+            bar.classList.remove('is-search'); go.setAttribute('aria-label', 'Search'); go.title = 'Search'; bar.style.width = ''; q.value = ''; q.tabIndex = -1; x.tabIndex = -1;
             setTimeout(function () { el.style.opacity = '0'; setTimeout(function () { el.remove(); busy = false; }, 320); }, 260);
         }, 450);
     }
-    go.addEventListener('click', function (e) { e.preventDefault(); if (bar.classList.contains('is-search')) expand(); else open(); });
+    go.addEventListener('click', function (e) { e.preventDefault(); if (bar.classList.contains('is-search')) expand(true); else open(); });
     x.addEventListener('click', function (e) { e.preventDefault(); close(); });
     q.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); expand(); }
