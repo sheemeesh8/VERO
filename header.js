@@ -2403,7 +2403,7 @@
             else vsEnsureData(function () { vsRender(); toFilter(); });      // otherwise wait for it
         } else {
             if (opts && opts.q) { input.value = opts.q; input.dispatchEvent(new Event('input')); }   // carry what was typed
-            input.focus();                     // straight to typing, keyboard up on phones
+            // No automatic focus: the keyboard comes up only when the field is tapped.
         }
     };
     // Open the search page directly on the product-filter wizard.
@@ -2565,7 +2565,7 @@
         dock.classList.toggle('open', open);
         const input = document.getElementById('veroSearchInput');
         if (open) {
-            if (input) setTimeout(() => input.focus(), 80);
+            // the keyboard waits for a tap on the field itself
         } else {
             // closing the field also tucks the filter panel away
             const panel = document.getElementById('veroFilters');
