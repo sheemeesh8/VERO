@@ -56,7 +56,7 @@
             return own.concat(rest).slice(0, 10);
         }
         // A piece as on the home slider: the picture, then name, brand and price.
-        function money(n) { return Math.round(Number(n) || 0).toLocaleString('en-US') + ' ₪'; }
+        function money(n) { return '₪' + Math.round(Number(n) || 0).toLocaleString('en-US'); }
         function pieceCard(vc, p, i) {
             var d = vc.discountOf(p._raw) || {};
             var img = p.cover ? '<img src="' + esc(p.cover) + '" alt="' + esc(p.name) + '" loading="lazy">' : '<span class="rc-emoji" aria-hidden="true">' + esc(p.icon || '🛍️') + '</span>';
