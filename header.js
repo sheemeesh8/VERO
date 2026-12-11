@@ -88,8 +88,8 @@
             /* Icons sit clearly below the phone's camera punch-hole (the frame's island
                spans ~13–26px; on a real device the notch is covered by the safe-area
                inset). Extra top offset keeps every header clear of the camera line. */
-            padding-top: calc(env(safe-area-inset-top, 0px) + 38px);
-            padding-bottom: 10px;
+            padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+            padding-bottom: 14px;
             background: transparent;
             border-bottom: none;
         }
