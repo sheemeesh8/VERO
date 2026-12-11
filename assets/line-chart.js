@@ -159,7 +159,7 @@
         opts = opts || {};
         var color = opts.color || '#16150f';
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); };
-        var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.style === 'dotmatrix' ? 28 : opts.style === 'range' ? 16 : 0);
+        var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.style === 'range' || opts.style === 'delta' ? 16 : 28);
         var lbl = opts.labels && opts.labels.length === v.length ? opts.labels : null;
         var n = v.length;
         if (!n) return '<div class="vlc"></div>';
@@ -175,8 +175,8 @@
             opts = Object.assign({}, opts, { say: one || false, style: 'area' });
             v = [v[0], v[0]]; lbl = lbl ? [lbl[0], lbl[0]] : null;
         }
-        var ST = { delta: 1, range: 1, dotmatrix: 1, lollipop: 1, heat: 1 };
-        if (opts.style !== 'barcode') return styled(ST[opts.style] ? opts.style : 'area', v, lbl, fmt, trend, color, opts);
+        // Two time-series looks only: floating capsules (change against the period before) and the dot matrix (everything else).
+        return styled(opts.style === 'range' || opts.style === 'delta' ? 'range' : 'dotmatrix', v, lbl, fmt, trend, color, opts);
         var max = Math.max.apply(null, v), min = Math.min(0, Math.min.apply(null, v));
         var span = (max - min) || 1;
         var xp = function (i) { return n <= 1 ? 50 : (i / (n - 1)) * 100; };
@@ -279,7 +279,7 @@
             }
             inner = '<line x1="0" x2="100" y1="' + (B + 6) + '" y2="' + (B + 6) + '" stroke="#0A0A0A" stroke-opacity=".5" stroke-width="1"' + NS + '/>';
         } else if (style === 'dotmatrix') {   // a column of dots per period; the recent ones dark, the rest pale
-            var R = 12, cw = 100 / n, cols = '';
+            var R = n <= 8 ? 18 : 14, ds = n <= 8 ? 5 : 4, cw = 100 / n, cols = '';
             xs = v.map(function (_, k) { return (k + 0.5) * cw; });
             for (i = 0; i < n; i++) {
                 var kk = Math.max(1, Math.round((v[i] - min) / ((max - min) || 1) * (R - 1)) + 1), dd = '';
@@ -287,7 +287,7 @@
                 ys[i] = B - (kk / R) * (B - T);
                 cols += '<i class="dmc' + (i >= n * 0.55 ? ' now' : '') + (i === n - 1 ? ' last' : '') + '" style="animation-delay:' + (i * 0.025).toFixed(3) + 's">' + dd + '</i>';
             }
-            dots = '<div class="vlc-dm" style="--R:' + R + ';top:' + T + '%;bottom:' + (100 - B) + '%">' + cols + '</div>';
+            dots = '<div class="vlc-dm" style="--R:' + R + ';--ds:' + ds + 'px;top:' + T + '%;bottom:' + (100 - B) + '%">' + cols + '</div>';
         } else if (style === 'heat') {
             var hw = 100 / n, hmax = max || 1;
             xs = v.map(function (_, k) { return (k + 0.5) * hw; });
@@ -402,7 +402,7 @@
         // Calm set: shares are a ring with its legend, or ranked bars with names.
         // (pie, half, rings, stack, blocks, tree, split and waffle are drawn as ranked bars.)
         if (opts.style === 'donut') opts.style = 'ring';
-        if (opts.style && opts.style !== 'ring') return share('ranked', items, total, fmt, opts);
+        opts.style = 'ring';   // shares are always the ring
         var R = 15.915, C = 2 * Math.PI * R, off = 0, gap = items.length > 1 ? 0.6 : 0;
         var arcs = items.map(function (it, i) {
             var len = Number(it.value) / total * C, seg = Math.max(0.01, len - gap);
@@ -512,7 +512,7 @@
         var W = window.veroChartWords, blbl = opts.labels && opts.labels.length === v.length ? opts.labels : null;
         if ((opts.horizontal || opts.mark === 'max') && opts.parts == null) opts.parts = true;
         var bsay = W ? W.say(v, blbl, fmt, opts) : '';
-        if (opts.horizontal) {   // a row per value: label, bar, value — the longest bar is dark
+        if (false && opts.horizontal) {   // (rows are retired: every bar chart is the arch columns): label, bar, value — the longest bar is dark
             return bsay + '<div class="vhb"' + tag + ' role="img" aria-label="' + esc('Bar chart, ' + v.length + ' bars') + '">' + v.map(function (x, i) {
                 return '<div class="vhb-r' + (i === v.indexOf(max) ? ' is-top' : '') + '"><span class="vhb-l">' + esc(opts.labels ? opts.labels[i] || '' : '') + '</span>' +
                        '<span class="vhb-t"><i style="width:' + Math.max(1, x / max * 100).toFixed(1) + '%;animation-delay:' + (i * 0.05).toFixed(2) + 's"></i></span><span class="vhb-v">' + esc(fmt(x)) + '</span></div>';
