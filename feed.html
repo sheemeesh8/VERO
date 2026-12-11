@@ -485,6 +485,27 @@
     html.hm-wo-on #siteHeader { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translateY(-14px) !important; transition: opacity .45s ease, transform .45s ease, visibility 0s linear .45s; }
     html.hm-wo-on #feedSubnav { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translateX(-50%) translateY(18px) !important; transition: opacity .45s ease, transform .45s ease, visibility 0s linear .45s; }
 </style>
+<style id="hm-wo-clock">
+    /* An analog clock with the countdown to the next event, at the top of the What's on panel. */
+    .wox-clock { display: flex; align-items: center; gap: 18px; margin: 0 8px 28px; color: inherit; text-decoration: none; opacity: 0; transform: translateY(14px); transition: opacity .8s ease .15s, transform .9s cubic-bezier(.22,.8,.24,1) .15s; }
+    .wox-clock[hidden] { display: none; }
+    #hmWoX.is-dark .wox-clock { opacity: 1; transform: none; }
+    .wox-clock svg { width: 84px; height: 84px; flex: none; overflow: visible; }
+    .wox-clock .wc-ring { fill: none; stroke: currentColor; stroke-width: 1; opacity: .55; }
+    .wox-clock .wc-tick { stroke: currentColor; stroke-width: 1; opacity: .5; }
+    .wox-clock .wc-tick.q { stroke-width: 1.6; opacity: .9; }
+    .wox-clock .wc-h, .wox-clock .wc-m { stroke: currentColor; stroke-linecap: round; }
+    .wox-clock .wc-h { stroke-width: 2.4; } .wox-clock .wc-m { stroke-width: 1.6; }
+    .wox-clock .wc-s { stroke: #c98a93; stroke-width: 1; stroke-linecap: round; }
+    .wox-clock .wc-dot { fill: #c98a93; }
+    .wox-clock .wc-txt { min-width: 0; font-family: 'Raleway', 'Inter', sans-serif; }
+    .wox-clock .wc-lbl { display: block; font-size: 8.5px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; opacity: .6; }
+    .wox-clock .wc-cd { display: block; margin-top: 6px; font-size: 26px; font-weight: 300; letter-spacing: .04em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .wox-clock .wc-cd small { font-size: 11px; letter-spacing: .12em; margin-left: 4px; opacity: .7; }
+    .wox-clock .wc-ev { display: block; margin-top: 6px; font-size: 11px; font-weight: 300; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+    @media (max-height: 700px) { .wox-clock { margin-bottom: 16px; } .wox-clock svg { width: 68px; height: 68px; } .wox-clock .wc-cd { font-size: 22px; } }
+    @media (prefers-reduced-motion: reduce) { .wox-clock { transition: none; } }
+</style>
 </head>
 <body>
     <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet">
@@ -769,6 +790,7 @@
                      on fades the calendar out and its event in (‹ back fades the calendar back). -->
                 <div class="hm-wo-pin" id="hmWoPin">
                 <div class="hm-wo-x" id="hmWoX">
+                    <a class="wox-clock" id="hmWoClock" href="events.html" hidden aria-label="Time until the next event"></a>
                     <div class="hm-wo-intro"><span>Markets · fairs · pop-ups</span><p>Meet moravchick sellers in person: see the pieces up close, try them on, and buy on the spot.</p></div>
                     <div class="hm-wo-stage" id="hmWoStage">
                         <div id="hmWoMonth"></div>
@@ -2835,6 +2857,51 @@
         else if (b.dataset.go === 'upload' && window.openUploadProduct) window.openUploadProduct();
         else if (b.dataset.go === 'magazine' && window.openMagazine) window.openMagazine();
     });
+})();
+</script>
+<script>
+(function woClock() {
+    var box = document.getElementById('hmWoClock'), V = window.veroEvents;
+    if (!box || !V) return;
+    var NS = 'http://www.w3.org/2000/svg', ticks = '';
+    for (var i = 0; i < 12; i++) { var q = i % 3 === 0, a = i * Math.PI / 6, r1 = q ? 38 : 40, r2 = 44;
+        ticks += '<line class="wc-tick' + (q ? ' q' : '') + '" x1="' + (50 + Math.sin(a) * r1).toFixed(2) + '" y1="' + (50 - Math.cos(a) * r1).toFixed(2) + '" x2="' + (50 + Math.sin(a) * r2).toFixed(2) + '" y2="' + (50 - Math.cos(a) * r2).toFixed(2) + '"/>'; }
+    box.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="wc-ring" cx="50" cy="50" r="48"/>' + ticks +
+        '<line class="wc-h" id="wcH" x1="50" y1="50" x2="50" y2="28"/><line class="wc-m" id="wcM" x1="50" y1="50" x2="50" y2="17"/>' +
+        '<g id="wcS"><line class="wc-s" x1="50" y1="58" x2="50" y2="12"/></g><circle class="wc-dot" cx="50" cy="50" r="2.4"/></svg>' +
+        '<span class="wc-txt"><span class="wc-lbl" id="wcL">Next event in</span><span class="wc-cd" id="wcC"></span><span class="wc-ev" id="wcE"></span></span>';
+    var H = box.querySelector('#wcH'), M = box.querySelector('#wcM'), S = box.querySelector('#wcS'), C = box.querySelector('#wcC'), E = box.querySelector('#wcE');
+    function startOf(e) { var t = String(e.time || '').match(/(\d{1,2}):(\d{2})/), p = String(e.date).split('-');
+        return new Date(+p[0], +p[1] - 1, +p[2], t ? +t[1] : 0, t ? +t[2] : 0, 0); }
+    var next = null;
+    function pick() {
+        var now = Date.now(), best = null;
+        V.all().forEach(function (e) { var d = startOf(e); if (d.getTime() > now && (!best || d < best.d)) best = { e: e, d: d }; });
+        next = best;
+        box.hidden = !best;
+        if (best) { box.href = 'events.html?date=' + best.e.date; E.textContent = best.e.title; }
+    }
+    function pad(n) { return String(n).padStart(2, '0'); }
+    function tick() {
+        var n = new Date(), ms = n.getMilliseconds(), sec = n.getSeconds() + ms / 1000, min = n.getMinutes() + sec / 60, hr = (n.getHours() % 12) + min / 60;
+        S.setAttribute('transform', 'rotate(' + (sec * 6).toFixed(2) + ' 50 50)');
+        M.setAttribute('transform', 'rotate(' + (min * 6).toFixed(2) + ' 50 50)');
+        H.setAttribute('transform', 'rotate(' + (hr * 30).toFixed(2) + ' 50 50)');
+        if (!next) return;
+        var left = next.d.getTime() - n.getTime();
+        if (left <= 0) { pick(); if (!next) return; left = next.d.getTime() - n.getTime(); }
+        var t = Math.floor(left / 1000), d = Math.floor(t / 86400), h = Math.floor(t % 86400 / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+        C.innerHTML = (d ? d + '<small>' + (d === 1 ? 'DAY' : 'DAYS') + '</small> ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+    pick(); tick();
+    var raf = 0, on = false;
+    function loop() { tick(); raf = on ? requestAnimationFrame(loop) : 0; }
+    // Runs only while the panel is on screen (and once a second otherwise, to keep the numbers right).
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
+        on = en[0].isIntersecting; if (on && !raf) raf = requestAnimationFrame(loop);
+    }, { rootMargin: '100px 0px' }).observe(box);
+    setInterval(function () { if (!on) tick(); }, 1000);
+    window.addEventListener('storage', function (e) { if (e.key === 'vero_events') pick(); });
 })();
 </script>
 </body>
