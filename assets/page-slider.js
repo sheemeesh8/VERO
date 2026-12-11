@@ -58,16 +58,32 @@
                 void cap.offsetWidth; cap.classList.remove('in');
             }, 180);
         }
-        // The one in the middle at full size; the further a photo is from the middle, the smaller and paler.
+        // The entrance: a zoom parallax. As the slider scrolls into view the photos start enlarged and
+        // lowered, the outer ones more than the middle one, and settle into their places (scroll-linked).
+        function enter() {
+            if (reduce) return 1;
+            var r = el.getBoundingClientRect(), vh = window.innerHeight || 800;
+            var p = (vh * 0.98 - r.top) / (vh * 0.62);
+            p = Math.max(0, Math.min(1, p));
+            return 1 - Math.pow(1 - p, 3);
+        }
+        // The one in the middle at full size; the further a photo is from the middle, the smaller and paler,
+        // and pulled in toward the middle so the photos stay close together.
         function frame() {
             raf = 0;
             var mid = rail.scrollLeft + rail.clientWidth / 2, best = 0, bd = 1e9;
+            var gap = parseFloat(getComputedStyle(rail).columnGap) || 8, pe = enter(), un = 1 - pe;
             cards.forEach(function (c, i) {
-                var w = c.offsetWidth || 1, sd = (c.offsetLeft + w / 2 - mid) / (w + 14), d = Math.abs(sd), k = Math.min(d, 1.2);
-                c.style.transform = 'scale(' + (1 - k * .24).toFixed(3) + ')';
-                c.style.opacity = (1 - Math.min(d, 1) * .5).toFixed(3);
+                var w = c.offsetWidth || 1, sd = (c.offsetLeft + w / 2 - mid) / (w + gap), d = Math.abs(sd), k = Math.min(d, 1.2);
+                var sgn = sd < 0 ? -1 : 1, sc = 1 - k * .24;
+                var pull = -sgn * w * (1 - sc) / 2;                          // the shrunk photo keeps its gap to the one before it
+                var dd = Math.min(d, 2);
+                var z = 1 + un * (.26 + .2 * dd);                            // entrance: outer photos zoom more (depth)
+                var ty = un * (34 + 26 * dd);
+                c.style.transform = 'translate3d(' + pull.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + (sc * z).toFixed(3) + ')';
+                c.style.opacity = ((1 - Math.min(d, 1) * .5) * (.2 + .8 * pe)).toFixed(3);
                 // the photo drifts inside its frame a little slower than the frame itself
-                c.firstChild.style.transform = 'translate3d(' + (-Math.max(-1, Math.min(1, sd)) * 7).toFixed(2) + '%,0,0) scale(1.16)';
+                c.firstChild.style.transform = 'translate3d(' + (-Math.max(-1, Math.min(1, sd)) * 7).toFixed(2) + '%,' + (-un * 6).toFixed(1) + '%,0) scale(' + (1.16 + un * .14).toFixed(3) + ')';
                 if (d < bd) { bd = d; best = i; }
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
@@ -75,6 +91,7 @@
         }
         rail.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
         window.addEventListener('resize', frame);
+        window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
 
         // Open: the middle photo grows to fill the screen (to the page's hero height), then the page opens.
         function openCard(i) {
