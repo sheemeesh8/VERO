@@ -525,8 +525,8 @@
         #siteHeader .logo .logo-img { height: 42px; width: auto; display: block; mix-blend-mode: normal !important; filter: brightness(0) !important; transition: filter 0.25s ease; }
         /* Script wordmark logo (moravchick) — oak on a light bar, white over the dark hero. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) {
-            font-family: 'Mrs Saint Delafield', 'Pinyon Script', cursive !important; font-weight: 400 !important;
-            font-size: 32px; line-height: 1; letter-spacing: 0; text-transform: none;
+            font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif !important; font-weight: 500 !important;
+            font-size: 12.5px; line-height: 1; letter-spacing: 0.4em !important; text-transform: uppercase !important;
             color: var(--oak, #2A331B); white-space: nowrap; display: block;
             transition: color 0.25s ease; -webkit-font-smoothing: antialiased;
         }
@@ -1081,8 +1081,8 @@
         .vero-drawer.vd-e { width: 340px; max-width: 86vw; padding: calc(22px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));
             border-radius: 0; font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; overflow-y: auto; }
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
-        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Mrs Saint Delafield', 'Pinyon Script', cursive !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; }
-        .vd-e .vd-logo { font-size: 28px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
+        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif !important; font-weight: 500 !important; letter-spacing: 0.4em !important; text-transform: uppercase !important; }
+        .vd-e .vd-logo { font-size: 14px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
         /* The menu's logo is the peacock (no lettering), in black. */
         .vd-e .vd-logo.vd-logo-mark { display: block; width: 36px; height: 45px; font-size: 0; padding: 0; background-color: #000;
             -webkit-mask: url('assets/brand/peacock-mark.png?v=1') left center / contain no-repeat;
@@ -1550,10 +1550,10 @@
             order: 0 !important; width: auto !important; justify-content: flex-end !important;
         }
         /* Keep the wordmark compact so toggle + logo + icons stay on one line on phones. */
-        #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 26px !important; }
+        #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 12.5px !important; }
         /* The wordmark at the icons' height: a hairline signature (Mrs Saint Delafield) whose M
            stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
-        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 26px !important; font-weight: 400 !important;
+        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 12.5px !important; font-weight: 500 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         /* The logo is the engraved peacock (assets/brand/peacock-mark.png), drawn as a mask
            filled with currentColor, so it takes the wordmark's colour wherever the
