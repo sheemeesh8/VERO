@@ -1129,13 +1129,14 @@
         .vd-e .vd-switch:focus-visible, .vd-e .vero-drawer-nav a.vd-av:focus-visible { outline: 1px solid #1b1916; outline-offset: 3px; }
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
         /* The four genders in one row */
-        .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); margin: 14px 0 6px; border: 1px solid #e4e0da; }
-        .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; padding: 11px 0; font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px;
-            text-transform: uppercase; color: #1b1916; }
-        .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 1px solid #e4e0da; }
-        .vd-e .vero-drawer-nav .vd-seg a:hover { background: #efece7; }
-        /* The shop the feed is on now: black, white letters. */
-        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: #1b1916; color: #fff; }
+        .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 14px 0 6px; padding: 4px; height: 46px; box-sizing: border-box; border: 0; border-radius: 999px;
+            background: rgba(18,18,16,.92); box-shadow: 0 8px 24px -8px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.06); }
+        .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; align-items: center; padding: 0; height: 38px; border: 0 !important; border-radius: 999px !important; font-size: 9.5px; font-weight: 600; letter-spacing: 1.4px;
+            text-transform: uppercase; color: rgba(255,255,255,.72); transition: background .35s ease, color .3s ease; }
+        .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 0; }
+        .vd-e .vero-drawer-nav .vd-seg a:hover { background: rgba(255,255,255,.08); }
+        /* The shop the feed is on now: a light chip. */
+        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: #f7f5f1; color: #1b1916; }
         /* The list */
         .vd-e .vero-drawer-nav a.vd-row { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-bottom: 1px solid #e4e0da;
             font-size: 14px; color: #1b1916; }
@@ -1707,11 +1708,11 @@
                         </div>
                     </div>
                 </div>
-                <div class="vd-seg" role="group" aria-label="Shop">
-                    <a data-seg="women" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
-                    <a data-seg="men" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
-                    <a data-seg="unisex" onclick="veroCloseDrawer(); veroGoSegment('unisex')">Unisex</a>
-                    <a data-seg="kids" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
+                <div class="vd-seg" role="group" aria-label="Shop" style="border-radius:999px!important">
+                    <a data-seg="women" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
+                    <a data-seg="men" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
+                    <a data-seg="unisex" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('unisex')">Unisex</a>
+                    <a data-seg="kids" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
                 </div>
                 <!-- The two modes, one row each; the one you're in is marked. -->
                 <a class="vd-row vd-moderow" data-mode="fashion" role="button" tabindex="0" onclick="veroGoMode('fashion')">${DI('<path d="M12 6.5a1.75 1.75 0 1 1 1.75-1.75c0 1-1.75 1.5-1.75 2.75"/><path d="M12 7.5 3.5 14a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8z"/>')}<span>Clothing</span>${DRAWER_CH}</a>
