@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   moravchick — the pages slider (home): New Arrivals, Sale, Autumn, Gender,
+   moravchick — the pages slider (home): New Arrivals, Sale, Autumn,
    Magazine, Events — each as its page's hero photo, the one in the middle
    large, its neighbours smaller at the sides; the page's name in large type
    over the photo's corner. Tapping the photo in the middle opens it: it grows
@@ -12,7 +12,6 @@
         { t: 'New Arrivals', e: 'Just in', img: 'gallery-hero.jpg', url: 'category.html?cat=new', h: .8 },
         { t: 'Sale', e: 'Up to 50% off', img: 'sale-hero.jpg', url: 'category.html?cat=sale', h: .8 },
         { t: 'Autumn', e: 'The season', img: 'clothing-hero.jpg', url: 'category.html?cat=autumn', h: .8 },
-        { t: 'Gender', e: 'Shop by', img: 'women-hero.jpg', url: 'category.html?cat=gender', h: .8 },
         { t: 'Magazine', e: 'Editorial', img: 'magazine-hero.jpg', url: 'category.html?cat=magazine', h: .8 },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/whats-on.jpg?v=1', url: 'events.html', h: 1 }
     ];
