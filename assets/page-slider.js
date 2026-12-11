@@ -30,6 +30,17 @@
         var rail = el.querySelector('.pgs-rail'), cards = [].slice.call(el.querySelectorAll('.pgs-c')), cap = el.querySelector('.pgs-cap');
         var cur = -1, raf = 0;
         cap.style.setProperty('--dir', 1);
+        // The title comes into its place when the slider scrolls into view.
+        if (!reduce && 'IntersectionObserver' in window) {
+            cap.classList.add('pre');
+            var io = new IntersectionObserver(function (es) {
+                if (!es.some(function (e) { return e.isIntersecting; })) return;
+                io.disconnect();
+                cap.classList.add('enter'); void cap.offsetWidth; cap.classList.remove('pre');
+                setTimeout(function () { cap.classList.remove('enter'); }, 1000);
+            }, { threshold: .35 });
+            io.observe(el);
+        }
 
         function center(i) { var c = cards[i]; return c.offsetLeft + c.offsetWidth / 2 - rail.clientWidth / 2; }
         function setCap(i) {
