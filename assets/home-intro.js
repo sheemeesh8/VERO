@@ -21,10 +21,21 @@
     var force = /[?&]intro=1\b/.test(location.search), seen = false;
     try { seen = sessionStorage.getItem('vero_intro_seen') === '1'; } catch (e) {}
 
+    // Starts the hero's video; it settles in (a slow scale) once it plays.
+    function playVideo(v, cb) {
+        if (!v) { if (cb) cb(); return; }
+        function on() { v.classList.add('is-on'); if (cb) { var f = cb; cb = null; f(); } }
+        v.addEventListener('playing', on, { once: true });
+        try { v.preload = 'auto'; var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+        if (v.readyState >= 3 && !v.paused) on();
+    }
+
     // No intro (already seen, reduced motion, a #hash): the hero's parts are simply there.
     if (!el || reduce || location.hash || (seen && !force)) {
         if (el && el.parentNode) el.parentNode.removeChild(el);
         root.classList.add('hm-hero-in');
+        var startPlain = function () { playVideo(document.getElementById('hmHeroVideo')); };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startPlain); else startPlain();
         return;
     }
 
@@ -67,10 +78,8 @@
     function begin() {
         var v = document.getElementById('hmHeroVideo');
         if (!v) { run(); return; }
-        try { v.preload = 'auto'; v.currentTime = 0; var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-        if (v.readyState >= 2) { run(); return; }
-        v.addEventListener('loadeddata', run, { once: true });
-        later(run, 2500);
+        playVideo(v, run);                           // the words start with the first frame
+        later(run, 2500);                            // or after 2.5 s at most
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
 
