@@ -82,7 +82,9 @@
                 c.style.transform = 'translate3d(' + pull.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + (sc * z).toFixed(3) + ')';
                 c.style.opacity = ((1 - Math.min(d, 1) * .5) * (.2 + .8 * pe)).toFixed(3);
                 // the photo drifts inside its frame a little slower than the frame itself
-                c.firstChild.style.transform = 'translate3d(' + (-Math.max(-1, Math.min(1, sd)) * 7).toFixed(2) + '%,' + (-un * 6).toFixed(1) + '%,0) scale(' + (1.16 + un * .14).toFixed(3) + ')';
+                // zoom parallax on every slide: the photo arrives enlarged and shifted, and settles as the slide reaches the middle
+                var ez = Math.min(d, 1.3);
+                c.firstChild.style.transform = 'translate3d(' + (-Math.max(-1.3, Math.min(1.3, sd)) * 13).toFixed(2) + '%,' + (-un * 6).toFixed(1) + '%,0) scale(' + (1.16 + un * .14 + ez * .3).toFixed(3) + ')';
                 if (d < bd) { bd = d; best = i; }
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
