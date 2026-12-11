@@ -257,7 +257,9 @@ h3, h4, h5, h6, p,
         .hc-range { font-size: 11.05px !important; letter-spacing: 2px !important; }
     </style>
     <!-- Ledger look shared by both statistics dashboards (assets/dash.css). -->
+    <link rel="stylesheet" href="product-card.css?v=20261203a">
     <link rel="stylesheet" href="assets/dash.css?v=20261212a">
+    <style>.na-cell{display:flex;flex-direction:column;gap:8px}.na-cell .po-note{font-size:9px;color:var(--muted,#6b6b6b);display:flex;align-items:center;gap:6px;padding:0 2px}.na-cell .po-note .dot{width:6px;height:6px;background:#8a857c;display:inline-block}.rc-more{display:block;margin:20px auto 4px;padding:12px 22px;border:0;background:none;font:inherit;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#0A0A0A;border-bottom:1px solid #B8975A;cursor:pointer}.rc-more[hidden]{display:none}</style>
     <link rel="stylesheet" href="assets/area-motion.css?v=20261113m">
     <style>:root { --a-goal-label: 'Budget'; }</style>
     <link rel="stylesheet" href="assets/site-font.css?v=4">
@@ -744,14 +746,34 @@ h3, h4, h5, h6, p,
         })();
 
         // ---- Recent purchases. ----
-        const recent = [...items].sort((a, b) => tsOf(b) - tsOf(a)).slice(0, 5);
+        const recentAll = [...items].sort((a, b) => tsOf(b) - tsOf(a));
         const fmtDate = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-        document.getElementById('recentList').innerHTML = recent.length ? recent.map(it =>
-            `<div class="row">
-                <div class="ic">${it.icon || '🛍️'}</div>
-                <div class="meta"><b>${it.name || 'Item'}</b><span>${it.seller || ''} · ${fmtDate(tsOf(it))}</span></div>
-                <div class="amt">${nis(priceOf(it))}</div>
-            </div>`).join('') : '<div class="empty">No purchases yet</div>';
+        const escH = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const imgOfIt = it => it.image || it.img || it.photo || (Array.isArray(it.images) && it.images[0]) || '';
+        const pcard = it => {
+            const src = imgOfIt(it), name = escH(it.name || 'Item');
+            return '<div class="na-cell"><a class="product-card" href="' + (it.id != null ? 'product.html?id=' + encodeURIComponent(it.id) : 'saved.html') + '" title="' + name + '">' +
+                '<div class="product-image">' + (src ? '<img src="' + escH(src) + '" alt="">' : escH(it.icon || '🛍️')) + '</div>' +
+                '<div class="product-info"><div class="pc-left"><div class="product-price">' + nis(priceOf(it)) + '</div></div>' +
+                '<div class="pc-right"><div class="product-seller">' + escH(it.seller || '') + '</div><div class="product-name">' + name + '</div></div></div></a>' +
+                '<div class="po-note"><span class="dot"></span>Bought ' + fmtDate(tsOf(it)) + '</div></div>';
+        };
+        (function recentCards() {
+            const host = document.getElementById('recentList'), HEAD = 4, STEP = 8;
+            if (!recentAll.length) { host.innerHTML = '<div class="empty">No purchases yet</div>'; return; }
+            let shown = HEAD;
+            const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'rc-more';
+            const grid = document.createElement('div'); grid.className = 'na-grid';
+            host.innerHTML = ''; host.appendChild(grid); host.appendChild(btn);
+            function paint() {
+                grid.innerHTML = recentAll.slice(0, shown).map(pcard).join('');
+                const left = recentAll.length - shown;
+                btn.hidden = left <= 0;
+                btn.innerHTML = 'Show more <b>' + left + '</b> ›';
+            }
+            btn.addEventListener('click', () => { shown += STEP; paint(); });
+            paint();
+        })();
 
         // ---- Activity counters. ----
         const wish = readJSON('vero_wishlist', []);
