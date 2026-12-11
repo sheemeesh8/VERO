@@ -29,26 +29,34 @@
             '<div class="pgs-foot"><span class="pgs-n"></span><span class="pgs-go">Open &rarr;</span></div>';
         var rail = el.querySelector('.pgs-rail'), cards = [].slice.call(el.querySelectorAll('.pgs-c')), cap = el.querySelector('.pgs-cap');
         var cur = -1, raf = 0;
+        cap.style.setProperty('--dir', 1);
 
         function center(i) { var c = cards[i]; return c.offsetLeft + c.offsetWidth / 2 - rail.clientWidth / 2; }
         function setCap(i) {
             if (i === cur) return;
-            var first = cur < 0; cur = i;
+            var first = cur < 0; cap.style.setProperty('--dir', i > cur ? 1 : -1); cur = i;
             var p = PAGES[i];
             el.querySelector('.pgs-n').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
             el.querySelector('.pgs-go').textContent = p.t + ' →';
             if (first || reduce) { cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t; return; }
             cap.classList.add('out');
-            setTimeout(function () { if (cur !== i) return; cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t; cap.classList.remove('out'); }, 180);
+            setTimeout(function () {
+                if (cur !== i) return;
+                cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t;
+                cap.classList.remove('out'); cap.classList.add('in');
+                void cap.offsetWidth; cap.classList.remove('in');
+            }, 180);
         }
         // The one in the middle at full size; the further a photo is from the middle, the smaller and paler.
         function frame() {
             raf = 0;
             var mid = rail.scrollLeft + rail.clientWidth / 2, best = 0, bd = 1e9;
             cards.forEach(function (c, i) {
-                var w = c.offsetWidth || 1, d = Math.abs(c.offsetLeft + w / 2 - mid) / (w + 14), k = Math.min(d, 1.2);
-                c.style.transform = 'scale(' + (1 - k * .2).toFixed(3) + ')';
-                c.style.opacity = (1 - Math.min(d, 1) * .35).toFixed(3);
+                var w = c.offsetWidth || 1, sd = (c.offsetLeft + w / 2 - mid) / (w + 14), d = Math.abs(sd), k = Math.min(d, 1.2);
+                c.style.transform = 'scale(' + (1 - k * .24).toFixed(3) + ')';
+                c.style.opacity = (1 - Math.min(d, 1) * .5).toFixed(3);
+                // the photo drifts inside its frame a little slower than the frame itself
+                c.firstChild.style.transform = 'translate3d(' + (-Math.max(-1, Math.min(1, sd)) * 7).toFixed(2) + '%,0,0) scale(1.16)';
                 if (d < bd) { bd = d; best = i; }
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
@@ -59,7 +67,7 @@
 
         // Open: the middle photo grows to fill the screen (to the page's hero height), then the page opens.
         function openCard(i) {
-            var c = cards[i], r = c.querySelector('i').getBoundingClientRect(), p = PAGES[i];
+            var c = cards[i], r = c.getBoundingClientRect(), p = PAGES[i];
             if (reduce) { location.href = p.url; return; }
             var o = document.createElement('div');
             o.className = 'pgs-zoom';
