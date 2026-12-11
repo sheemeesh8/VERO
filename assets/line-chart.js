@@ -97,10 +97,11 @@
 
     // Group a long series into at most MAX_PTS points: 'sum' for flows (revenue,
     // spend per day), 'last' for levels (followers, cumulative totals).
-    function group(v, how) {
-        if (v.length <= MAX_PTS) return v.slice();
-        var out = [], size = v.length / MAX_PTS;
-        for (var g = 0; g < MAX_PTS; g++) {
+    function group(v, how, cap) {
+        cap = cap || MAX_PTS;
+        if (v.length <= cap) return v.slice();
+        var out = [], size = v.length / cap;
+        for (var g = 0; g < cap; g++) {
             var a = Math.round(g * size), b = Math.round((g + 1) * size), part = v.slice(a, b);
             out.push(how === 'last' ? part[part.length - 1] : part.reduce(function (s, x) { return s + x; }, 0));
         }
@@ -158,7 +159,7 @@
         opts = opts || {};
         var color = opts.color || '#16150f';
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); };
-        var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group);
+        var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.style === 'dotmatrix' ? 28 : opts.style === 'range' ? 16 : 0);
         var lbl = opts.labels && opts.labels.length === v.length ? opts.labels : null;
         var n = v.length;
         if (!n) return '<div class="vlc"></div>';
@@ -174,7 +175,8 @@
             opts = Object.assign({}, opts, { say: one || false, style: 'area' });
             v = [v[0], v[0]]; lbl = lbl ? [lbl[0], lbl[0]] : null;
         }
-        return styled(opts.style === 'delta' ? 'delta' : 'area', v, lbl, fmt, trend, color, opts);
+        var ST = { delta: 1, range: 1, dotmatrix: 1, lollipop: 1, heat: 1 };
+        if (opts.style !== 'barcode') return styled(ST[opts.style] ? opts.style : 'area', v, lbl, fmt, trend, color, opts);
         var max = Math.max.apply(null, v), min = Math.min(0, Math.min.apply(null, v));
         var span = (max - min) || 1;
         var xp = function (i) { return n <= 1 ? 50 : (i / (n - 1)) * 100; };
@@ -184,19 +186,19 @@
         // data), drawn only by where a field of vertical hairlines is cut.
         var cy = curve(v.map(function (_, i) { return xp(i); }), v.map(yp));
         var count = Math.max(60, Math.min(220, Math.round((window.innerWidth || 400) / 4.6)));
-        var lines = '';
+        var lines = '', pkI = v.indexOf(max), pk = Math.max(0, Math.min(count - 1, Math.round(xp(pkI) / 100 * count - 0.5)));
         for (var k = 0; k < count; k++) {
             var lx = (k + 0.5) / count * 100;
-            lines += '<line x1="' + lx.toFixed(3) + '" x2="' + lx.toFixed(3) + '" y1="' + cy(lx).toFixed(3) + '" y2="' + BOT + '"/>';
+            lines += '<line' + (k === pk ? ' class="pk"' : '') + ' x1="' + lx.toFixed(3) + '" x2="' + lx.toFixed(3) + '" y1="' + (k === pk ? yp(max).toFixed(3) : cy(lx).toFixed(3)) + '" y2="' + BOT + '"/>';
         }
         var svg = '<svg class="vlc-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
             '<g class="vlc-lines" stroke="' + color + '">' + lines + '</g></svg>';
 
-        var marks = breaks(v).map(function (p, k) {
+        var marks = breaks(v).filter(function (p) { return p.i === pkI || p.i === n - 1; }).map(function (p, k) {
             var x = xp(p.i), y = yp(v[p.i]);
             var edge = x < 7 ? ' at-l' : x > 93 ? ' at-r' : '';
             var delay = 'animation-delay:' + (0.5 + k * 0.06).toFixed(2) + 's';
-            return '<span class="vlc-pt" style="left:' + x + '%;top:' + y + '%;color:' + color + ';' + delay + '"></span>' +
+            return '<span class="vlc-pt' + (p.i === pkI ? ' pk' : '') + '" style="left:' + x + '%;top:' + y + '%;color:' + color + ';' + delay + '"></span>' +
                    '<span class="vlc-val' + (p.up ? '' : ' dip') + edge + '" style="left:' + x + '%;top:' + y + '%;' + delay + '">' + esc(fmt(v[p.i])) + '</span>';
         }).join('');
 
@@ -268,6 +270,24 @@
             }
             inner += '<line x1="0" x2="100" y1="' + B + '" y2="' + B + '" stroke="#d6d2c8" stroke-width="1"' + NS + '/>';
             dots += endDot(color);
+        } else if (style === 'range') {   // floating capsules: each one spans from the previous value to this one
+            var rw = 100 / n;
+            xs = v.map(function (_, k) { return (k + 0.5) * rw; });
+            for (i = 1; i < n; i++) {
+                var ya = Math.min(ys[i - 1], ys[i]), hh2 = Math.max(3, Math.abs(ys[i] - ys[i - 1]));
+                dots += '<span class="vlc-cap' + (i === n - 1 ? ' now' : '') + '" style="left:' + xs[i] + '%;top:' + ya.toFixed(2) + '%;height:' + hh2.toFixed(2) + '%;animation-delay:' + (0.1 + i * 0.05).toFixed(2) + 's"></span>';
+            }
+            inner = '<line x1="0" x2="100" y1="' + (B + 6) + '" y2="' + (B + 6) + '" stroke="#0A0A0A" stroke-opacity=".5" stroke-width="1"' + NS + '/>';
+        } else if (style === 'dotmatrix') {   // a column of dots per period; the recent ones dark, the rest pale
+            var R = 12, cw = 100 / n, cols = '';
+            xs = v.map(function (_, k) { return (k + 0.5) * cw; });
+            for (i = 0; i < n; i++) {
+                var kk = Math.max(1, Math.round((v[i] - min) / ((max - min) || 1) * (R - 1)) + 1), dd = '';
+                for (var q = 0; q < kk; q++) dd += '<b></b>';
+                ys[i] = B - (kk / R) * (B - T);
+                cols += '<i class="dmc' + (i >= n * 0.55 ? ' now' : '') + (i === n - 1 ? ' last' : '') + '" style="animation-delay:' + (i * 0.025).toFixed(3) + 's">' + dd + '</i>';
+            }
+            dots = '<div class="vlc-dm" style="--R:' + R + ';top:' + T + '%;bottom:' + (100 - B) + '%">' + cols + '</div>';
         } else if (style === 'heat') {
             var hw = 100 / n, hmax = max || 1;
             xs = v.map(function (_, k) { return (k + 0.5) * hw; });
@@ -285,7 +305,7 @@
             texts = dl.map(function (x, k) { return k ? (x >= 0 ? '+' : '−') + fmt(Math.abs(x)) : fmt(v[0]); });
         }
         // One value label: the latest point (never a number on every point).
-        var lastX = xs[n - 1], val = (style === 'delta' || style === 'heat') ? '' :
+        var lastX = xs[n - 1], val = (style === 'delta' || style === 'heat' || style === 'dotmatrix') ? '' :
             '<span class="vlc-val' + (lastX > 93 ? ' at-r' : '') + '" style="left:' + lastX + '%;top:' + ys[n - 1] + '%">' + esc(texts[n - 1]) + '</span>';
         var data = { y: ys.map(function (y) { return +y.toFixed(3); }), x: xs.map(function (x) { return +x.toFixed(3); }), t: texts, l: lbl };
         var summary = 'Chart, ' + n + ' points, from ' + fmt(v[0]) + ' to ' + fmt(v[n - 1]) + ', trend ' + (trend === 'up' ? 'rising' : trend === 'down' ? 'falling' : 'sideways');
