@@ -110,7 +110,8 @@
         function openCard(i) {
             var c = cards[i], r = c.getBoundingClientRect(), p = PAGES[i];
             // the card is a live window: it grows to fill the screen, and the page is already in it
-            if (!reduce && winOK[i]) {
+            if (!reduce) {
+                loadWin(i);
                 var f = c.querySelector('.pgs-win'), inn = c.firstChild;
                 var ph = document.createElement('div'); ph.className = 'pgs-ph'; rail.insertBefore(ph, c);
                 opening = true; document.documentElement.classList.add('pgs-opening');
@@ -125,13 +126,19 @@
                     c.style.left = '0px'; c.style.top = '0px'; c.style.width = '100vw'; c.style.height = '100vh'; c.style.height = '100svh';
                     inn.style.transform = 'none'; f.style.transform = 'scale(1)';
                 }); });
-                setTimeout(function () {
-                    // hand the hero photo's slow zoom over at the exact point it has reached, so the real page continues it
+                var t0 = Date.now(), sent = false;
+                (function go() {
+                    var t = Date.now() - t0;
+                    if (sent || t < 1000) { if (!sent) setTimeout(go, 50); return; }
+                    // go when the page inside the window has loaded (or after 2.6s whatever happens)
+                    if (!winOK[i] && t < 2600) { setTimeout(go, 60); return; }
+                    sent = true;
                     var tm = 0;
                     try { var im = f.contentDocument.querySelector('.cat-hero-img, .lh-img'); var an = im && im.getAnimations()[0]; if (an) tm = Math.round(+an.currentTime || 0); } catch (e) {}
                     try { sessionStorage.setItem('pgs_quiet', String(Date.now())); sessionStorage.setItem('pgs_drift', String(tm)); } catch (e) {}
+                    if (!winOK[i]) handoff();
                     location.href = p.url;
-                }, 900);
+                })();
                 return;
             }
             var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);
