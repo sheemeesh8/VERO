@@ -8,7 +8,8 @@
     if (!d || !d.img || Date.now() - d.t > 6000) return;
     var o = document.createElement('div');
     o.id = 'pgsHand';
-    o.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:' + d.h + ';z-index:100000;pointer-events:none;background:#e8e5e0 url("' + d.img + '") center/cover no-repeat;opacity:1;transition:opacity .55s ease';
+    o.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:' + d.h + ';z-index:100000;pointer-events:none;overflow:hidden;background:#e8e5e0;opacity:1;transition:opacity .55s ease';
+    o.innerHTML = '<i style="position:absolute;left:0;top:0;width:100%;height:100%;background:url(\'' + d.img + '\') center/cover no-repeat;transform:scale(' + (d.z || 1) + ')"></i>';
     document.documentElement.appendChild(o);
     var gone = false;
     function leave() {

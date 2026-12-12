@@ -9,10 +9,10 @@
 (function () {
     'use strict';
     var PAGES = [
-        { t: 'New Arrivals', e: 'Just in', img: 'gallery-hero.jpg', url: 'category.html?cat=new', h: .8 },
-        { t: 'Sale', e: 'Up to 50% off', img: 'sale-hero.jpg', url: 'category.html?cat=sale', h: .8 },
-        { t: 'Autumn', e: 'The season', img: 'clothing-hero.jpg', url: 'category.html?cat=autumn', h: .8 },
-        { t: 'Magazine', e: 'Editorial', img: 'magazine-hero.jpg', url: 'category.html?cat=magazine', h: .8 },
+        { t: 'New Arrivals', e: 'Just in', img: 'gallery-hero.jpg', url: 'category.html?cat=new', h: .85 },
+        { t: 'Sale', e: 'Up to 50% off', img: 'sale-hero.jpg', url: 'category.html?cat=sale', h: .85 },
+        { t: 'Autumn', e: 'The season', img: 'clothing-hero.jpg', url: 'category.html?cat=autumn', h: .85 },
+        { t: 'Magazine', e: 'Editorial', img: 'magazine-hero.jpg', url: 'category.html?cat=magazine', h: .85 },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/whats-on.jpg?v=1', url: 'events.html', h: 1 }
     ];
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
@@ -98,20 +98,26 @@
         function openCard(i) {
             var c = cards[i], r = c.getBoundingClientRect(), p = PAGES[i];
             var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);
-            var hh = Math.round(p.h * 100) + 'svh';
-            try { sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: p.img, h: hh, t: Date.now() })); } catch (e) {}
+            var hh = 'calc(var(--app-h, 100svh) * ' + p.h + ')';
+            try { sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: p.img, h: hh, z: (p.h < 1 ? 1.08 : 1), t: Date.now() })); } catch (e) {}
             // reduced motion: a plain cross-fade, no zoom
             if (reduce) { veil.classList.add('cross'); requestAnimationFrame(function () { veil.classList.add('go'); }); setTimeout(function () { location.href = p.url; }, 460); return; }
             var o = document.createElement('div');
             o.className = 'pgs-zoom';
-            o.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;background-image:url(\'' + p.img + '\')';
+            o.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;overflow:hidden';
+            // the photo inside keeps the card's own zoom at first, and settles on the page hero's starting zoom (1.08)
+            var m = (getComputedStyle(c.firstChild).transform.match(/matrix\(([^,]+)/) || [])[1];
+            var inner = document.createElement('i');
+            inner.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;background:#e8e5e0 url(\'' + p.img + '\') center/cover no-repeat;transform:scale(' + (+m || 1.16) + ');transition:transform .85s cubic-bezier(.22,1,.36,1);border-radius:0 !important';
+            o.appendChild(inner);
             document.body.appendChild(o);
             c.classList.add('hold');
             cards.forEach(function (n, k) { if (k !== i) { n.style.setProperty('--away', k < i ? -1 : 1); n.classList.add('away'); } });
             [].forEach.call(el.querySelectorAll('.pgs-cap, .pgs-n, .pgs-go'), function (n) { n.classList.add('fade'); });
             requestAnimationFrame(function () { requestAnimationFrame(function () {
                 o.classList.add('go');
-                o.style.cssText = 'left:0;top:0;width:100vw;height:' + hh + ';background-image:url(\'' + p.img + '\')';
+                o.style.cssText = 'left:0;top:0;width:100vw;height:' + hh + ';overflow:hidden';
+                inner.style.transform = 'scale(' + (p.h < 1 ? 1.08 : 1) + ')';
             }); });
             setTimeout(function () { location.href = p.url; }, 860);
         }
