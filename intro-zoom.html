@@ -63,13 +63,16 @@
   var NEXT = 'feed.html?intro=0';
   var p = 0, auto = true, raf = 0, t0 = 0, DUR = 3600, leaving = false;
   // the middle photo grows until it covers the whole screen
-  var mid = 4, ty = 0, HF = .85;
+  var mid = 4, ty = 0, HF = .85, HT = 0, HPX = null;
+  // the hero's real size on this device (saved by the home page on an earlier visit); the first time, the usual 85%
+  try { var sv = JSON.parse(localStorage.getItem('vero_hero') || 'null');
+    if (sv && Math.abs(sv.w - innerWidth) < 3 && Math.abs(sv.h - innerHeight) < 90 && sv.hh > 200) { HF = sv.hh / sv.h; HT = sv.top * innerHeight / sv.h; HPX = sv.hh * innerHeight / sv.h; } } catch (e) {}
   // the middle photo is the home hero's photo, in the hero's own proportions; it grows until it IS the hero (full width, top 85% of the screen)
   function measure() {
     var zi = layers[0].firstChild;
-    zi.style.height = (zi.offsetWidth * HF * innerHeight / innerWidth) + 'px';
+    zi.style.height = (zi.offsetWidth * (HPX || HF * innerHeight) / innerWidth) + 'px';
     mid = innerWidth / zi.offsetWidth;
-    ty = -(innerHeight * (1 - HF)) / 2;
+    ty = HT + HF * innerHeight / 2 - innerHeight / 2;
   }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }   // in-out cubic
   function draw() {
@@ -89,7 +92,7 @@
     // hold the wordmark a moment, let it go, then hand over to the home hero: the same photo, the same place
     setTimeout(function () { zt.style.transition = 'opacity .35s ease'; zt.style.opacity = '0'; }, 300);
     setTimeout(function () {
-      try { sessionStorage.setItem('vero_intro_seen', '1'); sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: 'assets/hero/home-sunglasses.jpg?v=1', pos: '50% 70%', h: 'calc(var(--app-h, 100svh) * ' + HF + ')', z: 1.08, full: 1, t: Date.now() })); } catch (e) {}
+      try { sessionStorage.setItem('vero_intro_seen', '1'); sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: 'assets/hero/home-sunglasses.jpg?v=1', pos: '50% 70%', h: HPX ? (HPX + 'px') : ('calc(var(--app-h, 100svh) * ' + HF + ')'), top: HT, z: 1.08, full: 1, t: Date.now() })); } catch (e) {}
       location.href = NEXT;
     }, 700);
   }

@@ -20,7 +20,7 @@
     var o = document.createElement('div');
     o.id = 'pgsHand';
     o.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:' + (d.full ? '100vh;height:100svh' : d.h) + ';z-index:100000;pointer-events:none;overflow:hidden;background:' + (d.full ? '#fff' : '#e8e5e0') + ';opacity:1;transition:opacity .55s ease';
-    o.innerHTML = '<div style="position:absolute;left:0;top:0;width:100%;height:' + (d.full ? d.h : '100%') + ';overflow:hidden"><i style="position:absolute;left:0;top:0;width:100%;height:100%;background:url(\'' + d.img + '\') ' + (d.pos ? 'center ' + d.pos.split(' ')[1] : 'center') + '/cover no-repeat;transform:scale(' + (d.z || 1) + ')"></i></div>';
+    o.innerHTML = '<div style="position:absolute;left:0;top:' + (d.top || 0) + 'px;width:100%;height:' + (d.full ? d.h : '100%') + ';overflow:hidden"><i style="position:absolute;left:0;top:0;width:100%;height:100%;background:url(\'' + d.img + '\') ' + (d.pos ? 'center ' + d.pos.split(' ')[1] : 'center') + '/cover no-repeat;transform:scale(' + (d.z || 1) + ')"></i></div>';
     document.documentElement.appendChild(o);
     if (d.full) { document.documentElement.classList.add('pgs-landing'); setTimeout(function () { document.documentElement.classList.remove('pgs-landing'); }, 2600); }
     var gone = false;
