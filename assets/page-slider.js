@@ -41,7 +41,7 @@
             io.observe(el);
         }
 
-        function center(i) { var c = cards[i]; return c.offsetTop + c.offsetHeight / 2 - rail.clientHeight / 2; }
+        function center(i) { var c = cards[i]; return c.offsetLeft + c.offsetWidth / 2 - rail.clientWidth / 2; }
         function setCap(i) {
             if (i === cur) return;
             var first = cur < 0; cap.style.setProperty('--dir', i > cur ? 1 : -1); cur = i;
@@ -70,20 +70,21 @@
         // and pulled in toward the middle so the photos stay close together.
         function frame() {
             raf = 0;
-            var mid = rail.scrollTop + rail.clientHeight / 2, best = 0, bd = 1e9;
-            var gap = parseFloat(getComputedStyle(rail).rowGap) || 8, pe = enter(), un = 1 - pe;
+            var mid = rail.scrollLeft + rail.clientWidth / 2, best = 0, bd = 1e9;
+            var gap = parseFloat(getComputedStyle(rail).columnGap) || 8, pe = enter(), un = 1 - pe;
             cards.forEach(function (c, i) {
-                var h = c.offsetHeight || 1, sd = (c.offsetTop + h / 2 - mid) / (h + gap), d = Math.abs(sd), k = Math.min(d, 1.2);
-                var sgn = sd < 0 ? -1 : 1, sc = 1 - k * .2;
-                var pull = -sgn * h * (1 - sc) / 2;                          // the shrunk photo keeps its gap to the one before it
+                var w = c.offsetWidth || 1, sd = (c.offsetLeft + w / 2 - mid) / (w + gap), d = Math.abs(sd), k = Math.min(d, 1.2);
+                var sgn = sd < 0 ? -1 : 1, sc = 1 - k * .24;
+                var pull = -sgn * w * (1 - sc) / 2;                          // the shrunk photo keeps its gap to the one before it
                 var dd = Math.min(d, 2);
-                var z = 1 + un * (.2 + .16 * dd);                            // entrance: outer photos zoom more (depth)
-                var tx = un * (i % 2 ? 22 : -22) * (1 + dd * .4);
-                c.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + pull.toFixed(1) + 'px,0) scale(' + (sc * z).toFixed(3) + ')';
-                c.style.opacity = ((1 - Math.min(d, 1) * .55) * (.2 + .8 * pe)).toFixed(3);
-                // zoom parallax on every slide: the photo drifts inside its frame (vertically) and settles as the slide reaches the middle
+                var z = 1 + un * (.26 + .2 * dd);                            // entrance: outer photos zoom more (depth)
+                var ty = un * (34 + 26 * dd);
+                c.style.transform = 'translate3d(' + pull.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + (sc * z).toFixed(3) + ')';
+                c.style.opacity = ((1 - Math.min(d, 1) * .5) * (.2 + .8 * pe)).toFixed(3);
+                // the photo drifts inside its frame a little slower than the frame itself
+                // zoom parallax on every slide: the photo arrives enlarged and shifted, and settles as the slide reaches the middle
                 var ez = Math.min(d, 1.3);
-                c.firstChild.style.transform = 'translate3d(0,' + (-Math.max(-1.3, Math.min(1.3, sd)) * 13 - un * 4).toFixed(2) + '%,0) scale(' + (1.16 + un * .12 + ez * .3).toFixed(3) + ')';
+                c.firstChild.style.transform = 'translate3d(' + (-Math.max(-1.3, Math.min(1.3, sd)) * 13).toFixed(2) + '%,' + (-un * 6).toFixed(1) + '%,0) scale(' + (1.16 + un * .14 + ez * .3).toFixed(3) + ')';
                 if (d < bd) { bd = d; best = i; }
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
@@ -116,7 +117,7 @@
             var c = e.target.closest('.pgs-c'); if (!c) return;
             e.preventDefault();
             var i = +c.dataset.i;
-            if (i !== cur) rail.scrollTo({ top: center(i), behavior: reduce ? 'auto' : 'smooth' });
+            if (i !== cur) rail.scrollTo({ left: center(i), behavior: reduce ? 'auto' : 'smooth' });
             else openCard(i);
         });
         el.querySelector('.pgs-go').addEventListener('click', function () { openCard(cur); });
