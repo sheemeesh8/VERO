@@ -5,7 +5,7 @@
     var root = document.documentElement;
 
     // ---- cards rise in turn ----
-    var CARD = '.hm-rcard, .product-card, .hm-dk-card, .lh-card';
+    var CARD = '.hm-rcard, .product-card, .lh-card';
     var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (en) {
         en.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('fl-in'); io.unobserve(e.target); } });
     }, { rootMargin: '0px 0px -6% 0px', threshold: .08 }) : null;
