@@ -97,17 +97,21 @@
         // Open: the middle photo grows to fill the screen (to the page's hero height), then the page opens.
         function openCard(i) {
             var c = cards[i], r = c.getBoundingClientRect(), p = PAGES[i];
-            if (reduce) { location.href = p.url; return; }
+            var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);
+            // reduced motion: a plain cross-fade, no zoom
+            if (reduce) { veil.classList.add('cross'); requestAnimationFrame(function () { veil.classList.add('go'); }); setTimeout(function () { location.href = p.url; }, 460); return; }
             var o = document.createElement('div');
             o.className = 'pgs-zoom';
             o.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;background-image:url(\'' + p.img + '\')';
             document.body.appendChild(o);
-            var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);
+            c.classList.add('hold');
+            cards.forEach(function (n, k) { if (k !== i) { n.style.setProperty('--away', k < i ? -1 : 1); n.classList.add('away'); } });
+            [].forEach.call(el.querySelectorAll('.pgs-cap, .pgs-n, .pgs-go'), function (n) { n.classList.add('fade'); });
             requestAnimationFrame(function () { requestAnimationFrame(function () {
                 o.classList.add('go'); veil.classList.add('go');
                 o.style.cssText = 'left:0;top:0;width:100vw;height:' + Math.round(p.h * 100) + 'vh;background-image:url(\'' + p.img + '\')';
             }); });
-            setTimeout(function () { location.href = p.url; }, 620);
+            setTimeout(function () { location.href = p.url; }, 900);
         }
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.pgs-c'); if (!c) return;
@@ -118,7 +122,12 @@
         });
         el.querySelector('.pgs-go').addEventListener('click', function () { openCard(cur); });
         // Back from the page (restored from the back/forward cache): no leftover zoom.
-        window.addEventListener('pageshow', function () { [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil'), function (n) { n.remove(); }); });
+        window.addEventListener('pageshow', function () {
+            [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil'), function (n) { n.remove(); });
+            // the way back: the photo returns to its slot, neighbours and labels slide back in
+            cards.forEach(function (n) { n.classList.remove('away', 'hold'); });
+            [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });
+        });
         frame();
     };
 })();
