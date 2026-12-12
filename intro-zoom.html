@@ -45,7 +45,7 @@
 </head>
 <body>
 <div class="zp" id="zp" aria-label="Moravchick">
-  <div class="zl z1" data-s="4"><div class="zi"><img src="assets/hero/men-slide.jpg" alt=""></div></div>
+  <div class="zl z1" data-s="4"><div class="zi"><img src="assets/hero/home-sunglasses.jpg?v=1" alt="" style="object-position:50% 70%"></div></div>
   <div class="zl z2" data-s="5"><div class="zi"><img src="gallery-hero.jpg" alt=""></div></div>
   <div class="zl z3" data-s="6"><div class="zi"><img src="sale-hero.jpg" alt=""></div></div>
   <div class="zl z4" data-s="5"><div class="zi"><img src="assets/hero/men-blazer.jpg" alt=""></div></div>
@@ -53,7 +53,7 @@
   <div class="zl z6" data-s="8"><div class="zi"><img src="assets/hero/rail-women.jpg" alt=""></div></div>
   <div class="zl z7" data-s="9"><div class="zi"><img src="assets/hero/rail-kids.jpg" alt=""></div></div>
   <div class="zt" id="zt">MORAVCHICK</div>
-  <div class="zb" id="zb">Swipe</div>
+  <div class="zb" id="zb">Tap</div>
 </div>
 <script>
 (function () {
@@ -63,14 +63,21 @@
   var NEXT = 'feed.html?intro=0';
   var p = 0, auto = true, raf = 0, t0 = 0, DUR = 3600, leaving = false;
   // the middle photo grows until it covers the whole screen
-  var mid = 4;
-  function measure() { var zi = layers[0].firstChild; mid = Math.max(innerWidth / zi.offsetWidth, innerHeight / zi.offsetHeight) * 1.04; }
+  var mid = 4, ty = 0, HF = .85;
+  // the middle photo is the home hero's photo, in the hero's own proportions; it grows until it IS the hero (full width, top 85% of the screen)
+  function measure() {
+    var zi = layers[0].firstChild;
+    zi.style.height = (zi.offsetWidth * HF * innerHeight / innerWidth) + 'px';
+    mid = innerWidth / zi.offsetWidth;
+    ty = -(innerHeight * (1 - HF)) / 2;
+  }
   function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }   // in-out cubic
   function draw() {
     var e = ease(p);
+    layers[0].firstChild.firstChild.style.transform = 'scale(' + (1 + .08 * e).toFixed(4) + ')';   // the hero photo's own starting zoom
     layers.forEach(function (l, i) {
       var s = i === 0 ? 1 + (mid - 1) * e : 1 + (+l.dataset.s - 1) * e;
-      l.style.transform = 'scale(' + s.toFixed(4) + ')';
+      l.style.transform = (i === 0 ? 'translate3d(0,' + (ty * e).toFixed(2) + 'px,0) ' : '') + 'scale(' + s.toFixed(4) + ')';
     });
     // the neighbours fade as they rush past; the wordmark arrives over the opened photo
     layers.forEach(function (l, i) { if (i) l.style.opacity = String(Math.max(0, 1 - Math.max(0, p - .55) / .35)); });
@@ -79,7 +86,12 @@
   }
   function leave() {
     if (leaving) return; leaving = true;
-    setTimeout(function () { zp.classList.add('done'); setTimeout(function () { location.href = NEXT; }, 650); }, 500);
+    // hold the wordmark a moment, let it go, then hand over to the home hero: the same photo, the same place
+    setTimeout(function () { zt.style.transition = 'opacity .35s ease'; zt.style.opacity = '0'; }, 300);
+    setTimeout(function () {
+      try { sessionStorage.setItem('vero_intro_seen', '1'); sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: 'assets/hero/home-sunglasses.jpg?v=1', pos: '50% 70%', h: 'calc(var(--app-h, 100svh) * ' + HF + ')', z: 1.08, full: 1, t: Date.now() })); } catch (e) {}
+      location.href = NEXT;
+    }, 700);
   }
   function step(now) {
     raf = 0;
@@ -102,6 +114,12 @@
   addEventListener('touchstart', function (e) { ly = e.touches[0].clientY; }, { passive: true });
   addEventListener('touchmove', function (e) { if (ly == null) return; var y = e.touches[0].clientY; setP(p + (ly - y) / span()); ly = y; }, { passive: true });
   addEventListener('touchend', function () { ly = null; });
+  // one tap anywhere: the zoom runs on to the hero at once
+  function ff() { if (leaving) return; clearTimeout(idle); auto = true; DUR = 900; cancelAnimationFrame(raf); t0 = performance.now() - p * DUR; raf = requestAnimationFrame(step); }
+  var tx = 0, ty0 = 0, tt = 0;
+  addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; ty0 = e.touches[0].clientY; tt = Date.now(); }, { passive: true });
+  addEventListener('touchend', function (e) { var c = e.changedTouches[0]; if (Math.abs(c.clientX - tx) < 10 && Math.abs(c.clientY - ty0) < 10 && Date.now() - tt < 400) ff(); });
+  addEventListener('click', function (e) { if (e.pointerType !== 'touch' && !('ontouchstart' in window)) ff(); });
   addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') { p = 1; draw(); leave(); } });
   addEventListener('resize', function () { measure(); draw(); });
   if (reduce) { measure(); p = 1; draw(); layers.forEach(function (l, i) { if (i) l.style.display = 'none'; }); setTimeout(function () { location.href = NEXT; }, 900); return; }
