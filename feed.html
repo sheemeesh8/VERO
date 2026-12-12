@@ -819,56 +819,6 @@
             </section>
             <div class="hm-slot" data-slot="t2"></div>   <!-- six pieces -->
 
-            <!-- Sales (option A of sales-options.html): "up to 50%" in the calendar's type, the
-                 month and the count under it, a bar of the discount steps (the deepest orange),
-                 then Shop the sale / Find a deal. -->
-            <section class="hm-sale hs-a" aria-labelledby="hmSaleTitle">
-                <div class="hs-k"><h2 id="hmSaleTitle">Sales</h2><span>Up to</span></div>
-                <div class="hs-big"><b id="hmSaleBig">0</b><span>%</span></div>
-                <div class="hs-row"><div><b id="hmSaleMonth"></b><span id="hmSaleCount"></span></div><span>off</span></div>
-                <div class="hs-bar" id="hmSaleBar" aria-hidden="true"></div>
-                <!-- The facts, as before: over 20%, the best category, the discounts, the best seller. -->
-                <dl class="hm-facts hs-facts" id="hmFacts"></dl>
-                <!-- "Find me a good deal" turns the two buttons into a deal finder in place:
-                     a discount slider, filters by item type / style / fabric, and a search
-                     button that counts the matches as they change. -->
-                <div class="hm-deal-wrap" id="hmDealWrap">
-                    <div class="hm-btns">
-                        <button type="button" class="hm-btn hm-btn--navy" id="hmShopAll">Shop the sale</button>
-                        <button type="button" class="hm-btn hm-btn--light" id="hmFindDeal" aria-expanded="false" aria-controls="hmDeal">Find a deal</button>
-                    </div>
-                    <div class="hm-deal" id="hmDeal" aria-label="Find a good deal" hidden>
-                        <div class="hm-deal-in">
-                            <!-- Step by step, like listing an item: one question at a time. -->
-                            <div class="hm-deal-top">
-                                <span class="hm-deal-step-n" id="hmDealStepN">Step 1 of 4</span>
-                                <span class="hm-deal-count" id="hmDealCount" aria-live="polite"></span>
-                            </div>
-                            <div class="hm-deal-bar" id="hmDealBar" aria-hidden="true"></div>
-                            <div class="hm-deal-step" data-step="0">
-                                <h3 class="hm-deal-q">How much off?</h3>
-                                <!-- How many pieces sit at each discount, over one slider. -->
-                                <div class="hm-dh-hist" id="hmDealHist" aria-hidden="true"></div>
-                                <input type="range" class="hm-dh-in" id="hmDealPct" min="0" max="95" step="5" value="0" aria-label="Minimum discount" aria-describedby="hmDealPctOut">
-                                <div class="hm-dh-scale" aria-hidden="true"><span>0%</span><span>50%</span><span>95%</span></div>
-                                <p class="hm-dh-val"><output id="hmDealPctOut" for="hmDealPct">Any discount</output></p>
-                            </div>
-                            <div class="hm-deal-step hm-deal-group" data-step="1" hidden><h3 class="hm-deal-q">What are you looking for?</h3><p class="hm-deal-hint">Pick one or more — or skip for any.</p><div class="hm-deal-chips" data-facet="type"></div></div>
-                            <div class="hm-deal-step hm-deal-group" data-step="2" hidden><h3 class="hm-deal-q">Which style?</h3><p class="hm-deal-hint">Pick one or more — or skip for any.</p><div class="hm-deal-chips" data-facet="style"></div></div>
-                            <div class="hm-deal-step hm-deal-group" data-step="3" hidden><h3 class="hm-deal-q">Which fabric?</h3><p class="hm-deal-hint">Pick one or more — or skip for any.</p><div class="hm-deal-chips" data-facet="fabric"></div></div>
-                            <div class="hm-deal-nav">
-                                <button type="button" class="hm-btn hm-btn--light hm-deal-back" id="hmDealBack">Back</button>
-                                <button type="button" class="hm-btn hm-btn--navy hm-deal-next" id="hmDealNext">Next</button>
-                                <button type="button" class="hm-btn hm-btn--navy hm-deal-go" id="hmDealGo" hidden>Search</button>
-                            </div>
-                            <button type="button" class="hm-deal-close" id="hmDealClose">Close</button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <!-- Under Sales: the best deals right now — the pieces on sale, deepest cut first. -->
-            <h3 class="hm-rail-h" id="hmSaleRailH">Best deals right now</h3>
-            <section class="hm-rail hm-deals" id="hmSaleRail" aria-labelledby="hmSaleRailH"></section>
 
             <!-- New arrivals: the poster (a tap opens the new pieces), then the newest pieces as a slider. -->
             <section class="hm-new" aria-labelledby="hmNewH">
@@ -1377,42 +1327,9 @@
         }
         function buildSale() {
             var sale = saleList();
-            // Up to the deepest cut, this month, the count, and the discount steps (10–50%):
-            // black up to the deepest step there is, that one orange.
-            var pct = sale.map(function (p) { return (p._d || VC.discountOf(p._raw)).percent || 0; });
-            var hi = pct.length ? Math.max.apply(null, pct) : 0, M = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-            // As on a digital clock, like the calendar's day: the bars slide into the new
-            // figure when the mode changes (assets/seg-digits.js). Nothing on sale: a dash.
-            var bigEl = document.getElementById('hmSaleBig');
-            if (window.VeroSegDigits) { bigEl._seg = bigEl._seg || VeroSegDigits(bigEl); bigEl._seg.set(hi ? String(hi) : '--'); }
-            else bigEl.textContent = hi || '\u2014';
-            document.getElementById('hmSaleMonth').textContent = M[new Date().getMonth()];
-            document.getElementById('hmSaleCount').textContent = sale.length ? num(sale.length) + (sale.length === 1 ? ' piece' : ' pieces') : 'Nothing on sale yet';
-            var most = function (key) {
-                var c = {}, best = '\u2014', top = 0;
-                sale.forEach(function (p) { var k = p[key] || ''; if (!k) return; c[k] = (c[k] || 0) + 1; if (c[k] > top) { top = c[k]; best = k; } });
-                return best;
-            };
-            var lo = pct.length ? Math.min.apply(null, pct) : 0;
-            fill('hmFacts', [
-                ['Over 20%', num(pct.filter(function (x) { return x >= 20; }).length)],
-                ['The best category', most('category')],
-                ['Discounts', pct.length ? (lo === hi ? lo + '%' : lo + '\u2013' + hi + '%') : '\u2014'],
-                ['Best seller', most('seller')]
-            ].map(function (r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join(''));
-            var STEPS = [10, 20, 30, 40, 50], topStep = STEPS.filter(function (x) { return x <= hi; }).pop() || 0;
-            document.getElementById('hmSaleBar').innerHTML = '<div class="hs-steps">' + STEPS.map(function (x) { return '<i class="' + (x === topStep ? 'top' : x < topStep ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
-                '<div class="hs-scale">' + STEPS.map(function (x) { return '<span>' + x + '%</span>'; }).join('') + '</div>';
             // New in: the most recently listed pieces.
             var recent = modeList().slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).slice(0, 10);
             fillRail('hmNewRail', recent);
-            // Under Sales: the best deals right now — the pieces on sale, deepest cut first,
-            // each with its discount on the picture.
-            fillRail('hmSaleRail', sale.slice(0, 10));
-            [].forEach.call(document.querySelectorAll('#hmSaleRail .hm-rcard'), function (a, i) {
-                var d = sale[i] && (sale[i]._d || VC.discountOf(sale[i]._raw));
-                if (d && d.percent) a.querySelector('.hm-rcard-img').insertAdjacentHTML('beforeend', '<span class="hm-deal-pct">-' + d.percent + '%</span>');
-            });
         }
 
         // ----- Promoted pieces ----------------------------------------------
@@ -1682,123 +1599,6 @@
             }, { rootMargin: '-35% 0px -35% 0px' }).observe(pin);
         })();
 
-        // ----- Find me a good deal ------------------------------------------
-        // The two sale buttons give way to a small finder: at least N% off, plus any
-        // item types / styles / fabrics picked (none picked = any). The search button
-        // counts the matches live; Search shows them, deepest discount first.
-        (function dealFinder() {
-            var wrap = document.getElementById('hmDealWrap'), panel = document.getElementById('hmDeal');
-            var openBtn = document.getElementById('hmFindDeal'), pct = document.getElementById('hmDealPct');
-            var pctOut = document.getElementById('hmDealPctOut'), go = document.getElementById('hmDealGo');
-            var hist = document.getElementById('hmDealHist');
-            var picked = { type: [], style: [], fabric: [] };
-            // Step by step: discount → item type → style → fabric (a step with nothing
-            // to choose is skipped), the last one shows the results.
-            var steps = [].slice.call(panel.querySelectorAll('.hm-deal-step')), step = 0;
-            var nextBtn = document.getElementById('hmDealNext'), backBtn = document.getElementById('hmDealBack');
-            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            var facets = {
-                type:   function (p) { var t = p.category || (p._raw && p._raw.itemType) || ''; return t ? [t] : []; },
-                style:  function (p) { var s = p._raw && p._raw.style; return Array.isArray(s) ? s : (s ? [s] : []); },
-                fabric: function (p) { var f = p._raw && (p._raw.fabric || p._raw.material); return f ? [f] : []; }
-            };
-            function pctOf(p) { return ((p._d || VC.discountOf(p._raw)) || {}).percent || 0; }
-            function pool() { return modeList().map(function (p) { p._d = p._d || VC.discountOf(p._raw); return p; }); }
-            function matches() {
-                var min = +pct.value;
-                return pool().filter(function (p) {
-                    if (pctOf(p) < min) return false;
-                    for (var k in picked) {
-                        if (!picked[k].length) continue;
-                        var vals = facets[k](p);
-                        if (!vals.some(function (v) { return picked[k].indexOf(v) !== -1; })) return false;
-                    }
-                    return true;
-                }).sort(function (a, b) { return pctOf(b) - pctOf(a); });
-            }
-            // The chips come from the pieces themselves, most common first.
-            // The histogram: the sale pieces in 5% steps (0–4%, 5–9% … 95–100%).
-            function buildHist() {
-                var b = []; for (var k = 0; k < 20; k++) b.push(0);
-                pool().forEach(function (p) { var d = pctOf(p); if (d > 0) b[Math.min(19, Math.floor(d / 5))]++; });
-                var mx = Math.max.apply(null, b.concat([1]));
-                hist.innerHTML = b.map(function (c, k) { return '<i data-v="' + k * 5 + '" style="height:' + Math.max(3, Math.round(c / mx * 84)) + 'px"></i>'; }).join('');
-            }
-            function buildChips() {
-                buildHist();
-                var list = pool();
-                Object.keys(facets).forEach(function (k) {
-                    var count = {};
-                    list.forEach(function (p) { facets[k](p).forEach(function (v) { count[v] = (count[v] || 0) + 1; }); });
-                    var vals = Object.keys(count).sort(function (a, b) { return count[b] - count[a] || a.localeCompare(b); });
-                    picked[k] = picked[k].filter(function (v) { return count[v]; });
-                    var host = panel.querySelector('[data-facet="' + k + '"]');
-                    host.innerHTML = vals.length ? vals.map(function (v) {
-                        var on = picked[k].indexOf(v) !== -1;
-                        return '<button type="button" class="hm-chip' + (on ? ' on' : '') + '" aria-pressed="' + on + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
-                    }).join('') : '<span class="hm-deal-none">\u2014</span>';
-                    host.closest('.hm-deal-step').dataset.empty = vals.length ? '' : '1';
-                });
-            }
-            function refresh() {
-                var v = +pct.value;
-                pctOut.innerHTML = v ? 'At least <b>' + v + '% off</b>' : 'Any discount';
-                pct.style.setProperty('--fill', (v / 95 * 100) + '%');
-                [].forEach.call(hist.children, function (i) { i.classList.toggle('on', +i.dataset.v >= v); });
-                var n = matches().length;
-                go.textContent = n ? 'Show ' + num(n) + (n === 1 ? ' piece' : ' pieces') : 'No matches';
-                go.disabled = !n;
-                document.getElementById('hmDealCount').textContent = n ? num(n) + (n === 1 ? ' piece matches' : ' pieces match') : 'No matches yet';
-            }
-            function live() { return steps.filter(function (st) { return st.dataset.step === '0' || !st.dataset.empty; }); }
-            function showStep(i) {
-                var L = live(); step = Math.max(0, Math.min(L.length - 1, i));
-                steps.forEach(function (st) { st.hidden = st !== L[step]; });
-                L[step].classList.remove('in'); void L[step].offsetWidth; L[step].classList.add('in');
-                document.getElementById('hmDealStepN').textContent = 'Step ' + (step + 1) + ' of ' + L.length;
-                document.getElementById('hmDealBar').innerHTML = L.map(function (_, k) { return '<i class="' + (k <= step ? 'on' : '') + '"></i>'; }).join('');
-                var last = step === L.length - 1;
-                nextBtn.hidden = last; go.hidden = !last;
-                backBtn.textContent = step === 0 ? 'Cancel' : 'Back';
-                // "Skip" while nothing is picked on a choice step, "Next" once something is.
-                var k = L[step].querySelector('[data-facet]'), f = k && k.getAttribute('data-facet');
-                nextBtn.textContent = f && !picked[f].length ? 'Skip' : 'Next';
-            }
-            function setOpen(open) {
-                openBtn.setAttribute('aria-expanded', open);
-                if (open) {
-                    buildChips(); refresh(); showStep(0);
-                    panel.hidden = false;
-                    requestAnimationFrame(function () { wrap.classList.add('is-deal'); });
-                    setTimeout(function () { pct.focus({ preventScroll: true }); }, reduce ? 0 : 380);
-                } else {
-                    wrap.classList.remove('is-deal');
-                    setTimeout(function () { if (!wrap.classList.contains('is-deal')) panel.hidden = true; }, reduce ? 0 : 420);
-                    openBtn.focus({ preventScroll: true });
-                }
-            }
-            openBtn.addEventListener('click', function () { setOpen(true); });
-            document.getElementById('hmDealClose').addEventListener('click', function () { setOpen(false); });
-            nextBtn.addEventListener('click', function () { showStep(step + 1); });
-            backBtn.addEventListener('click', function () { if (step === 0) setOpen(false); else showStep(step - 1); });
-            // The two handles never cross: the one being dragged stops at the other.
-            pct.addEventListener('input', refresh);
-            panel.addEventListener('click', function (e) {
-                var chip = e.target.closest && e.target.closest('.hm-chip'); if (!chip) return;
-                var k = chip.parentNode.getAttribute('data-facet'), v = chip.getAttribute('data-v');
-                var i = picked[k].indexOf(v);
-                if (i === -1) picked[k].push(v); else picked[k].splice(i, 1);
-                chip.classList.toggle('on', i === -1); chip.setAttribute('aria-pressed', i === -1);
-                refresh(); showStep(step);
-            });
-            go.addEventListener('click', function () {
-                var v = +pct.value, list = matches();
-                openList(v ? v + '%+ off' : 'Good deals', list, 'Nothing matches \u2014 try a smaller discount or fewer filters.');
-            });
-            // The section is rebuilt when the feed switches Fashion / Art: keep the chips in step.
-            window.addEventListener('pageshow', function () { if (wrap.classList.contains('is-deal')) { buildChips(); refresh(); showStep(step); } });
-        })();
-        document.getElementById('hmShopAll').addEventListener('click', function () { openList('Sale', saleList(), 'Nothing on sale right now.'); });
 
         // ----- Filters (the funnel beside the search) ------------------------
         (function feedFilters() {
