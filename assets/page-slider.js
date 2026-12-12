@@ -99,9 +99,9 @@
             var c = cards[i], r = c.getBoundingClientRect(), p = PAGES[i];
             var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);
             var hh = 'calc(var(--app-h, 100svh) * ' + p.h + ')';
-            try { sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: p.img, h: hh, z: (p.h < 1 ? 1.08 : 1), t: Date.now() })); } catch (e) {}
+            var handoff = function () { try { sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: p.img, h: hh, z: (p.h < 1 ? 1.08 : 1), t: Date.now() })); } catch (e) {} };
             // reduced motion: a plain cross-fade, no zoom
-            if (reduce) { veil.classList.add('cross'); requestAnimationFrame(function () { veil.classList.add('go'); }); setTimeout(function () { location.href = p.url; }, 460); return; }
+            if (reduce) { veil.classList.add('cross'); requestAnimationFrame(function () { veil.classList.add('go'); }); setTimeout(function () { handoff(); location.href = p.url; }, 460); return; }
             var o = document.createElement('div');
             o.className = 'pgs-zoom';
             o.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;overflow:hidden';
@@ -110,6 +110,12 @@
             var inner = document.createElement('i');
             inner.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;background:#e8e5e0 url(\'' + p.img + '\') center/cover no-repeat;transform:scale(' + (+m || 1.16) + ');transition:transform .85s cubic-bezier(.22,1,.36,1);border-radius:0 !important';
             o.appendChild(inner);
+            // the destination page, loaded as a layer behind: it rises into place (parallax) while the photo grows over it
+            var fr = document.createElement('iframe');
+            fr.className = 'pgs-page'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+            fr.src = p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'embed=1';
+            var loaded = false; fr.addEventListener('load', function () { loaded = true; });
+            document.body.appendChild(fr);
             document.body.appendChild(o);
             c.classList.add('hold');
             cards.forEach(function (n, k) { if (k !== i) { n.style.setProperty('--away', k < i ? -1 : 1); n.classList.add('away'); } });
@@ -118,8 +124,18 @@
                 o.classList.add('go');
                 o.style.cssText = 'left:0;top:0;width:100vw;height:' + hh + ';overflow:hidden';
                 inner.style.transform = 'scale(' + (p.h < 1 ? 1.08 : 1) + ')';
+                fr.classList.add('go');
             }); });
-            setTimeout(function () { location.href = p.url; }, 860);
+            // once the photo has grown and the page behind it is ready, the photo melts into it; then the real page takes over
+            var t0 = Date.now(), done = false;
+            (function wait() {
+                var t = Date.now() - t0;
+                if (!done && t >= 850 && loaded) {
+                    done = true; o.classList.add('melt');
+                    setTimeout(function () { try { sessionStorage.setItem('pgs_quiet', String(Date.now())); } catch (e) {} location.href = p.url; }, 520);
+                } else if (!done && t > 3000) { done = true; handoff(); location.href = p.url; }
+                else if (!done) setTimeout(wait, 40);
+            })();
         }
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.pgs-c'); if (!c) return;
@@ -131,7 +147,7 @@
         el.querySelector('.pgs-go').addEventListener('click', function () { openCard(cur); });
         // Back from the page (restored from the back/forward cache): no leftover zoom.
         window.addEventListener('pageshow', function () {
-            [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil'), function (n) { n.remove(); });
+            [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil, .pgs-page'), function (n) { n.remove(); });
             // the way back: the photo returns to its slot, neighbours and labels slide back in
             cards.forEach(function (n) { n.classList.remove('away', 'hold'); });
             [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });

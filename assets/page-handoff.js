@@ -3,6 +3,16 @@
    same photo already full-size, then it melts away to show the page — no white frame between. */
 (function () {
     'use strict';
+    // The page was just shown behind the slider: its entrance is already done, so it appears in its final state, without replaying.
+    try {
+        var q = +sessionStorage.getItem('pgs_quiet'); sessionStorage.removeItem('pgs_quiet');
+        if (q && Date.now() - q < 6000) {
+            var st = document.createElement('style');
+            // the entrance animations stay off for this visit (they already played behind the slider)
+            st.textContent = ':is(.cat-hero-copy,.lh-copy)::before,:is(.cat-hero-copy,.lh-copy)::after,:is(.cat-hero-copy,.lh-copy)>*{animation:none!important}body{animation:none!important;opacity:1!important}';
+            document.documentElement.appendChild(st);
+        }
+    } catch (e) {}
     var d = null;
     try { d = JSON.parse(sessionStorage.getItem('pgs_handoff') || 'null'); sessionStorage.removeItem('pgs_handoff'); } catch (e) {}
     if (!d || !d.img || Date.now() - d.t > 6000) return;
