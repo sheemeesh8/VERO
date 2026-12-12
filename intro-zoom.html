@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Moravchick — intro</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=7">
+<style>
+  /* Zoom-parallax intro: a field of photographs around one in the middle. The whole field scales up
+     about the centre, each layer at its own rate, so the photos rush past the viewer while the
+     middle one grows to fill the screen — and the page opens on it. Auto-plays; a swipe or the wheel
+     takes over (forward or back). Only transform + opacity move. */
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;background:#fff;overflow:hidden;overscroll-behavior:none;touch-action:none}
+  body{font-family:'Raleway','Inter',system-ui,sans-serif;color:#16150f;-webkit-font-smoothing:antialiased}
+  .zp{position:fixed;inset:0;overflow:hidden;background:#fff}
+  .zl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform;transform-origin:50% 50%}
+  .zi{position:relative;overflow:hidden;background:#e8e5e0;border-radius:2px}
+  .zi img{width:100%;height:100%;object-fit:cover;display:block}
+  /* tile sizes / offsets (vw/vh from the centre) */
+  .z1 .zi{width:25vw;height:25vh}
+  .z2 .zi{width:35vw;height:30vh;top:-30vh;left:5vw}
+  .z3 .zi{width:20vw;height:45vh;top:-10vh;left:-25vw}
+  .z4 .zi{width:25vw;height:25vh;left:27.5vw}
+  .z5 .zi{width:20vw;height:25vh;top:27.5vh;left:5vw}
+  .z6 .zi{width:30vw;height:25vh;top:27.5vh;left:-22.5vw}
+  .z7 .zi{width:15vw;height:15vh;top:22.5vh;left:25vw}
+  /* the middle photo's frame: portrait on a phone */
+  @media (max-aspect-ratio:1/1){
+    .z1 .zi{width:34vw;height:34vh}
+    .z2 .zi{width:46vw;height:24vh;top:-30vh;left:6vw}
+    .z3 .zi{width:28vw;height:34vh;top:-6vh;left:-33vw}
+    .z4 .zi{width:30vw;height:22vh;top:4vh;left:34vw}
+    .z5 .zi{width:30vw;height:20vh;top:30vh;left:4vw}
+    .z6 .zi{width:38vw;height:22vh;top:30vh;left:-30vw}
+    .z7 .zi{width:20vw;height:12vh;top:-34vh;left:-30vw}
+  }
+  .zb{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom));text-align:center;pointer-events:none;
+      font-size:9px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:#8f8c86;transition:opacity .4s}
+  .zt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;color:#fff;mix-blend-mode:normal;
+      font-size:clamp(26px,9vw,46px);font-weight:300;letter-spacing:.34em;text-indent:.34em;text-shadow:0 2px 24px rgba(0,0,0,.35)}
+  .zp.done{transition:opacity .7s ease;opacity:0}
+  @media (prefers-reduced-motion:reduce){.zl{transition:none}}
+</style>
+</head>
+<body>
+<div class="zp" id="zp" aria-label="Moravchick">
+  <div class="zl z1" data-s="4"><div class="zi"><img src="assets/hero/new-arrivals.jpg" alt=""></div></div>
+  <div class="zl z2" data-s="5"><div class="zi"><img src="gallery-hero.jpg" alt=""></div></div>
+  <div class="zl z3" data-s="6"><div class="zi"><img src="sale-hero.jpg" alt=""></div></div>
+  <div class="zl z4" data-s="5"><div class="zi"><img src="assets/hero/men-blazer.jpg" alt=""></div></div>
+  <div class="zl z5" data-s="6"><div class="zi"><img src="clothing-hero.jpg" alt=""></div></div>
+  <div class="zl z6" data-s="8"><div class="zi"><img src="assets/hero/rail-women.jpg" alt=""></div></div>
+  <div class="zl z7" data-s="9"><div class="zi"><img src="assets/hero/rail-kids.jpg" alt=""></div></div>
+  <div class="zt" id="zt">MORAVCHICK</div>
+  <div class="zb" id="zb">Swipe</div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var layers = [].slice.call(document.querySelectorAll('.zl')), zt = document.getElementById('zt'), zb = document.getElementById('zb'), zp = document.getElementById('zp');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var NEXT = 'feed.html?intro=0';
+  var p = 0, auto = true, raf = 0, t0 = 0, DUR = 3600, leaving = false;
+  // the middle photo grows until it covers the whole screen
+  var mid = 4;
+  function measure() { var zi = layers[0].firstChild; mid = Math.max(innerWidth / zi.offsetWidth, innerHeight / zi.offsetHeight) * 1.04; }
+  function ease(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }   // in-out cubic
+  function draw() {
+    var e = ease(p);
+    layers.forEach(function (l, i) {
+      var s = i === 0 ? 1 + (mid - 1) * e : 1 + (+l.dataset.s - 1) * e;
+      l.style.transform = 'scale(' + s.toFixed(4) + ')';
+    });
+    // the neighbours fade as they rush past; the wordmark arrives over the opened photo
+    layers.forEach(function (l, i) { if (i) l.style.opacity = String(Math.max(0, 1 - Math.max(0, p - .55) / .35)); });
+    zt.style.opacity = String(Math.max(0, Math.min(1, (p - .72) / .2)));
+    zb.style.opacity = String(Math.max(0, 1 - p * 5));
+  }
+  function leave() {
+    if (leaving) return; leaving = true;
+    setTimeout(function () { zp.classList.add('done'); setTimeout(function () { location.href = NEXT; }, 650); }, 500);
+  }
+  function step(now) {
+    raf = 0;
+    if (!auto) return;
+    if (!t0) t0 = now - p * DUR;
+    p = Math.min(1, (now - t0) / DUR); draw();
+    if (p >= 1) { leave(); return; }
+    raf = requestAnimationFrame(step);
+  }
+  function setP(v) {
+    auto = false; cancelAnimationFrame(raf); raf = 0; clearTimeout(idle);
+    p = Math.max(0, Math.min(1, v)); draw();
+    if (p >= 1) leave(); else idle = setTimeout(resume, 900);
+  }
+  var idle = 0;
+  function resume() { if (leaving) return; auto = true; t0 = 0; raf = requestAnimationFrame(step); }
+  var span = function () { return Math.max(320, innerHeight * .9); };
+  addEventListener('wheel', function (e) { e.preventDefault(); setP(p + e.deltaY / (span() * 1.6)); }, { passive: false });
+  var ly = null;
+  addEventListener('touchstart', function (e) { ly = e.touches[0].clientY; }, { passive: true });
+  addEventListener('touchmove', function (e) { if (ly == null) return; var y = e.touches[0].clientY; setP(p + (ly - y) / span()); ly = y; }, { passive: true });
+  addEventListener('touchend', function () { ly = null; });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape' || e.key === 'Enter') { p = 1; draw(); leave(); } });
+  addEventListener('resize', function () { measure(); draw(); });
+  if (reduce) { measure(); p = 1; draw(); layers.forEach(function (l, i) { if (i) l.style.display = 'none'; }); setTimeout(function () { location.href = NEXT; }, 900); return; }
+  measure(); draw();
+  var imgs = [].slice.call(document.images), n = imgs.length, go = function () { if (--n <= 0 && !raf && auto) setTimeout(function () { raf = requestAnimationFrame(step); }, 350); };
+  imgs.forEach(function (im) { if (im.complete) go(); else { im.onload = im.onerror = go; } });
+})();
+</script>
+</body>
+</html>
