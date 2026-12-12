@@ -125,7 +125,13 @@
                     c.style.left = '0px'; c.style.top = '0px'; c.style.width = '100vw'; c.style.height = '100vh'; c.style.height = '100svh';
                     inn.style.transform = 'none'; f.style.transform = 'scale(1)';
                 }); });
-                setTimeout(function () { try { sessionStorage.setItem('pgs_quiet', String(Date.now())); } catch (e) {} location.href = p.url; }, 900);
+                setTimeout(function () {
+                    // hand the hero photo's slow zoom over at the exact point it has reached, so the real page continues it
+                    var tm = 0;
+                    try { var im = f.contentDocument.querySelector('.cat-hero-img, .lh-img'); var an = im && im.getAnimations()[0]; if (an) tm = Math.round(+an.currentTime || 0); } catch (e) {}
+                    try { sessionStorage.setItem('pgs_quiet', String(Date.now())); sessionStorage.setItem('pgs_drift', String(tm)); } catch (e) {}
+                    location.href = p.url;
+                }, 900);
                 return;
             }
             var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);

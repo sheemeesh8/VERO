@@ -6,10 +6,11 @@
     // The page was just shown behind the slider: its entrance is already done, so it appears in its final state, without replaying.
     try {
         var q = +sessionStorage.getItem('pgs_quiet'); sessionStorage.removeItem('pgs_quiet');
+        var dr = +sessionStorage.getItem('pgs_drift') || 0; sessionStorage.removeItem('pgs_drift');
         if (q && Date.now() - q < 6000) {
             var st = document.createElement('style');
             // the entrance animations stay off for this visit (they already played behind the slider)
-            st.textContent = ':is(.cat-hero-copy,.lh-copy)::before,:is(.cat-hero-copy,.lh-copy)::after,:is(.cat-hero-copy,.lh-copy)>*{animation:none!important}body{animation:none!important;opacity:1!important}';
+            st.textContent = ':is(.cat-hero-copy,.lh-copy)::before,:is(.cat-hero-copy,.lh-copy)::after,:is(.cat-hero-copy,.lh-copy)>*{animation:none!important}body{animation:none!important;opacity:1!important}' + (dr ? '.cat-hero-img,.lh-img{animation-delay:-' + dr + 'ms!important}' : '');
             document.documentElement.appendChild(st);
         }
     } catch (e) {}
