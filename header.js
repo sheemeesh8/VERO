@@ -1136,7 +1136,12 @@
         .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 0; }
         .vd-e .vero-drawer-nav .vd-seg a:hover { background: rgba(255,255,255,.08); }
         /* The shop the feed is on now: a light chip. */
-        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: #f7f5f1; color: #1b1916; }
+        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: transparent; color: #1b1916; }
+        .vd-e .vd-seg { position: relative; }
+        .vd-e .vd-seg a { position: relative; z-index: 1; }
+        .vd-e .vd-seg .vd-ind { position: absolute; top: 4px; left: 4px; height: 38px; width: calc((100% - 8px - 6px) / 4); background: #f7f5f1; border-radius: 999px !important; z-index: 0; opacity: 0;
+            transform: translateX(calc(var(--i, 0) * (100% + 2px))); transition: transform .55s cubic-bezier(.22,1,.36,1), opacity .25s ease; pointer-events: none; }
+        .vd-e .vd-seg .vd-ind.on { opacity: 1; }
         /* The list */
         .vd-e .vero-drawer-nav a.vd-row { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-bottom: 1px solid #e4e0da;
             font-size: 14px; color: #1b1916; }
@@ -1709,10 +1714,11 @@
                     </div>
                 </div>
                 <div class="vd-seg" role="group" aria-label="Shop" style="border-radius:999px!important">
-                    <a data-seg="women" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('women')">Women</a>
-                    <a data-seg="men" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('men')">Men</a>
-                    <a data-seg="unisex" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('unisex')">Unisex</a>
-                    <a data-seg="kids" style="border-radius:999px!important" onclick="veroCloseDrawer(); veroGoSegment('kids')">Kids</a>
+                    <i class="vd-ind" style="border-radius:999px!important"></i>
+                    <a data-seg="women" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('women') }, 320)">Women</a>
+                    <a data-seg="men" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('men') }, 320)">Men</a>
+                    <a data-seg="unisex" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('unisex') }, 320)">Unisex</a>
+                    <a data-seg="kids" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('kids') }, 320)">Kids</a>
                 </div>
                 <!-- The two modes, one row each; the one you're in is marked. -->
                 <a class="vd-row vd-moderow" data-mode="fashion" role="button" tabindex="0" onclick="veroGoMode('fashion')">${DI('<path d="M12 6.5a1.75 1.75 0 1 1 1.75-1.75c0 1-1.75 1.5-1.75 2.75"/><path d="M12 7.5 3.5 14a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8z"/>')}<span>Clothing</span>${DRAWER_CH}</a>
@@ -1810,6 +1816,13 @@
         if (typeof window.veroSetFeedMode === 'function') window.veroSetFeedMode(mode);
         else location.href = 'feed.html?mode=' + mode;
     };
+    function veroSlideSeg(a) {
+        const seg = a.parentElement, ind = seg && seg.querySelector('.vd-ind'); if (!ind) return;
+        const i = [].indexOf.call(seg.querySelectorAll('[data-seg]'), a);
+        ind.style.setProperty('--i', i); ind.classList.add('on');
+        seg.querySelectorAll('[data-seg]').forEach(x => x.classList.toggle('is-on', x === a));
+    }
+    window.veroSlideSeg = veroSlideSeg;
     function veroMarkSegment() {
         let seg = '';
         try {
@@ -1819,8 +1832,10 @@
         document.querySelectorAll('#veroDrawer .vd-seg [data-seg]').forEach(a => {
             const on = a.dataset.seg === seg;
             a.classList.toggle('is-on', on);
-            if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+            if (on) { a.setAttribute('aria-current', 'true'); const ind = a.parentElement.querySelector('.vd-ind'); if (ind) { ind.style.setProperty('--i', [].indexOf.call(a.parentElement.querySelectorAll('[data-seg]'), a)); ind.classList.add('on'); } }
+            else a.removeAttribute('aria-current');
         });
+        if (!seg) { const ind = document.querySelector('#veroDrawer .vd-ind'); if (ind) ind.classList.remove('on'); }
     }
     // The numbers slider turns Followers → Items every 4s while the menu is open.
     let statsTimer = 0;
