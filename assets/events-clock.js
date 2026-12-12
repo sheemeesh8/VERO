@@ -33,76 +33,45 @@
         var o = document.createElement('div'); o.id = 'evClock'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Clock — tap to enter events');
         o.innerHTML = '<div class="ec-mask"></div><button class="ec-skip" type="button">Skip</button><div class="ec-hint">Tap the centre<i></i></div>';
         var mask = o.firstChild;
-        var svg = el('svg', { viewBox: '-200 -200 400 400', 'aria-hidden': 'true' });
-        mask.appendChild(svg);
-        var L = {};
-        var defs = el('defs', {}, svg);
-        var g1 = el('linearGradient', { id: 'ecCase', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
-        [['0', '#fafafa'], ['.35', '#bdbdbd'], ['.6', '#f2f2f2'], ['1', '#8d8d8d']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, g1); });
-        var g2 = el('linearGradient', { id: 'ecStrap', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
-        [['0', '#0b0b0b'], ['.5', '#242424'], ['1', '#0b0b0b']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, g2); });
-        L.ring = el('g', {}, svg); L.dial = el('g', {}, svg); L.ticks = el('g', {}, svg); L.hands = el('g', {}, svg);
-        // the watch: black leather above and below, a silver crown, a polished case
-        el('rect', { x: -80, y: -520, width: 160, height: 350, fill: 'url(#ecStrap)' }, L.ring);
-        el('rect', { x: -80, y: 170, width: 160, height: 350, fill: 'url(#ecStrap)' }, L.ring);
-        el('rect', { x: 188, y: -9, width: 15, height: 18, rx: 2, fill: 'url(#ecCase)', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, L.ring);
-        el('path', { d: 'M0 -192a192 192 0 1 0 .01 0zM0 -178a178 178 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: 'url(#ecCase)' }, L.ring);
-        el('circle', { r: 192, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, L.ring);
-        el('circle', { r: 178, fill: 'none', stroke: 'rgba(0,0,0,.3)', 'stroke-width': .6 }, L.ring);
-        // the dial
-        el('circle', { r: 178, fill: '#e9e6df' }, L.dial);
-        // the minute track and the twelve hour lines
-        el('circle', { r: 164, class: 'ln' }, L.ticks); el('circle', { r: 152, class: 'ln' }, L.ticks);
-        for (var i = 0; i < 60; i++) {
-            var a1 = i * 6 * Math.PI / 180;
-            el('line', { x1: Math.sin(a1) * 152, y1: -Math.cos(a1) * 152, x2: Math.sin(a1) * 164, y2: -Math.cos(a1) * 164, class: 'ln soft' }, L.ticks);
-        }
-        for (var h = 0; h < 12; h++) {
-            var b1 = h * 30 * Math.PI / 180;
-            el('line', { x1: Math.sin(b1) * 112, y1: -Math.cos(b1) * 112, x2: Math.sin(b1) * 152, y2: -Math.cos(b1) * 152, class: 'ln heavy' }, L.ticks);
-        }
-        // two black hands, as real strokes of the case: they grow with the zoom
-        L.hh = el('g', {}, L.hands); el('path', { d: 'M-1.7 16L-1.1 -88L1.1 -88L1.7 16z', fill: '#0a0a0a' }, L.hh);
-        L.mh = el('g', {}, L.hands); el('path', { d: 'M-1.2 18L-.7 -134L.7 -134L1.2 18z', fill: '#0a0a0a' }, L.mh);
-        L.sh = el('g', {}, L.hands);
-        // the centre where the hands meet: a black cap, with the page showing through its middle
+        // the watch itself: the photograph. Its centre cap (where the two hands meet) is where we fall in.
+        var W = Math.min(innerWidth * 1.5, 760), H = W * 602 / 500, PX = 243 / 500, PY = 289 / 602;
+        var ph = document.createElement('img');
+        ph.className = 'ec-photo'; ph.alt = ''; ph.src = 'assets/hero/watch.jpg?v=1'; ph.draggable = false;
+        ph.style.cssText = 'width:' + W + 'px;height:' + H + 'px;left:' + (innerWidth / 2 - W * PX) + 'px;top:' + (innerHeight / 2 - H * PY) + 'px;transform-origin:' + (W * PX) + 'px ' + (H * PY) + 'px';
+        mask.appendChild(ph);
+        var L = { ph: ph };
+        // the real cap is silver with a hole; we draw it over the photo's own, so it can keep growing after the photo has given out
         var top = el('svg', { viewBox: '-200 -200 400 400', class: 'ec-top', 'aria-hidden': 'true' });
+        var defs = el('defs', {}, top);
+        var g1 = el('linearGradient', { id: 'ecCap', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+        [['0', '#fbfbfb'], ['.45', '#9c9c9c'], ['1', '#e9e9e9']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, g1); });
         o.appendChild(top);
         L.hub = el('g', {}, top);
-        el('path', { d: 'M0 -5.4a5.4 5.4 0 1 0 .01 0zM0 -3.6a3.6 3.6 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: '#0a0a0a' }, L.hub);
-        L.slot = el('g', {}, L.hub);
+        el('path', { d: 'M0 -5.4a5.4 5.4 0 1 0 .01 0zM0 -3.6a3.6 3.6 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: 'url(#ecCap)', stroke: 'rgba(0,0,0,.55)', 'stroke-width': .6 }, L.hub);
         L.pulse = el('circle', { r: 14, class: 'ec-pulse' }, top);
-        return { o: o, mask: mask, svg: svg, top: top, L: L, hint: o.querySelector('.ec-hint'), skip: o.querySelector('.ec-skip') };
+        L.k0 = (4.4 * W / 500) / 5.4;
+        return { o: o, mask: mask, top: top, L: L, hint: o.querySelector('.ec-hint'), skip: o.querySelector('.ec-skip') };
     }
 
     var C, p = 0, raf = 0, tw = null, done = false, auto = 0;
-    var SMAX = 140, RH = 3.6;
+    var RH = 3.6, SEND = 1;
     function ease(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
     function sm(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
 
     function draw() {
-        var e = ease(p), px = C.svg.getBoundingClientRect().width / 400;
-        function sc(n, ex) { return Math.exp(Math.log(SMAX) * e * ex); }
-        var L = C.L, fade = 1 - sm(.5, .8, e);
-        L.ring.style.transform = 'scale(' + sc('r', 1.3) + ')'; L.ring.style.opacity = fade;
-        L.ticks.style.transform = 'scale(' + sc('t', 1.18) + ')'; L.ticks.style.opacity = fade;
-        L.dial.style.transform = 'scale(' + sc('d', 1.06) + ')'; L.dial.style.opacity = 1 - sm(.6, .86, e);
-        L.hands.style.transform = 'scale(' + sc('h', 1.03) + ')'; L.hands.style.opacity = 1 - sm(.72, .92, e);
-        var s = sc('b', 1);
-        L.hub.style.transform = 'scale(' + s + ')';
-        C.top.style.opacity = 1 - sm(.9, .99, e);
-        var R = RH * s * px;                                   // the screw head's inside = the window
+        var e = ease(p), L = C.L;
+        var S = Math.exp(Math.log(SEND) * e);                    // the cap's own zoom
+        L.ph.style.transform = 'scale(' + Math.min(S, 40).toFixed(3) + ')';
+        L.ph.style.opacity = 1 - sm(.36, .56, e);
+        L.hub.style.transform = 'scale(' + (S * L.k0).toFixed(3) + ')';
+        C.top.style.opacity = 1 - sm(.92, .99, e);
+        var R = RH * L.k0 * S;                                   // the cap's hole = the window onto the page
         var m = 'radial-gradient(circle at 50% 50%, transparent ' + R.toFixed(1) + 'px, #000 ' + (R + .6).toFixed(1) + 'px)';
         C.mask.style.webkitMaskImage = m; C.mask.style.maskImage = m;
         C.hint.style.opacity = p > .02 ? 0 : 1; C.skip.style.opacity = p > .02 ? 0 : 1;
-        C.L.pulse.style.display = p > .02 ? 'none' : '';
+        L.pulse.style.display = p > .02 ? 'none' : '';
     }
-    function hands() {
-        var n = new Date(), ms = n.getMilliseconds(), s = n.getSeconds() + ms / 1000, m = n.getMinutes() + s / 60, h = (n.getHours() % 12) + m / 60;
-        C.L.hh.setAttribute('transform', 'rotate(' + (h * 30).toFixed(2) + ')');
-        C.L.mh.setAttribute('transform', 'rotate(' + (m * 6).toFixed(2) + ')');
-        C.L.sh.setAttribute('transform', 'rotate(' + (s * 6).toFixed(2) + ')');
-    }
+    function hands() {}
     function loop() { raf = 0; if (done) return; hands(); draw(); raf = requestAnimationFrame(loop); }
 
     function to(target, ms, cb) {
@@ -126,7 +95,7 @@
     }
 
     function start() {
-        C = build(); document.body.appendChild(C.o); root.classList.add('ec-on'); root.classList.remove('ec-pre'); loop();
+        C = build(); SEND = Math.max(60, 480 / (RH * C.L.k0)); document.body.appendChild(C.o); root.classList.add('ec-on'); root.classList.remove('ec-pre'); loop();
         var sy = 0, sx = 0, drag = false, moved = false, base = 0;
         C.o.addEventListener('pointerdown', function (e) { if (done || tw) return; sy = e.clientY; sx = e.clientX; drag = true; moved = false; base = p; clearTimeout(auto); });
         addEventListener('pointermove', function (e) {
