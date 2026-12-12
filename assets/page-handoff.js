@@ -1,0 +1,29 @@
+/* moravchick — the slider's photo carries into the page it opens (see page-slider.js).
+   The slider leaves the photo's name and height in sessionStorage; the page starts with that
+   same photo already full-size, then it melts away to show the page — no white frame between. */
+(function () {
+    'use strict';
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem('pgs_handoff') || 'null'); sessionStorage.removeItem('pgs_handoff'); } catch (e) {}
+    if (!d || !d.img || Date.now() - d.t > 6000) return;
+    var o = document.createElement('div');
+    o.id = 'pgsHand';
+    o.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:' + d.h + ';z-index:100000;pointer-events:none;background:#e8e5e0 url("' + d.img + '") center/cover no-repeat;opacity:1;transition:opacity .55s ease';
+    document.documentElement.appendChild(o);
+    var gone = false;
+    function leave() {
+        if (gone) return; gone = true;
+        requestAnimationFrame(function () { requestAnimationFrame(function () {
+            o.style.opacity = '0';
+            setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 700);
+        }); });
+    }
+    // wait until the page is ready (its own hero photo decoded), but never longer than 1.4s
+    function ready() {
+        var im = document.getElementById('catHeroImg');
+        if (im && !(im.complete && im.naturalWidth)) { im.addEventListener('load', leave); im.addEventListener('error', leave); }
+        else leave();
+    }
+    if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready);
+    setTimeout(leave, 1400);
+})();
