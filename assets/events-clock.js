@@ -43,11 +43,9 @@
         // the real cap is silver with a hole; we draw it over the photo's own, so it can keep growing after the photo has given out
         var top = el('svg', { viewBox: '-200 -200 400 400', class: 'ec-top', 'aria-hidden': 'true' });
         var defs = el('defs', {}, top);
-        var g1 = el('linearGradient', { id: 'ecCap', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
-        [['0', '#fbfbfb'], ['.45', '#9c9c9c'], ['1', '#e9e9e9']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, g1); });
         o.appendChild(top);
         L.hub = el('g', {}, top);
-        el('path', { d: 'M0 -5.4a5.4 5.4 0 1 0 .01 0zM0 -3.6a3.6 3.6 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: 'url(#ecCap)', stroke: 'rgba(0,0,0,.55)', 'stroke-width': .6 }, L.hub);
+        el('path', { d: 'M0 -5.4a5.4 5.4 0 1 0 .01 0zM0 -3.6a3.6 3.6 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: '#0a0a0a' }, L.hub);
         L.pulse = el('circle', { r: 14, class: 'ec-pulse' }, top);
         L.k0 = (4.4 * W / 500) / 5.4;
         return { o: o, mask: mask, top: top, L: L, hint: o.querySelector('.ec-hint'), skip: o.querySelector('.ec-skip') };
