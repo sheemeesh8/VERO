@@ -36,46 +36,58 @@
         var svg = el('svg', { viewBox: '-200 -200 400 400', 'aria-hidden': 'true' });
         mask.appendChild(svg);
         var L = {};
-        L.ring = el('g', {}, svg); L.ticks = el('g', {}, svg); L.nums = el('g', {}, svg); L.dial = el('g', {}, svg); L.hands = el('g', {}, svg);
-        el('circle', { r: 190, class: 'ln' }, L.ring); el('circle', { r: 185, class: 'ln soft' }, L.ring);
+        var defs = el('defs', {}, svg);
+        var g1 = el('linearGradient', { id: 'ecCase', x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+        [['0', '#fafafa'], ['.35', '#bdbdbd'], ['.6', '#f2f2f2'], ['1', '#8d8d8d']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, g1); });
+        var g2 = el('linearGradient', { id: 'ecStrap', x1: 0, y1: 0, x2: 1, y2: 0 }, defs);
+        [['0', '#0b0b0b'], ['.5', '#242424'], ['1', '#0b0b0b']].forEach(function (st) { el('stop', { offset: st[0], 'stop-color': st[1] }, g2); });
+        L.ring = el('g', {}, svg); L.dial = el('g', {}, svg); L.ticks = el('g', {}, svg); L.hands = el('g', {}, svg);
+        // the watch: black leather above and below, a silver crown, a polished case
+        el('rect', { x: -80, y: -520, width: 160, height: 350, fill: 'url(#ecStrap)' }, L.ring);
+        el('rect', { x: -80, y: 170, width: 160, height: 350, fill: 'url(#ecStrap)' }, L.ring);
+        el('rect', { x: 188, y: -9, width: 15, height: 18, rx: 2, fill: 'url(#ecCase)', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, L.ring);
+        el('path', { d: 'M0 -192a192 192 0 1 0 .01 0zM0 -178a178 178 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: 'url(#ecCase)' }, L.ring);
+        el('circle', { r: 192, fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': .6 }, L.ring);
+        el('circle', { r: 178, fill: 'none', stroke: 'rgba(0,0,0,.3)', 'stroke-width': .6 }, L.ring);
+        // the dial
+        el('circle', { r: 178, fill: '#e9e6df' }, L.dial);
+        // the minute track and the twelve hour lines
+        el('circle', { r: 164, class: 'ln' }, L.ticks); el('circle', { r: 152, class: 'ln' }, L.ticks);
         for (var i = 0; i < 60; i++) {
-            var a = i * 6 * Math.PI / 180, big = i % 5 === 0, r1 = big ? 160 : 168, r2 = 176;
-            el('line', { x1: Math.sin(a) * r1, y1: -Math.cos(a) * r1, x2: Math.sin(a) * r2, y2: -Math.cos(a) * r2, class: 'ln' + (big ? '' : ' soft') }, L.ticks);
+            var a1 = i * 6 * Math.PI / 180;
+            el('line', { x1: Math.sin(a1) * 152, y1: -Math.cos(a1) * 152, x2: Math.sin(a1) * 164, y2: -Math.cos(a1) * 164, class: 'ln soft' }, L.ticks);
         }
-        for (var h = 1; h <= 12; h++) {
-            var b = h * 30 * Math.PI / 180, t = el('text', { x: Math.sin(b) * 136, y: -Math.cos(b) * 136, class: 'ec-n' }, L.nums); t.textContent = h;
+        for (var h = 0; h < 12; h++) {
+            var b1 = h * 30 * Math.PI / 180;
+            el('line', { x1: Math.sin(b1) * 112, y1: -Math.cos(b1) * 112, x2: Math.sin(b1) * 152, y2: -Math.cos(b1) * 152, class: 'ln heavy' }, L.ticks);
         }
-        el('circle', { r: 112, class: 'ln soft' }, L.dial); el('circle', { r: 108, class: 'ln soft' }, L.dial); el('circle', { r: 56, class: 'ln soft' }, L.dial);
-        var t1 = el('text', { x: 0, y: -80, class: 'ec-b' }, L.dial); t1.textContent = 'moravchick';
-        var t2 = el('text', { x: 0, y: 92, class: 'ec-b' }, L.dial); t2.textContent = 'what’s on';
-        el('line', { x1: 0, y1: 14, x2: 0, y2: -74, class: 'ln' }, (L.hh = el('g', {}, L.hands)));
-        el('line', { x1: 0, y1: 16, x2: 0, y2: -106, class: 'ln' }, (L.mh = el('g', {}, L.hands)));
+        // two black hands, as real strokes of the case: they grow with the zoom
+        L.hh = el('g', {}, L.hands); el('path', { d: 'M-1.7 16L-1.1 -88L1.1 -88L1.7 16z', fill: '#0a0a0a' }, L.hh);
+        L.mh = el('g', {}, L.hands); el('path', { d: 'M-1.2 18L-.7 -134L.7 -134L1.2 18z', fill: '#0a0a0a' }, L.mh);
         L.sh = el('g', {}, L.hands);
-        el('line', { x1: 0, y1: 30, x2: 0, y2: -126, class: 'ln gilt' }, L.sh); el('circle', { cx: 0, cy: 26, r: 3.2, class: 'ln gilt' }, L.sh);
-        // the screw, on top and not masked: the ring is the head, the slot its cut; inside it the page shows through
+        // the centre where the hands meet: a black cap, with the page showing through its middle
         var top = el('svg', { viewBox: '-200 -200 400 400', class: 'ec-top', 'aria-hidden': 'true' });
         o.appendChild(top);
         L.hub = el('g', {}, top);
-        el('circle', { r: 9, class: 'ln' }, L.hub); el('circle', { r: 5.2, class: 'ln' }, L.hub);
-        L.slot = el('g', { transform: 'rotate(38)' }, L.hub); el('line', { x1: -5.2, y1: 0, x2: 5.2, y2: 0, class: 'ln' }, L.slot);
+        el('path', { d: 'M0 -5.4a5.4 5.4 0 1 0 .01 0zM0 -3.6a3.6 3.6 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: '#0a0a0a' }, L.hub);
+        L.slot = el('g', {}, L.hub);
         L.pulse = el('circle', { r: 14, class: 'ec-pulse' }, top);
         return { o: o, mask: mask, svg: svg, top: top, L: L, hint: o.querySelector('.ec-hint'), skip: o.querySelector('.ec-skip') };
     }
 
     var C, p = 0, raf = 0, tw = null, done = false, auto = 0;
-    var SMAX = 110, RH = 5.2;
+    var SMAX = 140, RH = 3.6;
     function ease(k) { return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
     function sm(a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
 
     function draw() {
         var e = ease(p), px = C.svg.getBoundingClientRect().width / 400;
         function sc(n, ex) { return Math.exp(Math.log(SMAX) * e * ex); }
-        var L = C.L, fade = 1 - sm(.5, .78, e);
-        L.ring.style.transform = 'scale(' + sc('r', 1.32) + ')'; L.ring.style.opacity = fade;
-        L.ticks.style.transform = 'scale(' + sc('t', 1.2) + ')'; L.ticks.style.opacity = fade;
-        L.nums.style.transform = 'scale(' + sc('n', 1.12) + ')'; L.nums.style.opacity = fade;
-        L.dial.style.transform = 'scale(' + sc('d', 1.04) + ')'; L.dial.style.opacity = 1 - sm(.62, .86, e);
-        L.hands.style.transform = 'scale(' + sc('h', 1.08) + ')'; L.hands.style.opacity = 1 - sm(.6, .84, e);
+        var L = C.L, fade = 1 - sm(.5, .8, e);
+        L.ring.style.transform = 'scale(' + sc('r', 1.3) + ')'; L.ring.style.opacity = fade;
+        L.ticks.style.transform = 'scale(' + sc('t', 1.18) + ')'; L.ticks.style.opacity = fade;
+        L.dial.style.transform = 'scale(' + sc('d', 1.06) + ')'; L.dial.style.opacity = 1 - sm(.6, .86, e);
+        L.hands.style.transform = 'scale(' + sc('h', 1.03) + ')'; L.hands.style.opacity = 1 - sm(.72, .92, e);
         var s = sc('b', 1);
         L.hub.style.transform = 'scale(' + s + ')';
         C.top.style.opacity = 1 - sm(.9, .99, e);
