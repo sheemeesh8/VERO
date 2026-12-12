@@ -23,7 +23,7 @@
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
             '<div class="pgs-rail" role="list">' + PAGES.map(function (p, i) {
-                return '<a class="pgs-c" role="listitem" href="' + p.url + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"></i></a>';
+                return '<a class="pgs-c" role="listitem" href="' + p.url + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i></a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><span class="pgs-go">Open &rarr;</span></div>';
         var rail = el.querySelector('.pgs-rail'), cards = [].slice.call(el.querySelectorAll('.pgs-c')), cap = el.querySelector('.pgs-cap');
@@ -41,6 +41,16 @@
             io.observe(el);
         }
 
+        var opening = false, winOK = [];
+        // Each card is a window onto its page: the page itself, at full size, shown small and cropped by the card.
+        function ws() { return (cards[0].offsetWidth || 1) / (window.innerWidth || 390); }
+        function loadWin(i) {
+            if (i < 0 || i >= PAGES.length || reduce) return;
+            var f = cards[i].querySelector('.pgs-win'); if (!f || f.getAttribute('src')) return;
+            f.addEventListener('load', function () { winOK[i] = true; f.classList.add('ok'); });
+            f.src = PAGES[i].url + (PAGES[i].url.indexOf('?') < 0 ? '?' : '&') + 'embed=1';
+        }
+        function sizeWins() { var k = ws(); cards.forEach(function (c) { var f = c.querySelector('.pgs-win'); if (f && !c.classList.contains('win-open')) f.style.transform = 'scale(' + k.toFixed(4) + ')'; }); }
         function center(i) { var c = cards[i]; return c.offsetLeft + c.offsetWidth / 2 - rail.clientWidth / 2; }
         function setCap(i) {
             if (i === cur) return;
@@ -70,6 +80,7 @@
         // and pulled in toward the middle so the photos stay close together.
         function frame() {
             raf = 0;
+            if (opening) return;
             var mid = rail.scrollLeft + rail.clientWidth / 2, best = 0, bd = 1e9;
             var gap = parseFloat(getComputedStyle(rail).columnGap) || 8, pe = enter(), un = 1 - pe;
             cards.forEach(function (c, i) {
@@ -89,6 +100,7 @@
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
             setCap(best);
+            loadWin(best); loadWin(best + 1); loadWin(best - 1); sizeWins();
         }
         rail.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
         window.addEventListener('resize', frame);
@@ -97,6 +109,25 @@
         // Open: the middle photo grows to fill the screen (to the page's hero height), then the page opens.
         function openCard(i) {
             var c = cards[i], r = c.getBoundingClientRect(), p = PAGES[i];
+            // the card is a live window: it grows to fill the screen, and the page is already in it
+            if (!reduce && winOK[i]) {
+                var f = c.querySelector('.pgs-win'), inn = c.firstChild;
+                var ph = document.createElement('div'); ph.className = 'pgs-ph'; rail.insertBefore(ph, c);
+                opening = true; document.documentElement.classList.add('pgs-opening');
+                c.style.cssText += ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
+                c.style.transform = 'none'; c.style.opacity = 1;
+                c.classList.add('win-open');
+                cards.forEach(function (n, k) { if (k !== i) { n.style.setProperty('--away', k < i ? -1 : 1); n.classList.add('away'); } });
+                [].forEach.call(el.querySelectorAll('.pgs-cap, .pgs-n, .pgs-go'), function (n) { n.classList.add('fade'); });
+                void c.offsetWidth;
+                requestAnimationFrame(function () { requestAnimationFrame(function () {
+                    c.classList.add('go');
+                    c.style.left = '0px'; c.style.top = '0px'; c.style.width = '100vw'; c.style.height = '100vh'; c.style.height = '100svh';
+                    inn.style.transform = 'none'; f.style.transform = 'scale(1)';
+                }); });
+                setTimeout(function () { try { sessionStorage.setItem('pgs_quiet', String(Date.now())); } catch (e) {} location.href = p.url; }, 900);
+                return;
+            }
             var veil = document.createElement('div'); veil.className = 'pgs-veil'; document.body.appendChild(veil);
             var hh = 'calc(var(--app-h, 100svh) * ' + p.h + ')';
             var handoff = function () { try { sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: p.img, h: hh, z: (p.h < 1 ? 1.08 : 1), t: Date.now() })); } catch (e) {} };
@@ -149,7 +180,9 @@
         window.addEventListener('pageshow', function () {
             [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil, .pgs-page'), function (n) { n.remove(); });
             // the way back: the photo returns to its slot, neighbours and labels slide back in
-            cards.forEach(function (n) { n.classList.remove('away', 'hold'); });
+            cards.forEach(function (n) { n.classList.remove('away', 'hold', 'win-open', 'go'); n.style.left = n.style.top = n.style.width = n.style.height = ''; });
+            [].forEach.call(rail.querySelectorAll('.pgs-ph'), function (n) { n.remove(); });
+            opening = false; document.documentElement.classList.remove('pgs-opening'); sizeWins(); frame();
             [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });
         });
         frame();
