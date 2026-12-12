@@ -24,6 +24,9 @@
         return null;
     }
     function barOf(el) {
+        // a compact bar fixed on the screen (the home pill, the message bar): the whole bar stays clear, not just its input
+        var fx = fixedAncestor(el);
+        if (fx) { var q = fx.getBoundingClientRect(); if (q.height <= 120 && q.width >= 120 && q.width <= innerWidth) return fx; }
         var b = el.closest('.action-bar, [role=search], .hm-search, .list-controls, .search, .search-wrap, .searchbar, form, label') || el;
         var r = b.getBoundingClientRect();
         if (r.height > innerHeight * .6 || r.width < 8) b = el;
