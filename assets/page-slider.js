@@ -49,7 +49,7 @@
             var f = cards[i].querySelector('.pgs-win'); if (!f || f.getAttribute('src')) return;
             f.addEventListener('load', function () {
                 // the window shows the page's photo only: its title and words stay off the card
-                try { var st = f.contentDocument.createElement('style'); st.id = 'pgsHide'; st.textContent = '.cat-hero-copy,.lh-copy,.cat-hero h1,.cat-hero p,.cat-hero-cta{opacity:0!important;visibility:hidden!important}'; f.contentDocument.head.appendChild(st); } catch (e) {}
+                try { var st = f.contentDocument.createElement('style'); st.id = 'pgsHide'; st.textContent = '.cat-hero-copy,.lh-copy{opacity:0!important;transform:translateY(28px)!important}'; f.contentDocument.head.appendChild(st); } catch (e) {}
                 winOK[i] = true; f.classList.add('ok');
             });
             f.src = PAGES[i].url + (PAGES[i].url.indexOf('?') < 0 ? '?' : '&') + 'embed=1';
@@ -139,9 +139,12 @@
                 [].forEach.call(el.querySelectorAll('.pgs-cap, .pgs-n, .pgs-go'), function (n) { n.classList.add('fade'); });
                 var EZ = 'cubic-bezier(.7,0,.18,1)', DUR = 950;
                 inn.animate([{ transform: from }, { transform: 'translate(0px,0px) scale(1)' }], { duration: DUR, easing: EZ, fill: 'forwards' });
+                // zoom parallax: while the frame opens, the page inside it pulls back from a deeper zoom, so the photo travels less than its frame
+                f.style.transformOrigin = '50% ' + (r.top + r.height / 2 - ty).toFixed(1) / (z0 * k) / H * 100 + '%';
+                f.animate([{ transform: 'scale(1.22)' }, { transform: 'scale(1)' }], { duration: DUR + 250, easing: 'cubic-bezier(.22,.8,.2,1)', fill: 'forwards' });
                 c.animate([{ clipPath: clip0 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: DUR, easing: EZ, fill: 'forwards' });
                 // the page's own title comes onto the photo as it lands
-                try { var hs = f.contentDocument.getElementById('pgsHide'); if (hs) hs.textContent = '.cat-hero-copy,.lh-copy,.cat-hero h1,.cat-hero p,.cat-hero-cta{transition:opacity .7s ease .55s,transform .9s cubic-bezier(.22,1,.36,1) .5s!important}'; } catch (e) {}
+                try { var hs = f.contentDocument.getElementById('pgsHide'); if (hs) hs.textContent = '.cat-hero-copy,.lh-copy{transition:opacity .7s ease .5s,transform 1s cubic-bezier(.22,1,.36,1) .45s!important}'; } catch (e) {}
                 var t0 = Date.now(), sent = false;
                 (function go() {
                     var t = Date.now() - t0;
@@ -209,7 +212,7 @@
         window.addEventListener('pageshow', function () {
             [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil, .pgs-page'), function (n) { n.remove(); });
             // the way back: the photo returns to its slot, neighbours and labels slide back in
-            cards.forEach(function (n) { n.classList.remove('away', 'hold', 'win-open', 'go'); n.style.left = n.style.top = n.style.width = n.style.height = n.style.clipPath = ''; n.getAnimations().forEach(function (a) { a.cancel(); }); var ii = n.firstChild; ii.getAnimations().forEach(function (a) { a.cancel(); }); ii.style.width = ii.style.height = ii.style.transformOrigin = ''; });
+            cards.forEach(function (n) { n.classList.remove('away', 'hold', 'win-open', 'go'); n.style.left = n.style.top = n.style.width = n.style.height = n.style.clipPath = ''; n.getAnimations().forEach(function (a) { a.cancel(); }); var ii = n.firstChild; ii.getAnimations().forEach(function (a) { a.cancel(); }); ii.style.width = ii.style.height = ii.style.transformOrigin = ''; var ff = n.querySelector('.pgs-win'); if (ff) ff.getAnimations().forEach(function (a) { a.cancel(); }); });
             [].forEach.call(rail.querySelectorAll('.pgs-ph'), function (n) { n.remove(); });
             opening = false; document.documentElement.classList.remove('pgs-opening'); sizeWins(); frame();
             [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });
