@@ -141,3 +141,74 @@
 
     apply(resolveTier());
 })();
+
+/* ============================================================================
+   One button language (option A, "soft square"): 10px corners, small capitals
+   spaced 0.16em at medium weight. A button keeps its role: a dark one is the
+   primary (black, white lettering); a light or outlined one is the secondary
+   (white, black 1px outline, black lettering); a ghost on a dark surface keeps
+   its white line. Big tiles, icon-only buttons, tabs, toggles, chips, switches
+   and the page header's controls are left alone. Buttons drawn later are picked
+   up as they appear.
+   ========================================================================== */
+(function () {
+    'use strict';
+    var INK = '#16150f';
+    var SEL = 'button, input[type="button"], input[type="submit"], [role="button"], a[class*="btn"], a[class*="cta"], a[class*="button"], .view-front, .profile-edit';
+    var SKIP_SELF = '[aria-pressed], [aria-selected], [role="tab"], [role="switch"], [role="menuitem"], [class*="chip"], [class*="pill"], [class*="tab"], [class*="switch"], [class*="toggle"], ' +
+        '.ev-cb, .ng-btn, .pfx-round, .vs-opt, .vs-nav, .mode-btn, .seg-btn, .set-nav-btn, .icon-btn, .tb-ico, .ph-back, .ph-name, .day, .product-card, .sw, [class*="close"], [class*="back"], [class*="icon"], [class*="heart"], [class*="star"], [class*="size"], [class*="color"], [class*="swatch"], [class*="qty"], [class*="step"], [class*="tile"], [class*="card"], [class*="stat"]';
+    var SKIP_IN = '.page-header, header, nav, [role="tablist"], [role="radiogroup"], .area-tabs, .pf-tabs, .stf-tabs, .ev-pick, .toggle-category, .switch, .chips, .tabs, .seg, .filters, .calendar, .cal, .product-card, .hm-dk, .hm-dkh';
+
+    function css() {
+        if (document.getElementById('veroBtnCSS')) return;
+        var st = document.createElement('style'); st.id = 'veroBtnCSS';
+        var P = 'html:not(#vb1):not(#vb2):not(#vb3) ';
+        var T = ':not(#vb4):not(#vb5)';
+        st.textContent =
+            P + '.v-btn' + T + '{border-radius:10px !important;font-size:10.5px !important;font-weight:500 !important;letter-spacing:.16em !important;text-transform:uppercase !important;text-decoration:none !important;min-height:44px;box-sizing:border-box}' +
+            P + '.v-btn-p' + T + '{background:' + INK + ' !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid ' + INK + ' !important;box-shadow:none !important}' +
+            P + '.v-btn-p' + T + ' *{color:#fff !important;-webkit-text-fill-color:#fff !important}' +
+            P + '.v-btn-s' + T + '{background:#fff !important;color:' + INK + ' !important;-webkit-text-fill-color:' + INK + ' !important;border:1px solid ' + INK + ' !important;box-shadow:none !important}' +
+            P + '.v-btn-s' + T + ' *{color:' + INK + ' !important;-webkit-text-fill-color:' + INK + ' !important}' +
+            P + '.v-btn:disabled' + T + '{opacity:.45}';
+        (document.head || document.documentElement).appendChild(st);
+    }
+    function lum(c) {   // "rgb(r, g, b)" / "rgba(r, g, b, a)" → [lum 0..1, alpha]
+        var m = (c || '').match(/[\d.]+/g); if (!m || m.length < 3) return [1, 0];
+        var a = m.length > 3 ? +m[3] : 1;
+        return [(0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255, a];
+    }
+    function hasText(el) {
+        if (el.tagName === 'INPUT') return (el.value || '').trim().length > 1;
+        return (el.textContent || '').trim().length > 1;
+    }
+    function classify(el) {
+        if (!hasText(el) || el.matches(SKIP_SELF) || el.closest(SKIP_IN)) return '';
+        var r = el.getBoundingClientRect();
+        if (!r.height || r.height > 64 || r.height < 24) return '';
+        var cs = getComputedStyle(el);
+        var bg = lum(cs.backgroundColor), col = lum(cs.color), bw = parseFloat(cs.borderTopWidth) || 0;
+        if (bg[1] > .5 && bg[0] < .4) return 'p';                       // dark fill → primary
+        if (bg[1] > .5) return 's';                                      // light fill → secondary
+        if (bw > 0 && col[0] < .5) return 's';                           // dark outline on light → secondary
+        if (bw > 0) return 'g';                                          // ghost on a dark surface: keeps its line, takes the type
+        return '';                                                       // a plain text link stays as it is
+    }
+    function mark(el) {
+        var k = classify(el), L = el.classList;
+        L.toggle('v-btn', !!k); L.toggle('v-btn-p', k === 'p'); L.toggle('v-btn-s', k === 's');
+    }
+    function scan() {
+        var l = document.querySelectorAll(SEL);
+        for (var i = 0; i < l.length; i++) { if (!l[i].dataset.vbDone) mark(l[i]); }
+    }
+    var t = 0;
+    function later() { clearTimeout(t); t = setTimeout(scan, 250); }
+    function start() {
+        css(); scan();
+        try { new MutationObserver(later).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] }); } catch (e) {}
+        addEventListener('load', later); addEventListener('resize', later);
+        document.addEventListener('click', later, true); document.addEventListener('transitionend', later, true);
+    }
+    if (document.body) start(); else document.addEventListener('DOMContentLoaded', start, { once: true });
+})();
