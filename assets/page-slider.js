@@ -8,7 +8,7 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
-    var PAGES = [
+    var PAGES_FASHION = [
         { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slider-new-arrivals.jpg?v=1', url: 'category.html?cat=new', h: .85 },
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-sale.jpg?v=1', url: 'category.html?cat=sale', h: .85 },
         { t: 'Autumn', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
@@ -16,6 +16,18 @@
         { t: 'Events', e: 'What’s on', img: 'assets/hero/slider-events.jpg?v=1', url: 'events.html', h: 1 },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/intro-poster.jpg', url: 'plans.html', h: .85, dme: true }
     ];
+    // Art & Home shows its own pages in the same six cards (same order of roles: new, sale, then the shop's rooms, last the plans).
+    var PAGES_ART = [
+        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/art-home.jpg', url: 'category.html?cat=art-new', h: .85 },
+        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/art-sale-poster.jpg', url: 'category.html?cat=art-sale', h: .85 },
+        { t: 'Interiors', e: 'The collection', img: 'assets/hero/art-home-light.jpg', url: 'category.html?cat=interiors', h: .85 },
+        { t: 'Sculpture', e: 'In the round', img: 'assets/hero/art-sculpture.jpg', url: 'category.html?cat=sculpture', h: .85 },
+        { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/art-canvas.jpg', url: 'category.html?cat=wall-art', h: .85 },
+        { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/intro-poster.jpg', url: 'plans.html', h: .85, dme: true }
+    ];
+    var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
+    var PAGES = (isArt() ? PAGES_ART : PAGES_FASHION).map(function (p) { return Object.assign({}, p); });
+
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     // The page a card opens, carrying the card's own photo (ph=) so the page opens on that same photo —
@@ -245,6 +257,24 @@
             opening = false; document.documentElement.classList.remove('pgs-opening'); sizeWins(); geo(); frame();
             [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });
         });
+        // Clothing / Art switch: the same six cards take the other mode's pages (photo, name, link, marker).
+        function refresh() {
+            var src = isArt() ? PAGES_ART : PAGES_FASHION;
+            if (PAGES[0].url === src[0].url && PAGES[2].url === src[2].url) return;
+            src.forEach(function (n, i) { PAGES[i] = Object.assign({}, n); });
+            cards.forEach(function (c, i) {
+                var p = PAGES[i], im = c.querySelector('i'), f = c.querySelector('.pgs-win'), d = c.querySelector('.pgs-dme');
+                c.setAttribute('href', dest(p)); c.setAttribute('aria-label', p.t);
+                if (im) im.style.backgroundImage = "url('" + p.img + "')";
+                if (f) { f.removeAttribute('src'); f.classList.remove('ok'); }
+                winOK[i] = false;
+                if (p.dme && !d) { var m = document.createElement('span'); m.className = 'pgs-dme'; m.setAttribute('aria-hidden', 'true'); c.appendChild(m); }
+                if (!p.dme && d) d.remove();
+            });
+            var keep = cur < 0 ? 0 : cur; cur = -1; setCap(keep); frame();
+        }
+        try { new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); } catch (e) {}
+        refresh();
         frame();
     };
 })();
