@@ -9,9 +9,9 @@
 (function () {
     'use strict';
     var PAGES = [
-        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/new-arrivals.jpg?v=2', url: 'category.html?cat=new', h: .85 },
-        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/sale-hero.jpg?v=1', url: 'category.html?cat=sale', h: .85 },
-        { t: 'Autumn', e: 'The season', img: 'assets/hero/autumn-collection.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
+        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slider-new-arrivals.jpg?v=1', url: 'category.html?cat=new', h: .85 },
+        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-sale.jpg?v=1', url: 'category.html?cat=sale', h: .85 },
+        { t: 'Autumn', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
         { t: 'Magazine', e: 'Editorial', img: 'magazine-hero.jpg', url: 'category.html?cat=magazine', h: .85 },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/whats-on.jpg?v=1', url: 'events.html', h: 1 }
     ];
