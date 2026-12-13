@@ -8,6 +8,8 @@
         var q = +sessionStorage.getItem('pgs_quiet'); sessionStorage.removeItem('pgs_quiet');
         var dr = +sessionStorage.getItem('pgs_drift') || 0; sessionStorage.removeItem('pgs_drift');
         if (q && Date.now() - q < 6000) {
+            // arrived from the slider's zoom: no second page-change animation on top of it (motion.js)
+            window.addEventListener('pagereveal', function (e) { if (e.viewTransition) { try { e.viewTransition.skipTransition(); } catch (x) {} } });
             var st = document.createElement('style');
             // the entrance animations stay off for this visit (they already played behind the slider)
             st.textContent = ':is(.cat-hero-copy,.lh-copy)::before,:is(.cat-hero-copy,.lh-copy)::after,:is(.cat-hero-copy,.lh-copy)>*{animation:none!important}body{animation:none!important;opacity:1!important}' + (dr ? '.cat-hero-img,.lh-img{animation-delay:-' + dr + 'ms!important}' : '');
@@ -17,6 +19,7 @@
     var d = null;
     try { d = JSON.parse(sessionStorage.getItem('pgs_handoff') || 'null'); sessionStorage.removeItem('pgs_handoff'); } catch (e) {}
     if (!d || !d.img || Date.now() - d.t > 6000) return;
+    window.addEventListener('pagereveal', function (e) { if (e.viewTransition) { try { e.viewTransition.skipTransition(); } catch (x) {} } });
     var o = document.createElement('div');
     o.id = 'pgsHand';
     o.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:' + (d.full ? '100vh;height:100svh' : d.h) + ';z-index:100000;pointer-events:none;overflow:hidden;background:' + (d.full ? '#fff' : '#e8e5e0') + ';opacity:1;transition:opacity .55s ease';

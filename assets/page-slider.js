@@ -17,13 +17,29 @@
     ];
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // The page a card opens, carrying the card's own photo (ph=) so the page opens on that same photo —
+    // in the live window inside the card and after the zoom — not on the page's usual hero.
+    function dest(p, embed) {
+        var u = p.url, j = function (k, v) { u += (u.indexOf('?') < 0 ? '?' : '&') + k + '=' + v; };
+        if (/^assets\/hero\//.test(p.img)) j('ph', encodeURIComponent(p.img));
+        if (embed) j('embed', '1');
+        return u;
+    }
+
+    // The zoom has already carried the page in, so the site's usual page change (old page slides
+    // left, new one slides in from the right — motion.js) would show the page twice: skip it.
+    var leaving = 0;
+    window.addEventListener('pageswap', function (e) {
+        if (e.viewTransition && leaving && Date.now() - leaving < 8000) { try { e.viewTransition.skipTransition(); } catch (x) {} }
+    });
+    function leaveTo(u) { leaving = Date.now(); location.href = u; }
 
     window.VeroPageSlider = function (el) {
         if (!el) return;
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
             '<div class="pgs-rail" role="list">' + PAGES.map(function (p, i) {
-                return '<a class="pgs-c" role="listitem" href="' + p.url + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i></a>';
+                return '<a class="pgs-c" role="listitem" href="' + esc(dest(p)) + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i></a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><span class="pgs-go">Open &rarr;</span></div>';
         var rail = el.querySelector('.pgs-rail'), cards = [].slice.call(el.querySelectorAll('.pgs-c')), cap = el.querySelector('.pgs-cap');
@@ -52,7 +68,7 @@
                 try { var st = f.contentDocument.createElement('style'); st.id = 'pgsHide'; st.textContent = '.cat-hero-copy,.lh-copy{opacity:0!important;transform:translateY(28px)!important}'; f.contentDocument.head.appendChild(st); } catch (e) {}
                 winOK[i] = true; f.classList.add('ok');
             });
-            f.src = PAGES[i].url + (PAGES[i].url.indexOf('?') < 0 ? '?' : '&') + 'embed=1';
+            f.src = dest(PAGES[i], true);
         }
         function sizeWins() { var k = ws(); cards.forEach(function (c) { var f = c.querySelector('.pgs-win'); if (f && !c.classList.contains('win-open')) f.style.transform = 'scale(' + k.toFixed(4) + ')'; }); }
         function center(i) { var c = cards[i]; return c.offsetLeft + c.offsetWidth / 2 - rail.clientWidth / 2; }
@@ -156,7 +172,7 @@
                     try { var im = f.contentDocument.querySelector('.cat-hero-img, .lh-img'); var an = im && im.getAnimations()[0]; if (an) tm = Math.round(+an.currentTime || 0); } catch (e) {}
                     try { sessionStorage.setItem('pgs_quiet', String(Date.now())); sessionStorage.setItem('pgs_drift', String(tm)); } catch (e) {}
                     if (!winOK[i]) handoff();
-                    location.href = p.url;
+                    leaveTo(dest(p));
                 })();
                 return;
             }
@@ -164,7 +180,7 @@
             var hh = 'calc(var(--app-h, 100svh) * ' + p.h + ')';
             var handoff = function () { try { sessionStorage.setItem('pgs_handoff', JSON.stringify({ img: p.img, h: hh, z: (p.h < 1 ? 1.08 : 1), t: Date.now() })); } catch (e) {} };
             // reduced motion: a plain cross-fade, no zoom
-            if (reduce) { veil.classList.add('cross'); requestAnimationFrame(function () { veil.classList.add('go'); }); setTimeout(function () { handoff(); location.href = p.url; }, 460); return; }
+            if (reduce) { veil.classList.add('cross'); requestAnimationFrame(function () { veil.classList.add('go'); }); setTimeout(function () { handoff(); leaveTo(dest(p)); }, 460); return; }
             var o = document.createElement('div');
             o.className = 'pgs-zoom';
             o.style.cssText = 'left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;overflow:hidden';
@@ -176,7 +192,7 @@
             // the destination page, loaded as a layer behind: it rises into place (parallax) while the photo grows over it
             var fr = document.createElement('iframe');
             fr.className = 'pgs-page'; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
-            fr.src = p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'embed=1';
+            fr.src = dest(p, true);
             var loaded = false; fr.addEventListener('load', function () { loaded = true; });
             document.body.appendChild(fr);
             document.body.appendChild(o);
@@ -195,8 +211,8 @@
                 var t = Date.now() - t0;
                 if (!done && t >= 850 && loaded) {
                     done = true; o.classList.add('melt');
-                    setTimeout(function () { try { sessionStorage.setItem('pgs_quiet', String(Date.now())); } catch (e) {} location.href = p.url; }, 520);
-                } else if (!done && t > 3000) { done = true; handoff(); location.href = p.url; }
+                    setTimeout(function () { try { sessionStorage.setItem('pgs_quiet', String(Date.now())); } catch (e) {} leaveTo(dest(p)); }, 520);
+                } else if (!done && t > 3000) { done = true; handoff(); leaveTo(dest(p)); }
                 else if (!done) setTimeout(wait, 40);
             })();
         }
