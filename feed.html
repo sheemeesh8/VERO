@@ -534,7 +534,7 @@
 <style id="wox-watch">
     /* the real watch in place of the month: tap it and the page zooms into the pivot (events.html) */
     #hmWoX:not(#a):not(#b):not(#c):not(#d):not(#e) { overflow: visible !important; }
-    #hmWoStage { position: relative; height: 420vh; height: 420svh; }
+    #hmWoStage { position: relative; height: 230vh; height: 230svh; }
     #hmWoStage .wox-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; background: #fff; }
     #hmWoStage .wox-watch { position: absolute; height: 100%; z-index: 5; top: 0; bottom: 0; left: calc(50% - 50vw); display: block; width: 100vw; overflow: hidden; background: #fff; border-radius: 0 !important; -webkit-tap-highlight-color: transparent; }
     #hmWoStage .wox-watch .ww-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -2833,12 +2833,16 @@
         var r = stage.getBoundingClientRect(), len = stage.offsetHeight - innerHeight;
         return Math.max(0, Math.min(1, -r.top / Math.max(1, len)));
     }
+    var cur = null;
     function update() {
         ticking = false;
-        var p = reduce ? 1 : progress(), e = p - .7 * Math.sin(6 * Math.PI * p) / (6 * Math.PI);   // four stages: wide, bezel and dial, hands and depth, the pin
+        var t = reduce ? 1 : progress(); if (cur === null || reduce) cur = t;
+        cur += (t - cur) * .16; if (Math.abs(t - cur) < .0008) cur = t;   // eased, so wheel and thumb jumps never stutter
+        var p = Math.max(0, Math.min(1, (cur - .06) / .88)), e = p * p * (3 - 2 * p);   // a short hold at each end
         frame(e, Math.hypot(stage.offsetWidth, innerHeight) / 2 + 8);
-        w.classList.toggle('done', p >= .999);
-        if (p >= .995) data(true); else if (p < .9) data(false);
+        w.classList.toggle('done', e >= .999);
+        if (cur >= .985) data(true); else if (cur < .9) data(false);
+        if (cur !== t) tick();
     }
     function tick() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
     addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick);
