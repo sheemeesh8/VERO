@@ -39,7 +39,7 @@
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
             '<div class="pgs-rail" role="list">' + PAGES.map(function (p, i) {
-                return '<a class="pgs-c" role="listitem" href="' + esc(dest(p)) + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i></a>';
+                return '<a class="pgs-c" role="listitem" href="' + esc(dest(p)) + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i><span class="pgs-frost" aria-hidden="true"></span></a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><span class="pgs-go">Open &rarr;</span></div>';
         var rail = el.querySelector('.pgs-rail'), cards = [].slice.call(el.querySelectorAll('.pgs-c')), cap = el.querySelector('.pgs-cap');
@@ -120,7 +120,10 @@
                 var z = 1 + un * (.26 + .2 * dd);                            // entrance: outer photos zoom more (depth)
                 var ty = un * (34 + 26 * dd);
                 c.style.transform = 'translate3d(' + pull.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + (sc * z).toFixed(3) + ')';
-                c.style.opacity = ((1 - Math.min(d, 1) * .5) * (.2 + .8 * pe)).toFixed(3);
+                c.style.opacity = ((1 - Math.min(d, 1) * .12) * (.2 + .8 * pe)).toFixed(3);
+                // the slides off the middle are behind frosted glass; it clears as a slide reaches the middle
+                var fr = Math.max(0, Math.min(1, (d - .12) / .6)); fr = fr * fr * (3 - 2 * fr);
+                c.lastChild.style.opacity = fr.toFixed(3);
                 // the photo drifts inside its frame a little slower than the frame itself
                 // zoom parallax on every slide: the photo arrives enlarged and shifted, and settles as the slide reaches the middle
                 var ez = Math.min(d, 1.3);
