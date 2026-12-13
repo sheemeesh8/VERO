@@ -37,7 +37,7 @@
         var Fz = Math.min(innerWidth * 1.12, 560), PYf = 515 / 1024, now = new Date(), mi = now.getMinutes() + now.getSeconds() / 60, hr = (now.getHours() % 12) + mi / 60;
         var parts = [['back', 34, 0], ['dial', 14, 0], ['hour', 22, hr * 30], ['minute', 26, mi * 6], ['case', 34, 0]], layers = [];
         parts.forEach(function (q) {
-            var im = document.createElement('img'); im.className = 'ec-photo'; im.alt = ''; im.draggable = false; im.src = 'assets/hero/watch-' + q[0] + '.png?v=4';
+            var im = document.createElement('img'); im.className = 'ec-photo'; im.alt = ''; im.draggable = false; im.src = 'assets/hero/watch-' + q[0] + '.png?v=5';
             im.style.cssText = 'width:' + Fz + 'px;height:' + Fz + 'px;left:' + (innerWidth / 2 - Fz / 2) + 'px;top:' + (innerHeight / 2 - Fz * PYf) + 'px;transform-origin:50% ' + (PYf * 100) + '%';
             mask.appendChild(im); layers.push({ im: im, s: q[1], rot: q[2] - 90 });
         });
