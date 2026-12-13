@@ -47,7 +47,11 @@
         function loadWin(i) {
             if (i < 0 || i >= PAGES.length || reduce) return;
             var f = cards[i].querySelector('.pgs-win'); if (!f || f.getAttribute('src')) return;
-            f.addEventListener('load', function () { winOK[i] = true; f.classList.add('ok'); });
+            f.addEventListener('load', function () {
+                // the window shows the page's photo only: its title and words stay off the card
+                try { var st = f.contentDocument.createElement('style'); st.id = 'pgsHide'; st.textContent = '.cat-hero-copy,.lh-copy,.cat-hero h1,.cat-hero p,.cat-hero-cta{opacity:0!important;visibility:hidden!important}'; f.contentDocument.head.appendChild(st); } catch (e) {}
+                winOK[i] = true; f.classList.add('ok');
+            });
             f.src = PAGES[i].url + (PAGES[i].url.indexOf('?') < 0 ? '?' : '&') + 'embed=1';
         }
         function sizeWins() { var k = ws(); cards.forEach(function (c) { var f = c.querySelector('.pgs-win'); if (f && !c.classList.contains('win-open')) f.style.transform = 'scale(' + k.toFixed(4) + ')'; }); }
@@ -78,11 +82,13 @@
         }
         // The one in the middle at full size; the further a photo is from the middle, the smaller and paler,
         // and pulled in toward the middle so the photos stay close together.
+        var GAP = 8, BEST = 0, settle = 0;
+        function measure() { GAP = parseFloat(getComputedStyle(rail).columnGap) || 8; sizeWins(); }
         function frame() {
             raf = 0;
             if (opening) return;
             var mid = rail.scrollLeft + rail.clientWidth / 2, best = 0, bd = 1e9;
-            var gap = parseFloat(getComputedStyle(rail).columnGap) || 8, pe = enter(), un = 1 - pe;
+            var gap = GAP, pe = enter(), un = 1 - pe;
             cards.forEach(function (c, i) {
                 var w = c.offsetWidth || 1, sd = (c.offsetLeft + w / 2 - mid) / (w + gap), d = Math.abs(sd), k = Math.min(d, 1.2);
                 var sgn = sd < 0 ? -1 : 1, sc = 1 - k * .24;
@@ -99,11 +105,11 @@
                 if (d < bd) { bd = d; best = i; }
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
-            setCap(best);
-            loadWin(best); loadWin(best + 1); loadWin(best - 1); sizeWins();
+            setCap(best); BEST = best;
+            clearTimeout(settle); settle = setTimeout(function () { loadWin(BEST); loadWin(BEST + 1); loadWin(BEST - 1); }, 220);   // live windows load when the swipe has come to rest
         }
         rail.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
-        window.addEventListener('resize', frame);
+        window.addEventListener('resize', function () { measure(); frame(); }); measure();
         window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
 
         // Open: the middle photo grows to fill the screen (to the page's hero height), then the page opens.
@@ -115,21 +121,31 @@
                 var f = c.querySelector('.pgs-win'), inn = c.firstChild;
                 var ph = document.createElement('div'); ph.className = 'pgs-ph'; rail.insertBefore(ph, c);
                 opening = true; document.documentElement.classList.add('pgs-opening');
-                c.style.cssText += ';left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
-                c.style.transform = 'none'; c.style.opacity = 1;
+                // As in a print layout: the photo grows out of its slot to the full screen in one move — the card is laid over the
+                // whole screen at once and clipped to its slot; the clip opens while the content settles from the card's scale to 1:1.
+                // Transform and clip only, nothing re-laid-out, so it stays smooth.
+                var k = ws(), z0 = parseFloat((getComputedStyle(inn).transform.match(/matrix\(([^,]+)/) || [])[1]) || 1.16;
+                var W = innerWidth, H = innerHeight;
                 c.classList.add('win-open');
-                cards.forEach(function (n, k) { if (k !== i) { n.style.setProperty('--away', k < i ? -1 : 1); n.classList.add('away'); } });
+                c.style.left = '0px'; c.style.top = '0px'; c.style.width = W + 'px'; c.style.height = H + 'px';
+                c.style.transform = 'none'; c.style.opacity = 1;
+                f.style.transform = 'none';
+                var tx = r.left + r.width / 2 * (1 - z0), ty = r.top + r.height / 2 * (1 - z0);
+                var from = 'translate(' + tx.toFixed(2) + 'px,' + ty.toFixed(2) + 'px) scale(' + (z0 * k).toFixed(4) + ')';
+                var clip0 = 'inset(' + r.top.toFixed(1) + 'px ' + (W - r.right).toFixed(1) + 'px ' + (H - r.bottom).toFixed(1) + 'px ' + r.left.toFixed(1) + 'px round 4px)';
+                inn.style.cssText += ';width:' + W + 'px;height:' + H + 'px;transform-origin:0 0;transform:' + from;
+                c.style.clipPath = clip0;
+                cards.forEach(function (n, k2) { if (k2 !== i) { n.style.setProperty('--away', k2 < i ? -1 : 1); n.classList.add('away'); } });
                 [].forEach.call(el.querySelectorAll('.pgs-cap, .pgs-n, .pgs-go'), function (n) { n.classList.add('fade'); });
-                void c.offsetWidth;
-                requestAnimationFrame(function () { requestAnimationFrame(function () {
-                    c.classList.add('go');
-                    c.style.left = '0px'; c.style.top = '0px'; c.style.width = '100vw'; c.style.height = '100vh'; c.style.height = '100svh';
-                    inn.style.transform = 'none'; f.style.transform = 'scale(1)';
-                }); });
+                var EZ = 'cubic-bezier(.7,0,.18,1)', DUR = 950;
+                inn.animate([{ transform: from }, { transform: 'translate(0px,0px) scale(1)' }], { duration: DUR, easing: EZ, fill: 'forwards' });
+                c.animate([{ clipPath: clip0 }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: DUR, easing: EZ, fill: 'forwards' });
+                // the page's own title comes onto the photo as it lands
+                try { var hs = f.contentDocument.getElementById('pgsHide'); if (hs) hs.textContent = '.cat-hero-copy,.lh-copy,.cat-hero h1,.cat-hero p,.cat-hero-cta{transition:opacity .7s ease .55s,transform .9s cubic-bezier(.22,1,.36,1) .5s!important}'; } catch (e) {}
                 var t0 = Date.now(), sent = false;
                 (function go() {
                     var t = Date.now() - t0;
-                    if (sent || t < 1000) { if (!sent) setTimeout(go, 50); return; }
+                    if (sent || t < 1050) { if (!sent) setTimeout(go, 50); return; }
                     // go when the page inside the window has loaded (or after 2.6s whatever happens)
                     if (!winOK[i] && t < 2600) { setTimeout(go, 60); return; }
                     sent = true;
@@ -193,7 +209,7 @@
         window.addEventListener('pageshow', function () {
             [].forEach.call(document.querySelectorAll('.pgs-zoom, .pgs-veil, .pgs-page'), function (n) { n.remove(); });
             // the way back: the photo returns to its slot, neighbours and labels slide back in
-            cards.forEach(function (n) { n.classList.remove('away', 'hold', 'win-open', 'go'); n.style.left = n.style.top = n.style.width = n.style.height = ''; });
+            cards.forEach(function (n) { n.classList.remove('away', 'hold', 'win-open', 'go'); n.style.left = n.style.top = n.style.width = n.style.height = n.style.clipPath = ''; n.getAnimations().forEach(function (a) { a.cancel(); }); var ii = n.firstChild; ii.getAnimations().forEach(function (a) { a.cancel(); }); ii.style.width = ii.style.height = ii.style.transformOrigin = ''; });
             [].forEach.call(rail.querySelectorAll('.pgs-ph'), function (n) { n.remove(); });
             opening = false; document.documentElement.classList.remove('pgs-opening'); sizeWins(); frame();
             [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });
