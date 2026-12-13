@@ -33,13 +33,16 @@
         var o = document.createElement('div'); o.id = 'evClock'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Clock — tap to enter events');
         o.innerHTML = '<div class="ec-mask"></div><button class="ec-skip" type="button">Skip</button><div class="ec-hint">Tap the centre<i></i></div>';
         var mask = o.firstChild;
-        // the watch itself: the photograph. Its centre cap (where the two hands meet) is where we fall in.
-        var W = Math.min(innerWidth * 1.5, 760), H = W * 602 / 500, PX = 243 / 500, PY = 289 / 602;
-        var ph = document.createElement('img');
-        ph.className = 'ec-photo'; ph.alt = ''; ph.src = 'assets/hero/watch.jpg?v=1'; ph.draggable = false;
-        ph.style.cssText = 'width:' + W + 'px;height:' + H + 'px;left:' + (innerWidth / 2 - W * PX) + 'px;top:' + (innerHeight / 2 - H * PY) + 'px;transform-origin:' + (W * PX) + 'px ' + (H * PY) + 'px';
-        mask.appendChild(ph);
-        var L = { ph: ph };
+        // the watch itself, in its parts: dial, hands (live time), case + strap. Their shared centre is the pin where we fall in.
+        var Fz = Math.min(innerWidth * 1.12, 560), PYf = 515 / 1024, now = new Date(), mi = now.getMinutes() + now.getSeconds() / 60, hr = (now.getHours() % 12) + mi / 60;
+        var parts = [['dial', 14, 0], ['hour', 22, hr * 30], ['minute', 26, mi * 6], ['case', 34, 0]], layers = [];
+        parts.forEach(function (q) {
+            var im = document.createElement('img'); im.className = 'ec-photo'; im.alt = ''; im.draggable = false; im.src = 'assets/hero/watch-' + q[0] + '.png?v=3';
+            im.style.cssText = 'width:' + Fz + 'px;height:' + Fz + 'px;left:' + (innerWidth / 2 - Fz / 2) + 'px;top:' + (innerHeight / 2 - Fz * PYf) + 'px;transform-origin:50% ' + (PYf * 100) + '%';
+            mask.appendChild(im); layers.push({ im: im, s: q[1], rot: q[2] });
+        });
+        var W = Fz * 500 / 1024;
+        var L = { ph: layers[0].im, layers: layers };
         // the real cap is silver with a hole; we draw it over the photo's own, so it can keep growing after the photo has given out
         var top = el('svg', { viewBox: '-200 -200 400 400', class: 'ec-top', 'aria-hidden': 'true' });
         var defs = el('defs', {}, top);
@@ -47,7 +50,7 @@
         L.hub = el('g', {}, top);
         el('path', { d: 'M0 -5.4a5.4 5.4 0 1 0 .01 0zM0 -3.6a3.6 3.6 0 1 1-.01 0z', 'fill-rule': 'evenodd', fill: '#0a0a0a' }, L.hub);
         L.pulse = el('circle', { r: 14, class: 'ec-pulse' }, top);
-        L.k0 = (4.4 * W / 500) / 5.4;
+        L.k0 = (9 * Fz / 1024) / 5.4;
         return { o: o, mask: mask, top: top, L: L, hint: o.querySelector('.ec-hint'), skip: o.querySelector('.ec-skip') };
     }
 
@@ -59,8 +62,7 @@
     function draw() {
         var e = ease(p), L = C.L;
         var S = Math.exp(Math.log(SEND) * e);                    // the cap's own zoom
-        L.ph.style.transform = 'scale(' + Math.min(S, 40).toFixed(3) + ')';
-        L.ph.style.opacity = 1 - sm(.36, .56, e);
+        L.layers.forEach(function (q) { q.im.style.transform = 'scale(' + Math.exp(Math.log(q.s) * e).toFixed(3) + ') rotate(' + q.rot.toFixed(1) + 'deg)'; q.im.style.opacity = 1 - sm(.4, .62, e); });
         L.hub.style.transform = 'scale(' + (S * L.k0).toFixed(3) + ')';
         C.top.style.opacity = 1 - sm(.92, .99, e);
         var R = RH * L.k0 * S;                                   // the cap's hole = the window onto the page
