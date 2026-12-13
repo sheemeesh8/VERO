@@ -13,7 +13,8 @@
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-sale.jpg?v=1', url: 'category.html?cat=sale', h: .85 },
         { t: 'Autumn', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slider-magazine.jpg?v=1', url: 'category.html?cat=magazine', h: .85 },
-        { t: 'Events', e: 'What’s on', img: 'assets/hero/slider-events.jpg?v=1', url: 'events.html', h: 1 }
+        { t: 'Events', e: 'What’s on', img: 'assets/hero/slider-events.jpg?v=1', url: 'events.html', h: 1 },
+        { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/intro-poster.jpg', url: 'plans.html', h: .85, dme: true }
     ];
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +40,7 @@
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
             '<div class="pgs-rail" role="list">' + PAGES.map(function (p, i) {
-                return '<a class="pgs-c" role="listitem" href="' + esc(dest(p)) + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i><span class="pgs-frost" aria-hidden="true"></span></a>';
+                return '<a class="pgs-c" role="listitem" href="' + esc(dest(p)) + '" data-i="' + i + '" aria-label="' + esc(p.t) + '"><i style="background-image:url(\'' + p.img + '\')"><iframe class="pgs-win" tabindex="-1" scrolling="no" aria-hidden="true" title=""></iframe></i><span class="pgs-frost" aria-hidden="true"></span>' + (p.dme ? '<span class="pgs-dme" aria-hidden="true"></span>' : '') + '</a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><span class="pgs-go">Open &rarr;</span></div>';
         var rail = el.querySelector('.pgs-rail'), cards = [].slice.call(el.querySelectorAll('.pgs-c')), cap = el.querySelector('.pgs-cap');
