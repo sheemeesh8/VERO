@@ -39,7 +39,7 @@
         parts.forEach(function (q) {
             var im = document.createElement('img'); im.className = 'ec-photo'; im.alt = ''; im.draggable = false; im.src = 'assets/hero/watch-' + q[0] + '.png?v=4';
             im.style.cssText = 'width:' + Fz + 'px;height:' + Fz + 'px;left:' + (innerWidth / 2 - Fz / 2) + 'px;top:' + (innerHeight / 2 - Fz * PYf) + 'px;transform-origin:50% ' + (PYf * 100) + '%';
-            mask.appendChild(im); layers.push({ im: im, s: q[1], rot: q[2] });
+            mask.appendChild(im); layers.push({ im: im, s: q[1], rot: q[2] - 90 });
         });
         var W = Fz * 500 / 1024;
         var L = { ph: layers[0].im, layers: layers };
