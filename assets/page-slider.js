@@ -100,13 +100,20 @@
         // and pulled in toward the middle so the photos stay close together.
         var GAP = 8, BEST = 0, settle = 0;
         function measure() { GAP = parseFloat(getComputedStyle(rail).columnGap) || 8; sizeWins(); }
+        // Card sizes and places are read once (and on resize), never inside the scroll frame.
+        var CW = [], CX = [], RW = 0;
+        function geo() { RW = rail.clientWidth; cards.forEach(function (c, i) { CW[i] = c.offsetWidth || 1; CX[i] = c.offsetLeft + CW[i] / 2; }); }
+        var near = true;   // only work while the slider is on or near the screen
+        if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { near = es[0].isIntersecting; if (near) ask(); }, { rootMargin: '200px 0px' }).observe(el);
+        function ask() { if (!raf) raf = requestAnimationFrame(frame); }
         function frame() {
             raf = 0;
             if (opening) return;
-            var mid = rail.scrollLeft + rail.clientWidth / 2, best = 0, bd = 1e9;
+            if (!CW.length || !RW) geo();
+            var mid = rail.scrollLeft + RW / 2, best = 0, bd = 1e9;
             var gap = GAP, pe = enter(), un = 1 - pe;
             cards.forEach(function (c, i) {
-                var w = c.offsetWidth || 1, sd = (c.offsetLeft + w / 2 - mid) / (w + gap), d = Math.abs(sd), k = Math.min(d, 1.2);
+                var w = CW[i], sd = (CX[i] - mid) / (w + gap), d = Math.abs(sd), k = Math.min(d, 1.2);
                 var sgn = sd < 0 ? -1 : 1, sc = 1 - k * .24;
                 var pull = -sgn * w * (1 - sc) / 2;                          // the shrunk photo keeps its gap to the one before it
                 var dd = Math.min(d, 2);
@@ -122,11 +129,11 @@
             });
             cards.forEach(function (c, i) { c.classList.toggle('on', i === best); });
             setCap(best); BEST = best;
-            clearTimeout(settle); settle = setTimeout(function () { loadWin(BEST); loadWin(BEST + 1); loadWin(BEST - 1); }, 220);   // live windows load when the swipe has come to rest
+            clearTimeout(settle); settle = setTimeout(function () { loadWin(BEST); }, 700);   // one live window, for the card at rest in the middle, once the swipe has stopped
         }
-        rail.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
-        window.addEventListener('resize', function () { measure(); frame(); }); measure();
-        window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(frame); }, { passive: true });
+        rail.addEventListener('scroll', ask, { passive: true });
+        window.addEventListener('resize', function () { measure(); geo(); frame(); }); measure();
+        window.addEventListener('scroll', function () { if (near) ask(); }, { passive: true });   // the entrance follows the page scroll
 
         // Open: the middle photo grows to fill the screen (to the page's hero height), then the page opens.
         function openCard(i) {
@@ -230,7 +237,8 @@
             // the way back: the photo returns to its slot, neighbours and labels slide back in
             cards.forEach(function (n) { n.classList.remove('away', 'hold', 'win-open', 'go'); n.style.left = n.style.top = n.style.width = n.style.height = n.style.clipPath = ''; n.getAnimations().forEach(function (a) { a.cancel(); }); var ii = n.firstChild; ii.getAnimations().forEach(function (a) { a.cancel(); }); ii.style.width = ii.style.height = ii.style.transformOrigin = ''; var ff = n.querySelector('.pgs-win'); if (ff) ff.getAnimations().forEach(function (a) { a.cancel(); }); });
             [].forEach.call(rail.querySelectorAll('.pgs-ph'), function (n) { n.remove(); });
-            opening = false; document.documentElement.classList.remove('pgs-opening'); sizeWins(); frame();
+            el.classList.add('pgs-back'); setTimeout(function () { el.classList.remove('pgs-back'); }, 900);
+            opening = false; document.documentElement.classList.remove('pgs-opening'); sizeWins(); geo(); frame();
             [].forEach.call(el.querySelectorAll('.fade'), function (n) { n.classList.remove('fade'); });
         });
         frame();
