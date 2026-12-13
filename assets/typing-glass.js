@@ -5,7 +5,8 @@
      • a field in the page that the keyboard (or the sticky header) covers
        scrolls up to sit in the upper part of what's left of the screen;
      • a bar fixed low on the screen (the home pill, a message bar) rides up
-       above the on-screen keyboard and goes back down when typing ends.
+       above the on-screen keyboard and goes back down when typing ends;
+     • a field inside a full-screen layer (a sheet) is left to that layer.
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
@@ -73,6 +74,8 @@
     }
     function on(el) {
         field = el; fixedEl = fixedAncestor(el);
+        // a field inside a full-screen layer (a sheet, an overlay): that layer places its own field
+        if (fixedEl && fixedEl.getBoundingClientRect().height > 160) { field = fixedEl = null; return; }
         if (fixedEl && !/translate/.test(fixedEl.style.transition)) fixedEl.style.transition = (fixedEl.style.transition ? fixedEl.style.transition + ',' : '') + 'translate .25s ease';
         later();
     }

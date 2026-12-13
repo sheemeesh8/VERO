@@ -367,6 +367,10 @@
         #msgSheet .btn-outline{color:#141312;border-color:rgba(0,0,0,.22);}
         #msgSheet .btn-outline:active{background:rgba(0,0,0,.06);color:#141312;}
         #msgSheet .btn-primary{background:#141312;color:#fff;border-color:#141312;}
+        /* Typing in the message box: the sheet lifts so the text row sits at the middle of the screen (script below). */
+        #msgSheet .sheet{transition:translate .5s cubic-bezier(.22,1,.36,1),border-radius .4s ease,box-shadow .4s ease;}
+        #msgSheet .sheet.lifted{border-radius:24px;border-bottom:1px solid rgba(0,0,0,.08);box-shadow:0 18px 50px rgba(0,0,0,.28);}
+        @media (prefers-reduced-motion:reduce){#msgSheet .sheet{transition:none;}}
         .share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;margin-bottom:8px;}
         .share-item{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:inherit;color:#f0f0f0;}
         .share-ic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);}
@@ -401,7 +405,7 @@ h3, h4, h5, h6, p,
 <style id="aharoni-headings">h1:not(#zz):not(#zz):not(#zz),h2:not(#zz):not(#zz):not(#zz),h3:not(#zz):not(#zz):not(#zz),h4:not(#zz):not(#zz):not(#zz),h5:not(#zz):not(#zz):not(#zz),h6:not(#zz):not(#zz):not(#zz),[class*="title"]:not(#zz):not(#zz):not(#zz),[class*="Title"]:not(#zz):not(#zz):not(#zz),[class*="heading"]:not(#zz):not(#zz):not(#zz),[class*="Heading"]:not(#zz):not(#zz):not(#zz),[class*="headline"]:not(#zz):not(#zz):not(#zz),[class*="Headline"]:not(#zz):not(#zz):not(#zz){font-family:'Arimo', 'Inter', sans-serif !important;}</style>
     <link rel="stylesheet" href="assets/site-font.css?v=4">
     <link rel="stylesheet" href="assets/editorial.css?v=20261203a">
-<link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=3" defer></script></head>
+<link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script></head>
 <body>
 <div class="page">
 
@@ -856,6 +860,26 @@ h3, h4, h5, h6, p,
         toast('Message sent to the seller');
     }
     window.sendMessage=sendMessage;
+    // Typing a message: the sheet rises until the text row is at the middle of the screen,
+    // never lower than what keeps the row and the buttons under it clear of the keyboard.
+    (function msgLift(){
+        const sh=document.querySelector('#msgSheet .sheet'), inp=document.getElementById('msgInput'), act=sh&&sh.querySelector('.sheet-actions'), vv=window.visualViewport;
+        if(!sh||!inp) return;
+        let H0=window.innerHeight, on=false;
+        function place(){
+            if(!on) return;
+            const cur=parseFloat((sh.style.translate||'0 0').split(' ')[1])||0, r=inp.getBoundingClientRect();
+            const mid=(r.top+r.bottom)/2-cur, under=act?act.getBoundingClientRect().bottom-r.bottom:0;
+            const top=vv?vv.offsetTop:0, seen=vv?vv.offsetTop+vv.height:window.innerHeight;
+            const target=Math.min(top+H0/2, seen-14-under-r.height/2);
+            sh.style.translate='0 '+Math.min(0,target-mid).toFixed(1)+'px';
+        }
+        function later(){ place(); setTimeout(place,280); setTimeout(place,620); }
+        inp.addEventListener('focus',()=>{ on=true; sh.classList.add('lifted'); later(); });
+        inp.addEventListener('blur',()=>{ on=false; sh.classList.remove('lifted'); sh.style.translate=''; });
+        window.addEventListener('resize',()=>{ if(!on) H0=window.innerHeight; else place(); });
+        if(vv){ vv.addEventListener('resize',()=>{ if(on) later(); }); vv.addEventListener('scroll',place); }
+    })();
 
     // ---------- share ----------
     function shareUrl(){ return location.href; }
