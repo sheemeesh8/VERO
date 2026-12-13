@@ -538,7 +538,8 @@
     #hmWoStage .wox-watch .ww-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     #hmWoStage .wox-watch img[data-r="0"] { -webkit-mask-image: linear-gradient(#0000, #000 14%, #000 86%, #0000); mask-image: linear-gradient(#0000, #000 14%, #000 86%, #0000); }
     #hmWoStage .wox-watch .ww-ring { position: absolute; left: 50%; top: 50%; width: 400px; height: 400px; margin: -200px 0 0 -200px; overflow: visible; pointer-events: none; transform-origin: 50% 50%; }
-    #hmWoStage .wox-watch .ww-ring text { font: 600 8.5px/1 'Raleway','Inter',sans-serif; letter-spacing: .3em; fill: #16150f; text-transform: uppercase; }
+    #hmWoStage .wox-watch .ww-ring path { fill: none; stroke: none; }
+    #hmWoStage .wox-watch .ww-ring text { font-family: 'Raleway','Inter',sans-serif; font-weight: 600; fill: #16150f; text-transform: uppercase; }
     #hmWoStage .wox-watch img { position: absolute; left: 50%; top: 50%; width: 118%; max-width: none; height: auto; transform: translate(-48.6%, -48%) scale(1); transform-origin: 48.6% 48%; border-radius: 0 !important; transition: transform 1.2s cubic-bezier(.22,1,.36,1); will-change: transform; }
     #hmWoStage .wox-watch:active .ww-none { transform: translate(-48.6%, -48%) scale(1.06); }
     #hmWoStage .wox-watch::after { display: none; content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; background: radial-gradient(circle, transparent 62%, rgba(10,10,10,.6) 64%, rgba(10,10,10,.6) 70%, transparent 72%); border: 0; animation: wwPulse 2.4s ease-out infinite; pointer-events: none; }
@@ -849,7 +850,7 @@
                     <a class="wox-clock" id="hmWoClock" href="events.html" hidden aria-label="Time until the next event"></a>
                     <div class="hm-wo-intro"><span>Markets · fairs · pop-ups</span><p>Meet moravchick sellers in person: see the pieces up close, try them on, and buy on the spot.</p></div>
                     <div class="hm-wo-stage" id="hmWoStage">
-                        <a class="wox-watch" id="hmWoWatch" href="events.html" aria-label="Enter the events"><img class="ww-l" data-s="12" data-r="0" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"><svg class="ww-ring" viewBox="-200 -200 400 400" aria-hidden="true"><defs><path id="wwRingP" d="M0 -124a124 124 0 1 1 -.01 0"/></defs><text><textPath href="#wwRingP" startOffset="0" textLength="770" lengthAdjust="spacing">WHAT’S ON · MARKETS · FAIRS · POP-UPS · FULL CALENDAR · ENTER ·</textPath></text></svg><img class="ww-l" data-s="24" data-r="112" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"><img class="ww-l" data-s="44" data-r="90" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"><img class="ww-l" data-s="80" data-r="24" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"></a>
+                        <a class="wox-watch" id="hmWoWatch" href="events.html" aria-label="Enter the events"><img class="ww-l" data-s="12" data-r="0" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"><svg class="ww-ring" viewBox="-200 -200 400 400" aria-hidden="true"></svg><img class="ww-l" data-s="24" data-r="112" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"><img class="ww-l" data-s="44" data-r="90" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"><img class="ww-l" data-s="80" data-r="24" src="assets/hero/watch-white.jpg?v=1" alt="" decoding="async"></a>
                         <div id="hmWoMonth"></div>
                         <div class="wox-ev" id="hmWoEv" aria-hidden="true"></div>
                     </div>
@@ -2792,9 +2793,31 @@
         L.forEach(function (im) { var r = +im.dataset.r; if (r) im.style.clipPath = 'circle(' + (r * im.offsetWidth / 500).toFixed(1) + 'px at 48.6% 48%)'; });
     }
     clips(); addEventListener('resize', clips); L[0].addEventListener('load', clips); L.forEach(function (im) { im.addEventListener('load', clips); });
-    var RING = w.querySelector('.ww-ring');
+    var RING = w.querySelector('.ww-ring'), RG = [];
+    function buildRings() {   // text circles round the case: the words, then dates, then where and when — each flies past at its own speed
+        var ev = (window.veroEvents && veroEvents.upcoming) ? veroEvents.upcoming(6) : [], M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], D = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+        function dt(e) { var p = String(e.date).split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); return D[d.getDay()] + ' ' + d.getDate() + ' ' + M[d.getMonth()]; }
+        var rows = [
+            { r: 124, fs: 8.5, s: 20, k: 40, o: 1, a: ['WHAT’S ON', 'MARKETS', 'FAIRS', 'POP-UPS', 'FULL CALENDAR', 'ENTER'] },
+            { r: 148, fs: 7, s: 26, k: -55, o: .75, a: ev.length ? ev.map(function (e) { return dt(e) + '  ' + String(e.title).toUpperCase(); }) : ['WED 16 DEC  ROOFTOP POP-UP', 'SUN 21 DEC  WINTER DESIGN MARKET'] },
+            { r: 170, fs: 6, s: 34, k: 70, o: .5, a: ev.length ? ev.map(function (e) { return String(e.place || '').toUpperCase() + ' · ' + String(e.time || '') + ' · ' + String(e.host || '').toUpperCase(); }) : ['FLORENTIN, TEL AVIV · 17:00–22:00', 'HABIMA SQ, TEL AVIV · 10:00–20:00'] }
+        ];
+        var NS = 'http://www.w3.org/2000/svg';
+        rows.forEach(function (R, i) {
+            var circ = 2 * Math.PI * R.r, n = Math.floor(circ / (R.fs * .62 + R.fs * .3)), s = '';
+            while (s.length < n) s += R.a.join('  ·  ') + '  ·  ';
+            s = s.slice(0, n);
+            var g = document.createElementNS(NS, 'g'), p = document.createElementNS(NS, 'path'), t = document.createElementNS(NS, 'text'), tp = document.createElementNS(NS, 'textPath');
+            p.setAttribute('id', 'wwRp' + i); p.setAttribute('d', 'M0 ' + (-R.r) + 'a' + R.r + ' ' + R.r + ' 0 1 1 -.01 0');
+            tp.setAttribute('href', '#wwRp' + i); tp.setAttribute('textLength', (circ - 4).toFixed(0)); tp.setAttribute('lengthAdjust', 'spacing'); tp.textContent = s;
+            t.setAttribute('style', 'font-size:' + R.fs + 'px;opacity:' + R.o); t.appendChild(tp); g.appendChild(p); g.appendChild(t); RING.appendChild(g);
+            RG.push({ g: g, s: R.s, k: R.k });
+        });
+        RING.insertBefore(document.createElementNS(NS, 'defs'), RING.firstChild);
+    }
+    buildRings();
     function frame(e, diag) {
-        RING.style.transform = 'scale(' + Math.exp(Math.log(20) * e).toFixed(3) + ') rotate(' + (e * 40).toFixed(1) + 'deg)';
+        RG.forEach(function (o) { o.g.setAttribute('transform', 'scale(' + Math.exp(Math.log(o.s) * e).toFixed(3) + ') rotate(' + (e * o.k).toFixed(1) + ')'); });
         L.forEach(function (im) { im.style.transform = 'translate(-48.6%,-48%) scale(' + Math.exp(Math.log(+im.dataset.s) * e).toFixed(3) + ')'; });
         var hole = Math.pow(Math.max(0, (e - .45) / .55), 1.6) * diag * 1.05;
         w.style.webkitMaskImage = w.style.maskImage = e <= 0 ? '' : 'radial-gradient(circle at 50% 50%, transparent ' + hole.toFixed(1) + 'px, #000 ' + (hole + 1).toFixed(1) + 'px)';
