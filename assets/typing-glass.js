@@ -1,14 +1,17 @@
 /* ------------------------------------------------------------------
-   moravchick — typing glass.
-   While a text field has focus (a search bar, the message bar, any input), the
-   rest of the page goes behind frosted glass and only the field's bar stays clear.
-   A bar fixed low on the screen rides up above the on-screen keyboard.
+   moravchick — typing.
+   No glass, no blur: while a text field has focus the page stays as it is.
+   Only when it's needed, the field moves up so it can be seen:
+     • a field in the page that the keyboard (or the sticky header) covers
+       scrolls up to sit in the upper part of what's left of the screen;
+     • a bar fixed low on the screen (the home pill, a message bar) rides up
+       above the on-screen keyboard and goes back down when typing ends.
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
     var NO = /^(checkbox|radio|range|file|hidden|button|submit|reset|image|color)$/i;
-    var veil = null, field = null, bar = null, fixedEl = null, raf = 0;
     var vv = window.visualViewport;
+    var field = null, fixedEl = null, timers = [];
 
     function isField(el) {
         if (!el || el.nodeType !== 1) return false;
@@ -18,67 +21,70 @@
     }
     function fixedAncestor(el) {
         for (var n = el; n && n !== document.documentElement; n = n.parentElement) {
-            var p = getComputedStyle(n).position;
-            if (p === 'fixed') return n;
+            if (getComputedStyle(n).position === 'fixed') return n;
         }
         return null;
     }
-    function barOf(el) {
-        // a compact bar fixed on the screen (the home pill, the message bar): the whole bar stays clear, not just its input
-        var fx = fixedAncestor(el);
-        if (fx) { var q = fx.getBoundingClientRect(); if (q.height <= 120 && q.width >= 120 && q.width <= innerWidth) return fx; }
-        var b = el.closest('.action-bar, [role=search], .hm-search, .list-controls, .search, .search-wrap, .searchbar, form, label') || el;
+    // The bar a field sits in (search row, form row), so the whole row comes into view, not just the input.
+    function rowOf(el) {
+        var b = el.closest('[role=search], .hm-search, .search, .search-wrap, .searchbar, .list-controls, label') || el;
         var r = b.getBoundingClientRect();
-        if (r.height > innerHeight * .6 || r.width < 8) b = el;
-        return b;
+        return (r.height > innerHeight * .4 || r.width < 8) ? el : b;
     }
-    function ensureVeil() {
-        if (veil) return veil;
-        veil = document.createElement('div');
-        veil.id = 'tgVeil'; veil.setAttribute('aria-hidden', 'true');
-        veil.addEventListener('pointerdown', function () { if (field && field.blur) field.blur(); });
-        document.body.appendChild(veil);
-        return veil;
+    // What the keyboard leaves of the screen, under any header fixed / stuck to the top.
+    function room() {
+        var top = vv ? vv.offsetTop : 0, bottom = vv ? vv.offsetTop + vv.height : innerHeight;
+        var hd = document.querySelector('.page-header, #siteHeader');
+        if (hd) {
+            var cs = getComputedStyle(hd), r = hd.getBoundingClientRect();
+            if ((cs.position === 'fixed' || cs.position === 'sticky') && cs.display !== 'none' && cs.visibility !== 'hidden' && r.top <= top + 2 && r.bottom > top) top = r.bottom;
+        }
+        return { top: top + 12, bottom: bottom - 12 };
     }
-    function holePath(r, w, h) {
-        var pad = 6, x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad),
-            X = Math.min(w, r.right + pad), Y = Math.min(h, r.bottom + pad), q = Math.min((Y - y) / 2, (Y - y) < 70 ? 999 : 16);
-        return 'M0 0H' + w + 'V' + h + 'H0Z M' + (x + q) + ' ' + y + 'H' + (X - q) + 'A' + q + ' ' + q + ' 0 0 1 ' + X + ' ' + (y + q) +
-            'V' + (Y - q) + 'A' + q + ' ' + q + ' 0 0 1 ' + (X - q) + ' ' + Y + 'H' + (x + q) + 'A' + q + ' ' + q + ' 0 0 1 ' + x + ' ' + (Y - q) +
-            'V' + (y + q) + 'A' + q + ' ' + q + ' 0 0 1 ' + (x + q) + ' ' + y + 'Z';
+    function scrollerOf(el) {
+        for (var n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+            var cs = getComputedStyle(n);
+            if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1) return n;
+        }
+        return null;
     }
+    // A field in the page: if it's covered, scroll it up to a quarter of the free space.
+    function reveal() {
+        if (!field || fixedEl || document.activeElement !== field) return;
+        var row = rowOf(field), r = row.getBoundingClientRect(), R = room();
+        if (r.top >= R.top && r.bottom <= R.bottom) return;   // already in view: nothing moves
+        var d = r.top - (R.top + Math.max(0, (R.bottom - R.top - r.height) * .25));
+        var sc = scrollerOf(row);
+        if (sc) sc.scrollBy({ top: d, behavior: 'smooth' });
+        else window.scrollBy({ top: d, behavior: 'smooth' });
+    }
+    // A bar fixed on the screen: lift it above the keyboard.
     function lift() {
         if (!fixedEl || !vv) return;
         var r = fixedEl.getBoundingClientRect(), cur = parseFloat((fixedEl.style.translate || '0 0').split(' ')[1]) || 0;
         var base = r.bottom - cur, view = vv.offsetTop + vv.height - 10;
-        var up = Math.max(0, base - view);
-        fixedEl.style.translate = '0 ' + (-up) + 'px';
+        fixedEl.style.translate = '0 ' + (-Math.max(0, base - view)) + 'px';
     }
-    function tick() {
-        raf = 0;
-        if (!field) return;
-        lift();
-        var r = bar.getBoundingClientRect(), w = innerWidth, h = innerHeight;
-        var p = holePath(r, w, h);
-        veil.style.clipPath = veil.style.webkitClipPath = "path(evenodd, '" + p + "')";
-        raf = requestAnimationFrame(tick);
+    function check() { if (!field) return; if (fixedEl) lift(); else reveal(); }
+    function later() {
+        timers.forEach(clearTimeout);
+        // the keyboard takes a moment to come up: look again as it settles
+        timers = [80, 320, 650].map(function (t) { return setTimeout(check, t); });
     }
     function on(el) {
-        field = el; bar = barOf(el); fixedEl = fixedAncestor(el);
-        if (fixedEl) fixedEl.style.transition = (fixedEl.style.transition ? fixedEl.style.transition + ',' : '') + 'translate .25s ease';
-        ensureVeil(); veil.classList.add('on');
-        document.documentElement.classList.add('typing');
-        if (!raf) raf = requestAnimationFrame(tick);
+        field = el; fixedEl = fixedAncestor(el);
+        if (fixedEl && !/translate/.test(fixedEl.style.transition)) fixedEl.style.transition = (fixedEl.style.transition ? fixedEl.style.transition + ',' : '') + 'translate .25s ease';
+        later();
     }
     function off() {
+        timers.forEach(clearTimeout); timers = [];
         if (fixedEl) fixedEl.style.translate = '';
-        field = bar = fixedEl = null;
-        if (veil) veil.classList.remove('on');
-        document.documentElement.classList.remove('typing');
+        field = fixedEl = null;
     }
-    document.addEventListener('focusin', function (e) { if (isField(e.target)) { if (field) off(); on(e.target); } });
+    document.addEventListener('focusin', function (e) { if (isField(e.target)) { if (field && field !== e.target) off(); on(e.target); } });
     document.addEventListener('focusout', function (e) {
         if (!isField(e.target)) return;
         setTimeout(function () { if (!isField(document.activeElement)) off(); }, 60);
     });
+    if (vv) vv.addEventListener('resize', function () { if (field) later(); });
 })();
