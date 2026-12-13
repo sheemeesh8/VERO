@@ -13,7 +13,7 @@
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-sale.jpg?v=1', url: 'category.html?cat=sale', h: .85 },
         { t: 'Autumn', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slider-magazine.jpg?v=1', url: 'category.html?cat=magazine', h: .85 },
-        { t: 'Events', e: 'What’s on', img: 'assets/hero/whats-on.jpg?v=1', url: 'events.html', h: 1 }
+        { t: 'Events', e: 'What’s on', img: 'assets/hero/slider-events.jpg?v=1', url: 'events.html', h: 1 }
     ];
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
