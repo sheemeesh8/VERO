@@ -531,6 +531,39 @@
     filter: drop-shadow(-1px 1px 1.5px rgba(0, 0, 0, 0.28));
 }
 
+/* ---- Sale card: a light travelling around the edge ----
+   Ported from the AnimatedBorder component. One hairline ring in the sale red,
+   with a single short arc of light that goes round the card once every 6s.
+   The ring is a masked conic gradient on ::before (::after is the fold above);
+   the angle itself is the animated value, so nothing else on the card moves.
+   It pauses off screen (vero-animations.js sets .pc-border-off) and holds still
+   with prefers-reduced-motion. */
+@property --pc-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+.product-card.is-sale::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(from var(--pc-angle),
+        transparent 0 62%, #6e1f2a 82%, transparent 96%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: pc-border-spin 6s linear infinite;
+}
+.product-card.is-sale.pc-border-off::before { animation-play-state: paused; }
+@keyframes pc-border-spin { to { --pc-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+    .product-card.is-sale::before { animation: none; }
+}
+
 /* ---- Narrow screens ----
    The feed card keeps the same compact type at every width (its .products-grid
    rules carry no mobile shrink), so the card holds these sizes on phones too —

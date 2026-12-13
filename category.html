@@ -22,7 +22,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Arimo:wght@400;500;600;700&family=Poppins:wght@200;300;400;500;600&family=Lexend+Giga:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="product-card.css?v=20261203a">
+    <link rel="stylesheet" href="product-card.css?v=20261213a">
     <style>
         * { box-sizing: border-box; }
         html, body { margin: 0; height: auto; }
@@ -93,6 +93,24 @@
             grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
         @media (min-width: 680px) { .cat-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } }
         .cat-empty { text-align: center; color: #3c3935; padding: 60px 0; font-size: 11.9px; letter-spacing: 0.4px; }
+        /* ===== Search + filter live in the header: the search is an icon that opens into a row ===== */
+        .sh-search-wrap { flex: 1 1 auto; min-width: 0; display: none; align-items: center; }
+        .page-header.searching .sh-search-wrap { display: flex; animation: ccOpen .28s cubic-bezier(.2,.8,.2,1) both; }
+        .page-header.searching .ph-name { display: none; }
+        @keyframes ccOpen { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+        html:not(#zz) body:not(#zz) .page-header:not(#zz) .sh-search-wrap input#catSearch:not(#zz) { width: 100%; height: 40px; border: 0; border-bottom: 1px solid currentColor; background: transparent;
+            padding: 0 4px 0 9px; font-size: 12.75px; letter-spacing: 0.3px; color: inherit; font-family: inherit; outline: none;
+            -webkit-appearance: none; border-radius: 0 !important; border-width: 0 0 1px !important; box-shadow: none; }
+        .page-header.ph-overlay .sh-search-wrap input { color: #fff; transition: color .3s ease; }
+        .page-header.ph-overlay.ph-stuck .sh-search-wrap input { color: #1b1916; }
+        .page-header.ph-overlay:not(.ph-stuck) .ph-actions #catSearchBtn.on { color: #fff; }
+        .page-header.ph-overlay.ph-stuck .ph-actions #catSearchBtn.on { color: #16150f; }
+        .sh-search-wrap input::placeholder { color: currentColor; opacity: .6; }
+        .sh-search-wrap input::-webkit-search-cancel-button { display: none; }
+        .page-header .ph-actions .tb-ico.cc-filter { transform: none; position: relative; }
+        .page-header .ph-actions .tb-ico.cc-filter svg { width: 20px; height: 20px; stroke-width: 1.4; }
+        .page-header .cc-dot { top: 7px; right: 6px; }
+        @media (prefers-reduced-motion: reduce) { .page-header.searching .sh-search-wrap { animation: none; } }
         /* ===== Under the hero: search + filter (fine line, as on the cart / wishlist) ===== */
         .cat-controls { display: flex; align-items: flex-end; gap: 16px; margin: 6px 0 18px; }
         .cc-search { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 0 0 11px; border-bottom: 1px solid #1b1916; cursor: text; }
@@ -157,6 +175,14 @@
     <script src="assets/page-header.js?v=20261212b"></script>
     <header class="page-header ph-overlay ph-float" data-hero="#catHero">
         <div class="ph-name" id="catPhName" role="heading" aria-level="1">Collection</div>
+        <div class="sh-search-wrap"><input type="search" id="catSearch" placeholder="Search&hellip;" autocomplete="off" aria-label="Search this collection"></div>
+        <div class="ph-actions">
+            <button class="tb-ico" type="button" id="catSearchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
+            <button class="tb-ico cc-filter" type="button" id="catFilterBtn" aria-label="Filters" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24"><path d="M4 3h16l-8 9-8-9z"></path><path d="M12 12v8"></path><path d="M8 21h8"></path></svg>
+                <i class="cc-dot" id="catFilterDot" hidden></i>
+            </button>
+        </div>
         <a class="ph-back" href="feed.html" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
     </header>
 
@@ -170,17 +196,6 @@
     </section>
 
     <main class="cat-wrap" id="catWrap">
-        <!-- Under the hero: search + filter, the same fine-line row as the cart and wishlist. -->
-        <div class="cat-controls">
-            <label class="cc-search">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="search" id="catSearch" placeholder="Search&hellip;" autocomplete="off" aria-label="Search this collection">
-            </label>
-            <button class="cc-filter" type="button" id="catFilterBtn" aria-label="Filters" aria-haspopup="dialog">
-                <svg viewBox="0 0 24 24"><path d="M4 3h16l-8 9-8-9z"></path><path d="M12 12v8"></path><path d="M8 21h8"></path></svg>
-                <i class="cc-dot" id="catFilterDot" hidden></i>
-            </button>
-        </div>
         <!-- As on the home page: the slider under the search row. -->
         <section class="cat-intro">
             <p class="cat-rail-head">Most liked</p>
@@ -348,6 +363,16 @@
         }
 
         searchEl.addEventListener('input', function () { if (allItems) draw(); });
+        (function () {
+            var head = document.querySelector('.page-header'), btn = document.getElementById('catSearchBtn');
+            btn.addEventListener('click', function () {
+                var open = head.classList.toggle('searching');
+                btn.classList.toggle('on', open);
+                if (open) searchEl.focus();
+                else if (searchEl.value) { searchEl.value = ''; searchEl.dispatchEvent(new Event('input', { bubbles: true })); }
+            });
+            searchEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') btn.click(); });
+        })();
 
         // ---- Filters: sort, item type (from the pieces themselves), on sale only ----
         var flt = { sort: 'new', types: [], sale: false }, typesDrawn = false;

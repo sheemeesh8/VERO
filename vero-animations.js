@@ -274,7 +274,19 @@
             }, { passive: true }));
     }
 
-    function scan() { scanPhotos(); markPress(); scanCounts(); }
+    // Sale cards carry a travelling light on their edge (product-card.css).
+    // Pause it while the card is off screen, so a long grid costs nothing.
+    let borderIO = null;
+    function scanBorders() {
+        if (reduce || !('IntersectionObserver' in window)) return;
+        if (!borderIO) borderIO = new IntersectionObserver(es => es.forEach(e =>
+            e.target.classList.toggle('pc-border-off', !e.isIntersecting)),
+            { rootMargin: '100px' });
+        document.querySelectorAll('.product-card.is-sale:not([data-vx-border])')
+            .forEach(el => { el.setAttribute('data-vx-border', '1'); borderIO.observe(el); });
+    }
+
+    function scan() { scanPhotos(); markPress(); scanCounts(); scanBorders(); }
 
     function boot() {
         injectLuxeCSS();
