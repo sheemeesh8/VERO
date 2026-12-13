@@ -35,9 +35,9 @@
         var mask = o.firstChild;
         // the watch itself, in its parts: dial, hands (live time), case + strap. Their shared centre is the pin where we fall in.
         var Fz = Math.min(innerWidth * 1.12, 560), PYf = 515 / 1024, now = new Date(), mi = now.getMinutes() + now.getSeconds() / 60, hr = (now.getHours() % 12) + mi / 60;
-        var parts = [['back', 34, 0], ['dial', 14, 0], ['hour', 22, hr * 30], ['minute', 26, mi * 6], ['case', 34, 0]], layers = [];
+        var parts = [['back', 1.22, 0], ['dial', 1, 0], ['hour', 1.02, hr * 30], ['minute', 1.035, mi * 6], ['case', 1.25, 0]], layers = [];
         parts.forEach(function (q) {
-            var im = document.createElement('img'); im.className = 'ec-photo'; im.alt = ''; im.draggable = false; im.src = 'assets/hero/watch-' + q[0] + '.png?v=5';
+            var im = document.createElement('img'); im.className = 'ec-photo'; im.alt = ''; im.draggable = false; im.src = 'assets/hero/watch-' + q[0] + '.png?v=6';
             im.style.cssText = 'width:' + Fz + 'px;height:' + Fz + 'px;left:' + (innerWidth / 2 - Fz / 2) + 'px;top:' + (innerHeight / 2 - Fz * PYf) + 'px;transform-origin:50% ' + (PYf * 100) + '%';
             mask.appendChild(im); layers.push({ im: im, s: q[1], rot: q[2] - 90 });
         });
@@ -62,7 +62,13 @@
     function draw() {
         var e = ease(p), L = C.L;
         var S = Math.exp(Math.log(SEND) * e);                    // the cap's own zoom
-        L.layers.forEach(function (q) { q.im.style.transform = 'scale(' + Math.exp(Math.log(q.s) * e).toFixed(3) + ') rotate(' + q.rot.toFixed(1) + 'deg)'; q.im.style.opacity = 1 - sm(.4, .62, e); });
+        // one camera into the pin: each part at its own depth (S^k), so the case flies past first, then the hands, then the dial
+        L.layers.forEach(function (q, i) {
+            var z = Math.exp(Math.log(S) * q.s), op = i === 0 ? (S > 10 ? 0 : 1) : q.s >= 1.2 ? (z > 70 ? 0 : 1) : q.s > 1 ? 1 - sm(9, 20, S) : (S > 14 ? 0 : 1);
+            q.im.style.opacity = op; q.im.style.visibility = op ? '' : 'hidden';
+            if (op) q.im.style.transform = 'translate3d(0,0,0) scale(' + z.toFixed(4) + ') rotate(' + q.rot.toFixed(2) + 'deg)';
+        });
+        C.mask.style.backgroundColor = S > 12 ? '#dcd8cd' : '#fff';
         L.hub.style.transform = 'scale(' + (S * L.k0).toFixed(3) + ')';
         C.top.style.opacity = 1 - sm(.92, .99, e);
         var R = RH * L.k0 * S;                                   // the cap's hole = the window onto the page
