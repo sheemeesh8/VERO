@@ -122,6 +122,17 @@
 
         /* ---- Tiles: upload + one tile per status. A status tile filters the list
            below; tapping it again returns to "Recently listed". ---- */
+        /* Horizontal wheel: swipe it, the option in the middle is the chosen one. */
+        .mp-wheel { display: flex; gap: 4px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+            padding: 10px calc(50% - 60px) 6px; margin: 0 -20px;
+            -webkit-mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent); }
+        .mp-wheel::-webkit-scrollbar { display: none; }
+        .mp-w { flex: none; width: 120px; scroll-snap-align: center; display: grid; justify-items: center; gap: 10px; padding: 8px 0; background: none; border: 0;
+            color: #16150f; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transform-origin: 50% 60%; will-change: transform, opacity; }
+        .mp-w b { font-weight: 200; font-size: 46px; line-height: 1; }
+        .mp-w span { font-family: 'Raleway','Inter',sans-serif; font-size: 10px; font-weight: 500; letter-spacing: .28em; text-transform: uppercase; }
+        html.from-seller .mp-w[data-w="upload"] { color: #6e1f2a; }
+        .mp-wheel-mark { width: 26px; height: 1.5px; background: #16150f; margin: 2px auto 0; }
         .mp-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .mp-tile {
             position: relative; aspect-ratio: 1.45 / 1; padding: 16px 16px 14px; border: none; border-radius: 0;
@@ -163,7 +174,7 @@
         }
     </style>
     <link rel="stylesheet" href="assets/page-header.css?v=20261214c">
-    <script src="assets/page-header.js?v=20261214m"></script>
+    <script src="assets/page-header.js?v=20261214r"></script>
     <link rel="stylesheet" href="assets/site-font.css?v=4">
     <link rel="stylesheet" href="assets/editorial.css?v=20261203a">
 <link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script></head>
@@ -178,12 +189,13 @@
         <!-- Tiles: upload, then one per status (tap to filter the list below). -->
         <section class="section">
             <script>if (new URLSearchParams(location.search).get('from') === 'seller') document.documentElement.classList.add('from-seller');</script>
-            <div class="mp-tiles">
-                <a class="mp-tile dark" href="upload-start.html" onclick="try{sessionStorage.setItem('vero_upload_owner',new URLSearchParams(location.search).get('from')==='seller'?'store':'personal')}catch(e){}"><b>+</b><span>Upload new</span></a>
-                <button class="mp-tile" type="button" data-view="drafts"><b id="nDrafts">0</b><span>Drafts ›</span></button>
-                <button class="mp-tile" type="button" data-view="live"><b id="nLive">0</b><span>Live ›</span></button>
-                <button class="mp-tile" type="button" data-view="sold"><b id="nSold">0</b><span>Sold ›</span></button>
+            <div class="mp-wheel" id="mpWheel" role="listbox" aria-label="Products">
+                <a class="mp-w" data-w="upload" href="upload-start.html" onclick="try{sessionStorage.setItem('vero_upload_owner',new URLSearchParams(location.search).get('from')==='seller'?'store':'personal')}catch(e){}"><b>+</b><span>Upload new</span></a>
+                <button class="mp-w" type="button" data-w="drafts" data-view="drafts"><b id="nDrafts">0</b><span>Drafts</span></button>
+                <button class="mp-w" type="button" data-w="live" data-view="live"><b id="nLive">0</b><span>Live</span></button>
+                <button class="mp-w" type="button" data-w="sold" data-view="sold"><b id="nSold">0</b><span>Sold</span></button>
             </div>
+            <div class="mp-wheel-mark" aria-hidden="true"></div>
         </section>
         <!-- The list: "Recently listed" until a tile picks a status. -->
         <section class="section">
@@ -326,7 +338,7 @@
             document.getElementById('nDrafts').textContent = myDrafts.length;
             document.getElementById('nLive').textContent = live.length;
             document.getElementById('nSold').textContent = sold.length;
-            document.querySelectorAll('.mp-tile[data-view]').forEach(t => t.classList.toggle('on', t.dataset.view === view));
+            
             let html = '', n = 0;
             if (view === 'drafts') { html = myDrafts.map(p => draftCard(p, drafts.indexOf(p))).join(''); n = myDrafts.length; }
             else {
@@ -341,10 +353,45 @@
             const empty = document.getElementById('listEmpty');
             empty.textContent = EMPTY[view]; empty.style.display = n ? 'none' : 'block';
         }
-        document.querySelectorAll('.mp-tile[data-view]').forEach(t => t.addEventListener('click', () => {
-            view = view === t.dataset.view ? 'recent' : t.dataset.view; render();
+        // ---------- The wheel ----------
+        const wheel = document.getElementById('mpWheel');
+        const wItems = [].slice.call(wheel.querySelectorAll('.mp-w'));
+        function wheelCenter() {
+            const r = wheel.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9;
+            wItems.forEach(el => { const q = el.getBoundingClientRect(), d = Math.abs(q.left + q.width / 2 - mid); if (d < bd) { bd = d; best = el; } });
+            return best;
+        }
+        function wheelPaint() {
+            const r = wheel.getBoundingClientRect(), mid = r.left + r.width / 2;
+            wItems.forEach(el => {
+                const q = el.getBoundingClientRect(), d = Math.min(1, Math.abs(q.left + q.width / 2 - mid) / 130);
+                el.style.transform = 'scale(' + (1 - d * 0.42).toFixed(3) + ')'; el.style.opacity = (1 - d * 0.7).toFixed(3);
+            });
+        }
+        let wTimer = 0, wMute = false;
+        wheel.addEventListener('scroll', () => {
+            wheelPaint();
+            if (wMute) return;
+            clearTimeout(wTimer);
+            wTimer = setTimeout(() => {
+                const c = wheelCenter(); if (!c) return;
+                const v = c.dataset.view || 'recent';
+                if (v !== view) { view = v; render(); }
+            }, 140);
+        }, { passive: true });
+        function wheelTo(el, smooth) {
+            wMute = true;
+            wheel.scrollTo({ left: el.offsetLeft + el.offsetWidth / 2 - wheel.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
+            setTimeout(() => { wMute = false; wheelPaint(); }, smooth ? 450 : 50);
+        }
+        wItems.forEach(el => el.addEventListener('click', (e) => {
+            if (el !== wheelCenter()) { e.preventDefault(); wheelTo(el, true); const v = el.dataset.view || 'recent'; if (v !== view) { view = v; render(); } }
+            else if (el.dataset.view) e.preventDefault();
         }));
-        document.getElementById('listAll').addEventListener('click', () => { view = 'recent'; render(); });
+        function wheelSync() { const t = wItems.find(el => (el.dataset.view || 'recent') === view) || wItems[0]; if (t !== wheelCenter()) wheelTo(t, true); }
+        requestAnimationFrame(() => { wheelTo(wItems[0], false); wheelPaint(); });
+        addEventListener('resize', wheelPaint);
+        document.getElementById('listAll').addEventListener('click', () => { view = 'recent'; render(); wheelSync(); });
         // ---------- Discount picked under a card ----------
         document.getElementById('listGrid').addEventListener('change', (e) => {
             const sel = e.target.closest('select[data-disc]'); if (!sel) return;
@@ -356,7 +403,7 @@
             save('vero_listings', listings);
             render();
         });
-        if (EMBEDDED) document.querySelectorAll('.mp-tiles a[href]').forEach(a => { a.target = '_parent'; });
+        if (EMBEDDED) document.querySelectorAll('.mp-wheel a[href]').forEach(a => { a.target = '_parent'; });
         // ---------- Draft actions (continue / edit / delete / publish) ----------
         document.getElementById('listGrid').addEventListener('click', (e) => {
             let drafts = readJSON('vero_drafts', []);
