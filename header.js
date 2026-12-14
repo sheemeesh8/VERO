@@ -1130,7 +1130,7 @@
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
         /* The four genders in one row */
         .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 14px 0 6px; padding: 4px; height: 46px; box-sizing: border-box; border: 0; border-radius: 999px;
-            background: #f7f5f1; box-shadow: 0 8px 24px -8px rgba(0,0,0,.18), 0 0 0 1px rgba(22,21,15,.12); }
+            background: #fff; box-shadow: 0 8px 24px -8px rgba(0,0,0,.14), 0 0 0 1px rgba(22,21,15,.1); }
         .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; align-items: center; padding: 0; height: 38px; border: 0 !important; border-radius: 999px !important; font-size: 9.5px; font-weight: 600; letter-spacing: 1.4px;
             text-transform: uppercase; color: rgba(22,21,15,.65); transition: background .35s ease, color .3s ease; }
         .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 0; }
