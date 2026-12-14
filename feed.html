@@ -492,7 +492,11 @@
     .wox-clock { display: flex; align-items: center; gap: 18px; margin: 0 8px 28px; color: inherit; text-decoration: none; opacity: 0; transform: translateY(14px); transition: opacity .8s ease .15s, transform .9s cubic-bezier(.22,.8,.24,1) .15s; }
     .wox-clock[hidden] { display: none; }
     #hmWoX.is-dark .wox-clock { opacity: 1; transform: none; }
-    .wox-clock svg { width: 84px; height: 84px; flex: none; overflow: visible; }
+    .wox-clock svg { width: 92px; height: 92px; flex: none; overflow: visible; filter: drop-shadow(0 3px 4px rgba(22,21,15,.16)); }
+    .wox-clock .wc-face { fill: #efeee8; }
+    .wox-clock .wc-trk { stroke: #16150f; stroke-width: .38; fill: none; }
+    .wox-clock .wc-hr { stroke: #16150f; stroke-width: .75; }
+    .wox-clock .wc-hole { fill: #9b957f; stroke: #16150f; stroke-width: .25; }
     .wox-clock .wc-ring { fill: none; stroke: currentColor; stroke-width: 1; opacity: .55; }
     .wox-clock .wc-tick { stroke: currentColor; stroke-width: 1; opacity: .5; }
     .wox-clock .wc-tick.q { stroke-width: 1.6; opacity: .9; }
@@ -2743,12 +2747,18 @@
 (function woClock() {
     var box = document.getElementById('hmWoClock'), V = window.veroEvents;
     if (!box || !V) return;
-    var NS = 'http://www.w3.org/2000/svg', ticks = '';
-    for (var i = 0; i < 12; i++) { var q = i % 3 === 0, a = i * Math.PI / 6, r1 = q ? 38 : 40, r2 = 44;
-        ticks += '<line class="wc-tick' + (q ? ' q' : '') + '" x1="' + (50 + Math.sin(a) * r1).toFixed(2) + '" y1="' + (50 - Math.cos(a) * r1).toFixed(2) + '" x2="' + (50 + Math.sin(a) * r2).toFixed(2) + '" y2="' + (50 - Math.cos(a) * r2).toFixed(2) + '"/>'; }
-    box.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="wc-ring" cx="50" cy="50" r="48"/>' + ticks +
-        '<line class="wc-h" id="wcH" x1="50" y1="50" x2="50" y2="28"/><line class="wc-m" id="wcM" x1="50" y1="50" x2="50" y2="17"/>' +
-        '<g id="wcS"><line class="wc-s" x1="50" y1="58" x2="50" y2="12"/></g><circle class="wc-dot" cx="50" cy="50" r="2.4"/></svg>' +
+    // The dial: a cream disc, a minute track of sixty little boxes round the rim, twelve long hour lines
+    // reaching in from it, and a small hole in the middle.
+    function pt(a, r) { return (50 + Math.sin(a) * r).toFixed(2) + ' ' + (50 - Math.cos(a) * r).toFixed(2); }
+    var ticks = '';
+    for (var i = 0; i < 60; i++) { var a = i * Math.PI / 30;
+        ticks += '<line class="wc-trk" x1="' + pt(a, 40.4).split(' ')[0] + '" y1="' + pt(a, 40.4).split(' ')[1] + '" x2="' + pt(a, 45).split(' ')[0] + '" y2="' + pt(a, 45).split(' ')[1] + '"/>'; }
+    for (var k = 0; k < 12; k++) { var b = k * Math.PI / 6;
+        ticks += '<line class="wc-hr" x1="' + pt(b, 45).split(' ')[0] + '" y1="' + pt(b, 45).split(' ')[1] + '" x2="' + pt(b, 30).split(' ')[0] + '" y2="' + pt(b, 30).split(' ')[1] + '"/>'; }
+    box.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle class="wc-face" cx="50" cy="50" r="48.5"/>' +
+        '<circle class="wc-trk" cx="50" cy="50" r="45" fill="none"/><circle class="wc-trk" cx="50" cy="50" r="40.4" fill="none"/>' + ticks +
+        '<line class="wc-h" id="wcH" x1="50" y1="50" x2="50" y2="30"/><line class="wc-m" id="wcM" x1="50" y1="50" x2="50" y2="19"/>' +
+        '<g id="wcS"><line class="wc-s" x1="50" y1="57" x2="50" y2="13"/></g><circle class="wc-hole" cx="50" cy="50" r="2.6"/><circle class="wc-dot" cx="50" cy="50" r="1.1"/></svg>' +
         '<span class="wc-txt"><span class="wc-lbl" id="wcL">Next event in</span><span class="wc-cd" id="wcC"></span><span class="wc-ev" id="wcE"></span></span>';
     var H = box.querySelector('#wcH'), M = box.querySelector('#wcM'), S = box.querySelector('#wcS'), C = box.querySelector('#wcC'), E = box.querySelector('#wcE');
     function startOf(e) { var t = String(e.time || '').match(/(\d{1,2}):(\d{2})/), p = String(e.date).split('-');
