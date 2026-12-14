@@ -31,14 +31,17 @@
         // rest the back is a plain flat layer that takes taps like anything else.
         '.cf-ready{position:relative;}' +
         '.cf-ready.cf-press:not(.cf-flipped){scale:.97;transition:scale .45s ease;}' +
-        '.cf-ready.cf-flipped>*:not(.cf-back){visibility:hidden;}' +
-        '.cf-back{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:stretch;justify-content:center;gap:10px;' +
-            'padding:16px 14px;background:#F2F2F2;color:#111;text-align:center;cursor:default;}' +
-        '.cf-ready.cf-flipped>.cf-back{display:flex;}' +
+        // Only the picture's area turns over; the name / price captions underneath stay put.
+        // (A card without a separate picture area turns whole, as before.)
+        '.cf-ready.cf-whole.cf-flipped>*:not(.cf-back){visibility:hidden;}' +
+        '.cf-ready:not(.cf-whole).cf-flipped>.product-image>*:not(.cf-back){visibility:hidden;}' +
+        '.cf-back{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:stretch;justify-content:center;gap:8px;' +
+            'padding:12px 12px;background:#F2F2F2;color:#111;text-align:center;cursor:default;}' +
+        '.cf-ready.cf-whole.cf-flipped>.cf-back,.cf-ready:not(.cf-whole).cf-flipped>.product-image>.cf-back{display:flex;}' +
         '.cf-back .cf-n{font:300 13px/1.25 Raleway,Inter,sans-serif;letter-spacing:.3px;text-transform:uppercase;overflow:hidden;' +
             'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}' +
         '.cf-back .cf-p{font:600 13px Poppins,Inter,sans-serif;margin:-4px 0 6px;}' +
-        '.cf-back .cf-b:focus{outline:none;}.cf-back .cf-b{display:flex;align-items:center;justify-content:center;gap:8px;height:40px;border:1px solid #111;border-radius:999px;' +
+        '.cf-back .cf-b:focus{outline:none;}.cf-back .cf-b{display:flex;align-items:center;justify-content:center;gap:8px;height:36px;border:1px solid #111;border-radius:999px;' +
             'background:#fff;color:#111;font:500 10px Raleway,Inter,sans-serif;letter-spacing:.8px;text-transform:uppercase;cursor:pointer;padding:0 10px;}' +
         '.cf-back .cf-b.dk{background:#111;color:#fff;}' +
         '.cf-back .cf-b svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;}' +
@@ -113,8 +116,8 @@
     var HEART = '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>';
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function backOf(card) {
-        var it = itemOf(card), back = card.querySelector(':scope > .cf-back');
-        if (!back) { back = document.createElement('div'); back.className = 'cf-back'; card.appendChild(back); }
+        var it = itemOf(card), host = faceOf(card), back = host.querySelector(':scope > .cf-back');
+        if (!back) { back = document.createElement('div'); back.className = 'cf-back'; host.appendChild(back); }
         var w = inWish(it);
         back.innerHTML = '<button type="button" class="cf-x" data-cf="close" aria-label="Turn back">×</button>' +
             '<div class="cf-n">' + esc(it.name) + '</div>' + (it.price ? '<div class="cf-p">₪' + Math.round(it.price).toLocaleString('en-US') + '</div>' : '') +
@@ -130,9 +133,12 @@
         if (!card || card.closest(SKIP) || card.matches(SKIP)) return null;
         return card;
     }
+    // The part of the card that turns: the picture's area (the captions stay still), else the whole card.
+    function faceOf(card) { return card.querySelector(':scope > .product-image') || card; }
     function prep(card) {
         if (!card.classList.contains('cf-ready')) {
             card.classList.add('cf-ready', 'cf-card');
+            if (faceOf(card) === card) card.classList.add('cf-whole');
             if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
         }
     }
@@ -141,12 +147,14 @@
     function turn(card, toBack) {
         if (card.__cfAnim) { try { card.__cfAnim.cancel(); } catch (e) {} }
         var swap = function () { card.classList.toggle('cf-flipped', toBack); };
-        if (REDUCE || !card.animate) { swap(); return; }
-        var a = card.__cfAnim = card.animate([{ transform: P + 'rotateY(0deg)' }, { transform: P + 'rotateY(' + (toBack ? 90 : -90) + 'deg)' }],
+        var face = faceOf(card), T = face === card ? '' : 'translate(0px,-1px) ';
+        if (REDUCE || !face.animate) { swap(); return; }
+        if (face.__cfAnim) { try { face.__cfAnim.cancel(); } catch (e) {} }
+        var a = card.__cfAnim = face.__cfAnim = face.animate([{ transform: P + T + 'rotateY(0deg)' }, { transform: P + T + 'rotateY(' + (toBack ? 90 : -90) + 'deg)' }],
             { duration: 230, easing: 'cubic-bezier(.55,0,.8,.4)' });
         a.onfinish = function () {
             swap();
-            card.__cfAnim = card.animate([{ transform: P + 'rotateY(' + (toBack ? -90 : 90) + 'deg)' }, { transform: P + 'rotateY(0deg)' }],
+            card.__cfAnim = face.__cfAnim = face.animate([{ transform: P + T + 'rotateY(' + (toBack ? -90 : 90) + 'deg)' }, { transform: P + T + 'rotateY(0deg)' }],
                 { duration: 300, easing: 'cubic-bezier(.2,.7,.3,1)' });
         };
     }
