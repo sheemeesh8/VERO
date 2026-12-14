@@ -1586,13 +1586,32 @@
                 cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
                 pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'
             };
-            var openDay = null;
-            // The chosen day's event(s), in place of the calendar.
+            var openDay = null, pop = null, lastFocus = null;
+            // The chosen day's event(s), in a popup over the page (the month stays where it is).
+            function ensurePop() {
+                if (pop) return pop;
+                pop = document.createElement('div');
+                pop.className = 'wop'; pop.setAttribute('aria-hidden', 'true');
+                pop.innerHTML = '<div class="wop-bg" data-wop-close></div><div class="wop-p" role="dialog" aria-modal="true" aria-label="Event"><div class="wop-body"></div>' +
+                    '<div class="wop-foot"><button type="button" class="wop-b" data-wop-close>Back to calendar</button><button type="button" class="wop-b wop-solid" data-wop-change>Change</button></div></div>';
+                document.body.appendChild(pop);
+                pop.addEventListener('click', function (ev) {
+                    if (ev.target.closest('[data-wop-close]')) return back();
+                    if (ev.target.closest('[data-wop-change]')) return changeEvent();
+                    var art = ev.target.closest('.wox-e'); if (!art) return;
+                    var e = E.byId(art.dataset.id); if (!e) return;
+                    if (ev.target.closest('[data-ics]')) return E.downloadIcs(e);
+                    var go = ev.target.closest('.wox-go');
+                    if (go) { var on = !E.isGoing(e.id); E.setGoing(e.id, on); go.classList.toggle('on', on); go.setAttribute('aria-pressed', on); go.innerHTML = on ? 'Going' : 'I&rsquo;m going'; art.querySelector('.wox-n').textContent = E.goingCount(e) + ' going'; }
+                });
+                document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && pop.classList.contains('open')) back(); });
+                return pop;
+            }
             function showEvents(ds, list) {
                 openDay = ds;
+                var p = ensurePop(), body = p.querySelector('.wop-body');
                 var d = E.parse(ds), n = Math.round((d - E.today()) / 864e5), rel = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? 'In ' + n + ' days' : '';
-                evBox.innerHTML = '<button type="button" class="wox-back" data-back>&lsaquo; ' + E.MONF[d.getMonth()] + '</button>' +
-                    '<div class="wox-evd"><b>' + d.getDate() + '</b><span>' + E.DOWF[d.getDay()] + '<br>' + E.MONF[d.getMonth()] + (rel ? ' · ' + rel : '') + '</span></div>' +
+                body.innerHTML = '<div class="wox-evd"><b>' + d.getDate() + '</b><span>' + E.DOWF[d.getDay()] + '<br>' + E.MONF[d.getMonth()] + (rel ? ' · ' + rel : '') + '</span></div>' +
                     list.slice(0, 2).map(function (e) {
                         var going = E.isGoing(e.id);
                         return '<article class="wox-e" data-id="' + esc2(e.id) + '"><small>' + esc2((E.TYPES[e.type] || {}).name || 'Event') + ' · hosted by ' + esc2(E.hostOf(e)) + '</small>' +
@@ -1604,18 +1623,27 @@
                             '<span class="wox-n">' + E.goingCount(e) + ' going</span></div></article>';
                     }).join('') +
                     '<a class="wox-more" href="events.html?date=' + ds + '">Full details &rarr;</a>';
-                stage.classList.add('show-ev'); evBox.setAttribute('aria-hidden', 'false'); monthEl.setAttribute('aria-hidden', 'true');
+                body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
+                if (!p.classList.contains('open')) { lastFocus = document.activeElement; p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wop-lock'); }
+                p.querySelector('.wop-p').scrollTop = 0;
+                var f = p.querySelector('[data-wop-change]'); if (f) f.focus({ preventScroll: true });
             }
-            function back() { openDay = null; stage.classList.remove('show-ev'); evBox.setAttribute('aria-hidden', 'true'); monthEl.setAttribute('aria-hidden', 'false'); cal.redraw(); }
+            function back() {
+                openDay = null;
+                if (pop) { pop.classList.remove('open'); pop.setAttribute('aria-hidden', 'true'); }
+                document.documentElement.classList.remove('wop-lock');
+                cal.redraw();
+                if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+            }
+            // "Change": on to the next upcoming event (round to the first after the last).
+            function changeEvent() {
+                var up = E.upcoming(); if (!up.length) return;
+                var i = -1; up.forEach(function (e, k) { if (e.date === openDay && i < 0) i = k; });
+                var j = i + 1; while (j < up.length && up[j].date === openDay) j++;
+                var nx = up[j] || up[0];
+                cal.select(nx.date, true);
+            }
             var cal = VeroEventCal(monthEl, { onOpen: showEvents });
-            evBox.addEventListener('click', function (ev) {
-                if (ev.target.closest('[data-back]')) return back();
-                var art = ev.target.closest('.wox-e'); if (!art) return;
-                var e = E.byId(art.dataset.id); if (!e) return;
-                if (ev.target.closest('[data-ics]')) return E.downloadIcs(e);
-                var go = ev.target.closest('.wox-go');
-                if (go) { var on = !E.isGoing(e.id); E.setGoing(e.id, on); go.classList.toggle('on', on); go.setAttribute('aria-pressed', on); go.innerHTML = on ? 'Going' : 'I&rsquo;m going'; art.querySelector('.wox-n').textContent = E.goingCount(e) + ' going'; }
-            });
             // Black with white type while the panel is pinned on screen; white again as it leaves.
             if ('IntersectionObserver' in window) new IntersectionObserver(function (en) {
                 /* white and unpinned: no dark turn, the header and pill stay */ x.classList.add('wox-in');
@@ -2386,6 +2414,28 @@
     .wox-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .wox-n { margin-left: auto; font-size: 10px; opacity: .55; }
     .wox-more:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: inline-block; margin-top: 6px; padding-bottom: 3px; border-bottom: 1px solid currentColor; color: inherit; text-decoration: none; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; opacity: .85; }
+
+    /* ---- What's on: the event as a popup. White, square, a hairline frame; it rises in. ---- */
+    .wop { position: fixed; inset: 0; z-index: 9000; display: flex; align-items: flex-end; justify-content: center; visibility: hidden; pointer-events: none; }
+    .wop.open { visibility: visible; pointer-events: auto; }
+    .wop-bg { position: absolute; inset: 0; background: rgba(22,21,15,.38); opacity: 0; transition: opacity .35s ease; }
+    .wop.open .wop-bg { opacity: 1; }
+    .wop-p { position: relative; width: min(100%, 440px); max-height: 86vh; overflow: auto; background: #fff; color: #16150f; padding: 26px 24px 0; transform: translateY(28px); opacity: 0; transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .35s ease; box-shadow: 0 -18px 50px rgba(0,0,0,.14); }
+    .wop.open .wop-p { transform: none; opacity: 1; }
+    @media (min-width: 560px) { .wop { align-items: center; } .wop-p { margin: 0 16px; } }
+    .wop-body.in { animation: wopIn .55s cubic-bezier(.22,1,.36,1) backwards; }
+    @keyframes wopIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .wop .wox-e { border-top-color: rgba(22,21,15,.12); }
+    .wop .wox-e small { color: #a1646d; }
+    .wop .wox-ic:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { border-color: rgba(22,21,15,.25); color: #16150f; }
+    .wop .wox-go:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #16150f; color: #fff; }
+    .wop .wox-go.on:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #6e1f2a; }
+    .wop-foot { position: sticky; bottom: 0; display: flex; gap: 10px; margin: 22px -24px 0; padding: 14px 24px 18px; background: #fff; border-top: 1px solid rgba(22,21,15,.1); }
+    .wop-b:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { flex: 1; min-height: 44px; padding: 0 14px; background: #fff; color: #16150f; border: 1px solid #16150f; border-radius: 0 !important; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; cursor: pointer; transition: background-color .25s, color .25s, transform .25s; }
+    .wop-b:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9):active { transform: scale(.98); }
+    .wop-solid:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #16150f; color: #fff; }
+    html.wop-lock { overflow: hidden; }
+    @media (prefers-reduced-motion: reduce) { .wop-bg, .wop-p { transition: none; } .wop-body.in { animation: none; } }
     #hmWoX.is-dark:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #0f0f0e; color: #fff; }
     #hmWoX .hm-wo-intro:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { margin: 0 8px 26px; padding: 0; max-width: 320px; text-align: left; }
     #hmWoX .hm-wo-intro span:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { display: block; font-family: 'Raleway', 'Inter', sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: #8f8c86; }
