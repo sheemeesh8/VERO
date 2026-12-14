@@ -1130,16 +1130,16 @@
         .vd-e .vd-ch { flex: none; width: 16px; height: 16px; margin-left: auto; color: #9a948a; }
         /* The four genders in one row */
         .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 14px 0 6px; padding: 4px; height: 46px; box-sizing: border-box; border: 0; border-radius: 999px;
-            background: rgba(18,18,16,.92); box-shadow: 0 8px 24px -8px rgba(0,0,0,.4), 0 0 0 1px rgba(255,255,255,.06); }
+            background: #f7f5f1; box-shadow: 0 8px 24px -8px rgba(0,0,0,.18), 0 0 0 1px rgba(22,21,15,.12); }
         .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; align-items: center; padding: 0; height: 38px; border: 0 !important; border-radius: 999px !important; font-size: 9.5px; font-weight: 600; letter-spacing: 1.4px;
-            text-transform: uppercase; color: rgba(255,255,255,.72); transition: background .35s ease, color .3s ease; }
+            text-transform: uppercase; color: rgba(22,21,15,.65); transition: background .35s ease, color .3s ease; }
         .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 0; }
-        .vd-e .vero-drawer-nav .vd-seg a:hover { background: rgba(255,255,255,.08); }
+        .vd-e .vero-drawer-nav .vd-seg a:hover { background: rgba(22,21,15,.06); }
         /* The shop the feed is on now: a light chip. */
-        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: transparent; color: #1b1916; }
+        .vd-e .vero-drawer-nav .vd-seg a.is-on, .vd-e .vero-drawer-nav .vd-seg a.is-on:hover { background: transparent; color: #fff; }
         .vd-e .vd-seg { position: relative; }
         .vd-e .vd-seg a { position: relative; z-index: 1; }
-        .vd-e .vd-seg .vd-ind { position: absolute; top: 4px; left: 4px; height: 38px; width: calc((100% - 8px - 6px) / 4); background: #f7f5f1; border-radius: 999px !important; z-index: 0; opacity: 0;
+        .vd-e .vd-seg .vd-ind { position: absolute; top: 4px; left: 4px; height: 38px; width: calc((100% - 8px - 6px) / 4); background: #16150f; border-radius: 999px !important; z-index: 0; opacity: 0;
             transform: translateX(calc(var(--i, 0) * (100% + 2px))); transition: transform .55s cubic-bezier(.22,1,.36,1), opacity .25s ease; pointer-events: none; }
         .vd-e .vd-seg .vd-ind.on { opacity: 1; }
         /* The list */
