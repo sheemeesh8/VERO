@@ -1589,10 +1589,10 @@
             order: 0 !important; width: auto !important; justify-content: flex-end !important;
         }
         /* Keep the wordmark compact so toggle + logo + icons stay on one line on phones. */
-        #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 12.5px !important; }
+        #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 10.5px !important; }
         /* The wordmark at the icons' height: a hairline signature (Mrs Saint Delafield) whose M
            stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
-        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 12.5px !important; font-weight: 500 !important;
+        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 10.5px !important; font-weight: 500 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         /* The logo is the engraved peacock (assets/brand/peacock-mark.png), drawn as a mask
            filled with currentColor, so it takes the wordmark's colour wherever the
@@ -1744,13 +1744,6 @@
                             <button type="button" class="vd-switch" onclick="veroCloseDrawer(); veroSwitchAccount()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Change profile</button>
                         </div>
                     </div>
-                </div>
-                <div class="vd-seg" role="group" aria-label="Shop" style="border-radius:999px!important">
-                    <i class="vd-ind" style="border-radius:999px!important"></i>
-                    <a data-seg="women" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('women') }, 320)">Women</a>
-                    <a data-seg="men" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('men') }, 320)">Men</a>
-                    <a data-seg="unisex" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('unisex') }, 320)">Unisex</a>
-                    <a data-seg="kids" style="border-radius:999px!important" onclick="veroSlideSeg(this); setTimeout(function(){ veroCloseDrawer(); veroGoSegment('kids') }, 320)">Kids</a>
                 </div>
                 <!-- The two modes, one row each; the one you're in is marked. -->
                 <a class="vd-row vd-moderow" data-mode="fashion" role="button" tabindex="0" onclick="veroGoMode('fashion')">${DI('<path d="M12 6.5a1.75 1.75 0 1 1 1.75-1.75c0 1-1.75 1.5-1.75 2.75"/><path d="M12 7.5 3.5 14a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8z"/>')}<span>Clothing</span>${DRAWER_CH}</a>

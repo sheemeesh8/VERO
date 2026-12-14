@@ -708,7 +708,7 @@
     <!-- On the feed the header carries the wishlist heart and the cart (header.js). -->
     <script>document.documentElement.classList.add('vero-feed-head');</script>
     <!-- Shared site header (single source: header.js). It injects #siteHeader. -->
-    <script src="header.js?v=20261214h"></script>
+    <script src="header.js?v=20261214j"></script>
 
     <!-- ===================== THE HOME CORE (styles: assets/home.css) =====================
          hero → search line → two pieces → category index → two pieces → four more → sale. -->
@@ -837,6 +837,20 @@
         </button>
     </nav>
 
+<nav id="feedGBar" aria-label="Shop by category"></nav>
+<style id="gbar-css">
+    #feedGBar { position: fixed; left: 50%; top: 120px; z-index: 97; display: flex; gap: 2px; padding: 4px; max-width: calc(100vw - 24px); box-sizing: border-box;
+        background: rgba(255,255,255,.9); -webkit-backdrop-filter: saturate(180%) blur(12px); backdrop-filter: saturate(180%) blur(12px);
+        box-shadow: 0 8px 24px -8px rgba(0,0,0,.22), 0 0 0 1px rgba(0,0,0,.05);
+        opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, -14px);
+        transition: opacity .35s ease, transform .5s cubic-bezier(.22,1,.36,1), visibility 0s linear .5s; }
+    #feedGBar.on { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition-delay: 0s; }
+    #feedGBar button { appearance: none; border: 0; background: transparent; cursor: pointer; height: 34px; padding: 0 16px; white-space: nowrap;
+        font-family: 'Archivo','Poppins',sans-serif; font-weight: 600; font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: rgba(22,21,15,.6);
+        transition: background .3s ease, color .3s ease; }
+    html:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5) body #feedGBar, html:not(#q1):not(#q2):not(#q3):not(#q4):not(#q5) body #feedGBar button { border-radius: 999px !important; }
+    #feedGBar button.is-on { background: #16150f; color: #fff; }
+</style>
     <main class="hm">
         <!-- Search + filter, the same fine-line row as the collection, cart and wishlist pages. -->
         <div class="hm-searchrow">
@@ -1205,7 +1219,7 @@
             var changed = g !== state.gender;
             state.gender = g; liveG = g; keepSeg();
             placeDeck(!fromScroll, false, el);                             // a tap / link slides the card in; a user scroll does not
-            syncSubnav(); playCurrent();
+            syncSubnav(); playCurrent(); if (window.__gbarSync) window.__gbarSync();
             if (changed) {
                 var on = catsEl.querySelector('.hm-dk-card[aria-current="true"] .hm-dk-count b'); if (on) countUp(on);
                 buildPieces();                                     // the six under it follow the category
@@ -1890,7 +1904,32 @@
         window.addEventListener('resize', updateSubnavDock);
         updateSubnavDock();
 
+        // Second header: the gender (or, in Art, the category) pill — slides in once the hero is crossed.
+        var gbar = document.getElementById('feedGBar');
+        function gbarSync() {
+            if (!gbar) return;
+            var cs = modeCats(), key = state.mode + ':' + cs.length;
+            if (gbar.getAttribute('data-k') !== key) {
+                gbar.setAttribute('data-k', key);
+                gbar.innerHTML = cs.map(function (c) { return '<button type="button" data-g="' + c.g + '">' + c.name + '</button>'; }).join('');
+            }
+            [].forEach.call(gbar.querySelectorAll('button'), function (b) { b.classList.toggle('is-on', b.dataset.g === state.gender); });
+            var hd = document.getElementById('siteHeader');
+            gbar.style.top = (((hd ? Math.round(hd.getBoundingClientRect().height) : 64) || 64) + 10) + 'px';
+            var passed = typeof window.veroHeroPassed === 'function' && window.veroHeroPassed() && document.documentElement.classList.contains('hm-nav-in');
+            gbar.classList.toggle('on', !!passed);
+        }
+        window.__gbarSync = gbarSync;
+        if (gbar) gbar.addEventListener('click', function (e) {
+            var b = e.target.closest ? e.target.closest('button[data-g]') : null;
+            if (b) setGender(b.dataset.g);
+        });
+        window.addEventListener('scroll', gbarSync, { passive: true });
+        window.addEventListener('resize', gbarSync);
+        setInterval(gbarSync, 400);
+
         buildAll();
+        gbarSync();
 
         // Sliders and the category cards come in when they are scrolled to.
         if (typeof IntersectionObserver !== 'undefined') {
