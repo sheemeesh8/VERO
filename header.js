@@ -1146,6 +1146,9 @@
         .vd-e .vero-drawer-nav a.vd-row { display: flex; align-items: center; gap: 14px; padding: 15px 2px; border-bottom: 1px solid #e4e0da;
             font-size: 14px; color: #1b1916; }
         .vd-e .vero-drawer-nav a.vd-row:hover { color: #6e5a3a; }
+        .vd-e .vero-drawer-head { justify-content: flex-end; }
+        .vd-e .vero-drawer-nav a.vd-row { margin-top: 10px; padding: 17px 2px; }
+        .vd-e .vero-drawer-nav a.vd-row:first-of-type { margin-top: 4px; }
         /* The mode you're in: bold, with a small black dot in place of the arrow. */
         .vd-e .vero-drawer-nav a.vd-moderow.is-on { font-weight: 600; }
         .vd-e .vero-drawer-nav a.vd-moderow.is-on .vd-ch { visibility: hidden; position: relative; }
@@ -1690,7 +1693,6 @@
         <div class="vero-drawer-overlay" id="veroDrawerOverlay" onclick="veroCloseDrawer()"></div>
         <aside class="vero-drawer vd-e" id="veroDrawer" aria-hidden="true">
             <div class="vero-drawer-head">
-                <a class="vd-logo vd-logo-mark" href="index.html" aria-label="moravchick — home"></a>
                 <button class="vero-drawer-close" aria-label="Close menu" onclick="veroCloseDrawer()">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
                 </button>
