@@ -89,6 +89,8 @@
             if (i === cur) return;
             var first = cur < 0; cap.style.setProperty('--dir', i > cur ? 1 : -1); cur = i;
             var p = PAGES[i];
+            // Tell the feed which page is in front, so the pieces slider under it can follow.
+            window.__pgsCur = p.url; try { window.dispatchEvent(new CustomEvent('vero:page', { detail: { i: i, url: p.url, t: p.t } })); } catch (e) {}
             el.querySelector('.pgs-n').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
             el.querySelector('.pgs-go').textContent = p.t + ' →';
             if (first || reduce) { cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t; return; }

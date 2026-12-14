@@ -838,6 +838,8 @@
             <!-- The pages: New Arrivals, Sale, Autumn, Gender, Magazine, Events as their hero photos,
                  the middle one large; tapping it opens the page on that photo (assets/page-slider.js). -->
             <section id="hmPages" aria-label="Explore the shop"></section>
+            <!-- Under the pages: ten pieces, two to a slide, that follow the page in front. -->
+            <section class="hm-rail" id="hmPagesRail" aria-label="Pieces from this page"></section>
 
             <!-- What's on: markets, fairs, meetups and pop-ups (assets/events-data.js — the
                  same events as the events page). Pick a day on the calendar to see what's on;
@@ -923,7 +925,7 @@
     <script src="assets/seg-digits.js?v=1"></script>
     <script src="assets/week-strip.js?v=1"></script>
     <script src="assets/event-cal.js?v=2"></script>
-    <script src="assets/page-slider.js?v=30"></script>
+    <script src="assets/page-slider.js?v=31"></script>
     <script src="assets/event-day.js?v=6"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261210b" defer></script>
@@ -1367,6 +1369,35 @@
             var art = (state.mode === 'art');
             return VC.onSale().filter(function (p) { return art ? isArt(p) : !isArt(p); });
         }
+        // ----- The slider under the pages: ten pieces that follow the page in front ------
+        function pagePick(url) {
+            var m = /[?&]cat=([^&]+)/.exec(url || ''), cat = m ? decodeURIComponent(m[1]) : '', art = (state.mode === 'art'), out = [];
+            var inMode = function (l) { return l.filter(function (p) { return art ? isArt(p) : !isArt(p); }); };
+            var newest = function () { return modeList().slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }); };
+            if (cat === 'new' || cat === 'art-new') out = newest();
+            else if (cat === 'sale' || cat === 'art-sale') out = saleList();
+            else if (cat) {
+                try { out = inMode(VC.byCollection(cat)); } catch (e) { out = []; }
+                if (out.length < 2) out = modeList().filter(function (p) { var c = String(p.category || '').toLowerCase().replace(/\s+/g, '-'); return c === cat || c + 's' === cat || (p.collection === cat); });
+            }
+            // A page with no pieces of its own (Magazine, Events, Plans) shows the newest; every slider holds ten.
+            if (out.length < 2) out = newest();
+            var seen = {}, list = [];
+            out.concat(newest()).forEach(function (p) { var k = p.id || p.name; if (!seen[k] && list.length < 10) { seen[k] = 1; list.push(p); } });
+            return list;
+        }
+        var pagesRailShown = '';
+        window.__pagesRail = function (url) {
+            var el = document.getElementById('hmPagesRail'); if (!el || url === pagesRailShown) return;
+            var first = !pagesRailShown; pagesRailShown = url;
+            var put = function () { fillRail('hmPagesRail', pagePick(url)); if (!first) { el.classList.remove('is-sink'); el.classList.add('is-rise'); setTimeout(function () { el.classList.remove('is-rise'); }, 950); } };
+            if (first) put(); else { el.classList.remove('is-rise'); el.classList.add('is-sink'); setTimeout(put, 340); }
+        };
+        window.addEventListener('vero:page', function (e) { window.__pagesRail(e.detail && e.detail.url); });
+        if (window.__pgsCur) window.__pagesRail(window.__pgsCur);
+        // A switch of mode (Clothing / Art) rebuilds it from the page then in front.
+        window.__pagesRailReset = function () { pagesRailShown = ''; if (window.__pgsCur) window.__pagesRail(window.__pgsCur); };
+
         function buildSale() {
             var sale = saleList();
             // New in: the most recently listed pieces.
@@ -1566,7 +1597,7 @@
         }
         var TAIL_PROMO = 4, TAIL_PIECES = 10, TAIL_MAX = 30, tailIO = null;
 
-        function buildAll() { buildHero(); buildCats(); buildPieces(); buildSale(); buildBlocks(); syncSubnav(); playCurrent(); }
+        function buildAll() { buildHero(); buildCats(); buildPieces(); buildSale(); buildBlocks(); if (window.__pagesRailReset) window.__pagesRailReset(); syncSubnav(); playCurrent(); }
 
         // ----- Results: search, the sale, everything ------------------------
         var input = document.getElementById('feedSearchInput');
