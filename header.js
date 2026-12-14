@@ -1109,9 +1109,9 @@
         .vd-e .vd-acct-row { display: flex; align-items: center; gap: 16px; min-width: 0; }
         .vd-e .vd-acct-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
         .vd-e .vd-acct-side .vd-stats { flex: none; width: 100%; }
-        .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 104px; height: 104px; padding: 0; border-radius: 50% !important; font-size: 28px;
+        .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 50% !important; font-size: 22px;
             font-weight: 500; letter-spacing: .5px; color: #1b1916; cursor: pointer; justify-content: center; }
-        .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: center / cover no-repeat; }   /* a fixed size: in the drawer's grid link a % width collapsed to 0, so the picture never showed */
+        .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: center / cover no-repeat; }   /* a fixed size: in the drawer's grid link a % width collapsed to 0, so the picture never showed */
         .vd-e .vd-stats { position: relative; flex: 1; min-width: 0; height: 58px; overflow: hidden; }
         .vd-e .vd-stat { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start;
             opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
