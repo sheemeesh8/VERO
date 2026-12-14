@@ -1111,7 +1111,7 @@
         .vd-e .vd-acct-side .vd-stats { flex: none; width: 100%; }
         .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 104px; height: 104px; padding: 0; border-radius: 50% !important; font-size: 28px;
             font-weight: 500; letter-spacing: .5px; color: #1b1916; cursor: pointer; justify-content: center; }
-        .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: center / cover no-repeat; }
+        .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 50%; background: center / cover no-repeat; }   /* a fixed size: in the drawer's grid link a % width collapsed to 0, so the picture never showed */
         .vd-e .vd-stats { position: relative; flex: 1; min-width: 0; height: 58px; overflow: hidden; }
         .vd-e .vd-stat { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start;
             opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
@@ -1743,6 +1743,24 @@
         wrap.innerHTML = DRAWER_MARKUP;
         document.body.appendChild(wrap);
     }
+    // A paintable URL for a stored avatar. The picture may live in IndexedDB (value === 'idb'),
+    // and media-store.js (which reads it back) is not on every page - load it on demand.
+    function veroAvatarURL(value, keys) {
+        if (value !== 'idb') return Promise.resolve(value || null);
+        const ks = [].concat(keys);
+        return new Promise(function (res) {
+            const go = function () {
+                if (!window.veroResolveMedia) return res(null);
+                (async function () {
+                    for (const k of ks) { try { const u = await window.veroResolveMedia('idb', k); if (u) return res(u); } catch (e) {} }
+                    res(null);
+                })();
+            };
+            if (window.veroResolveMedia) return go();
+            const sc = document.createElement('script'); sc.src = 'media-store.js'; sc.onload = go; sc.onerror = function () { res(null); };
+            document.head.appendChild(sc);
+        });
+    }
     // The drawer's account link mirrors the account you're acting as: in the
     // seller account it offers your personal "My Profile" (buyer area); in the
     // buyer account it offers "Enter Seller Area". Refreshed each time it opens.
@@ -1763,9 +1781,13 @@
         if (sub) sub.textContent = seller ? 'Seller area' : 'Personal area';
         if (av) {
             const initials = String(name || 'M').trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'M';
-            av.textContent = img ? '' : initials;
-            av.style.backgroundImage = img ? `url("${String(img).replace(/"/g, '%22')}")` : '';
-            av.classList.toggle('has-img', !!img);
+            const paint = function (u) {
+                av.textContent = u ? '' : initials;
+                av.style.backgroundImage = u ? `url("${String(u).replace(/"/g, '%22')}")` : '';
+                av.classList.toggle('has-img', !!u);
+            };
+            paint(img === 'idb' ? '' : img);   // initials (or the picture) right away; an IndexedDB picture follows
+            if (img === 'idb') veroAvatarURL(img, seller ? ['sellerAvatar', 'avatar'] : ['avatar']).then(function (u) { if (u) paint(u); });
         }
         // The numbers on the slider: followers, active listings, and the accounts followed.
         const readJ = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
@@ -3029,11 +3051,11 @@
         // store's initial so you can tell at a glance which account you're in.
         if (!seller && prof.avatarImg) {
             // The avatar may live in IndexedDB (avatarImg === 'idb'); resolve it.
-            if (prof.avatarImg === 'idb' && typeof window.veroResolveMedia === 'function') {
-                window.veroResolveMedia('idb', 'avatar').then(url => {
+            if (prof.avatarImg === 'idb') {
+                veroAvatarURL('idb', ['avatar']).then(url => {
                     if (url) { el.style.backgroundImage = `url('${url}')`; el.classList.add('has-img'); el.textContent = ''; }
                 });
-            } else if (prof.avatarImg !== 'idb') {
+            } else {
                 el.style.backgroundImage = `url('${prof.avatarImg}')`;
                 el.classList.add('has-img');
                 el.textContent = '';
