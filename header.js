@@ -1589,10 +1589,10 @@
             order: 0 !important; width: auto !important; justify-content: flex-end !important;
         }
         /* Keep the wordmark compact so toggle + logo + icons stay on one line on phones. */
-        #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 10.5px !important; }
+        #siteHeader .hdr-b .logo .logo-script:not(#z):not(#z):not(#z) { font-size: 15.75px !important; }
         /* The wordmark at the icons' height: a hairline signature (Mrs Saint Delafield) whose M
            stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
-        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 10.5px !important; font-weight: 500 !important;
+        #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 15.75px !important; font-weight: 500 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
         /* The logo is the engraved peacock (assets/brand/peacock-mark.png), drawn as a mask
            filled with currentColor, so it takes the wordmark's colour wherever the
