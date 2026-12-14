@@ -639,7 +639,7 @@
         /* Profile-switch splash: a Gucci-style WELCOME screen shown between areas —
            black field, an editorial serif name, a thin rule and a spaced overline. */
         .vero-switch-splash {
-            position: fixed; inset: 0; z-index: 99999; background: #070c1c; color: #fff;
+            position: fixed; inset: 0; z-index: 99999; background: #fff; color: #16150f;
             display: grid; place-items: center; opacity: 0; transition: opacity 0.4s ease;
         }
         .vero-switch-splash.show { opacity: 1; }
@@ -658,24 +658,38 @@
         .vero-switch-splash .vss-welcome {
             font-family: 'Inter', 'Poppins', 'Segoe UI', sans-serif !important;
             font-size: 12px; font-weight: 300; letter-spacing: 9px; text-transform: uppercase;
-            color: rgba(255,255,255,0.55); margin-bottom: 24px;
+            color: rgba(22,21,15,0.5); margin-bottom: 24px;
         }
         /* A hairline rule under the overline, like the sign-up screen. */
         .vero-switch-splash .vss-welcome::after {
             content: ''; display: block; width: 40px; height: 1px;
-            background: rgba(255,255,255,0.4); margin: 20px auto 0;
+            background: rgba(22,21,15,0.35); margin: 20px auto 0;
         }
         .vero-switch-splash .vss-name {
             font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important;
             font-size: clamp(52px, 13vw, 116px); font-weight: 400; letter-spacing: 1.5px;
-            line-height: 1.02; color: #fff;
+            line-height: 1.02; color: #16150f;
             font-optical-sizing: none; font-variation-settings: 'opsz' 48;
         }
         .vero-switch-splash .vss-caption {
             margin-top: 20px; font-family: 'Inter', 'Poppins', sans-serif !important;
             font-size: 12.5px; font-weight: 300; letter-spacing: 0.4px;
-            color: rgba(255,255,255,0.7);
+            color: rgba(22,21,15,0.6);
         }
+
+        /* Two profile pictures trade places, then the new one settles in the middle. */
+        .vero-switch-splash .vss-pair { position: relative; width: 150px; height: 84px; margin: 0 auto 34px; }
+        .vero-switch-splash .vss-av { position: absolute; top: 4px; left: 50%; width: 76px; height: 76px; margin-left: -38px; border-radius: 50% !important;
+            background: #ddd8cc center / cover no-repeat; color: #16150f; display: grid; place-items: center; font: 300 28px 'Raleway', 'Inter', sans-serif;
+            box-shadow: 0 10px 24px -10px rgba(0,0,0,.35); opacity: 0; }
+        .vero-switch-splash.show .vss-from { animation: vssFrom 1.9s cubic-bezier(.65,0,.25,1) .1s forwards; }
+        .vero-switch-splash.show .vss-to   { animation: vssTo   1.9s cubic-bezier(.65,0,.25,1) .1s forwards; }
+        @keyframes vssFrom { 0% { opacity: 0; transform: translate(-37px, 0) scale(.9); } 15% { opacity: 1; transform: translate(-37px, 0) scale(1); }
+            45% { transform: translate(0, -14px) scale(1); } 70% { opacity: 1; transform: translate(37px, 0) scale(1); } 100% { opacity: 0; transform: translate(37px, 0) scale(.7); } }
+        @keyframes vssTo   { 0% { opacity: 0; transform: translate(37px, 0) scale(.9); } 15% { opacity: 1; transform: translate(37px, 0) scale(1); }
+            45% { transform: translate(0, 14px) scale(1); } 70% { opacity: 1; transform: translate(-37px, 0) scale(1); } 100% { opacity: 1; transform: translate(0, 0) scale(1.18); } }
+        .vero-switch-splash .vss-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 50% !important; }
+        @media (prefers-reduced-motion: reduce) { .vero-switch-splash .vss-av { animation: none !important; } }
         /* Beat aharoni.css's universal 3-id !important font rule so the splash keeps
            its Bodoni name and Inter overline. */
         .vero-switch-splash .vss-name:not(#zz):not(#zz):not(#zz) {
@@ -2892,10 +2906,24 @@
         ov.className = 'vero-switch-splash';
         ov.innerHTML =
             '<div class="vss-inner">'
+          +   '<div class="vss-pair"><i class="vss-av vss-from"></i><i class="vss-av vss-to"></i></div>'
           +   '<div class="vss-welcome">WELCOME</div>'
           +   '<div class="vss-name"></div>'
           + '</div>';
         ov.querySelector('.vss-name').textContent = name;
+        // The two profile pictures: the account you are leaving and the one you are entering.
+        (function () {
+            const to = veroActiveAccount(), from = to === 'seller' ? 'buyer' : 'seller';
+            const rd = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+            const prof = rd('vero_profile'), sell = rd('vero_seller_profile'), store = rd('vero_store_config');
+            const raw = a => a === 'seller' ? (sell.avatar || sell.avatarImg || sell.logo || store.logo || store.avatar) : prof.avatarImg;
+            [['.vss-from', from], ['.vss-to', to]].forEach(([sel, a]) => {
+                const el = ov.querySelector(sel), nm = accountName(a), v = raw(a);
+                el.textContent = (nm || '?').trim().charAt(0).toUpperCase();
+                if (!v) return;
+                Promise.resolve(veroAvatarURL(v, ['avatar', 'logo'])).then(u => { if (u) { el.style.backgroundImage = 'url("' + u + '")'; el.textContent = ''; } }).catch(() => {});
+            });
+        })();
         document.body.appendChild(ov);
         // Stage 1+2 in: the overline fades up, then the name. Hold, then stage 1+2
         // out: the name fades first, then the overline — all under the black field.
