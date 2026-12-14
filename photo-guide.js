@@ -223,6 +223,7 @@
         }
 
         attributeChangedCallback(name) {
+            if (name === 'open') return;   // handled by CSS (:host([open])); rebuilding would kill the transition and flash
             if (name === 'filled') {
                 const n = parseInt(this.getAttribute('filled') || '0', 10) || 0;
                 this._done = new Set(Array.from({ length: n }, (_, i) => i));
@@ -259,6 +260,20 @@
                 </div>
             `).join('');
 
+            const sh = this.shadowRoot, set = (sel, html) => { const el = sh.querySelector(sel); if (el && el.innerHTML !== html) el.innerHTML = html; };
+            if (this._built) {
+                set('.tt b', `Photo guide — ${data.title}`);
+                set('.count', `${doneCount}/${slots.length}`);
+                set('.pg-hero', `<b>The main photo:</b> ${data.heroAngle}<span class="tip">${data.tip}</span>`);
+                set('.pg-slots-h', `Required photos · ${slots.length}`);
+                const box = sh.querySelector('.pg-slots');
+                if (box && box.__cat === this.category && box.children.length === slots.length) {
+                    // same list: just flip the done state, no rebuild
+                    [].forEach.call(box.children, (row, i) => row.classList.toggle('done', this._done.has(i)));
+                } else if (box) { box.innerHTML = slotRows; box.__cat = this.category; }
+                return;
+            }
+            this._built = true;
             this.shadowRoot.innerHTML = `
                 <style>${STYLE}</style>
                 <div class="pg">
@@ -283,6 +298,7 @@
                     </div></div></div>
                 </div>
             `;
+            this.shadowRoot.querySelector('.pg-slots').__cat = this.category;
             this.shadowRoot.querySelector('.pg-head')
                 .addEventListener('click', () => this.toggle());
         }
