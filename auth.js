@@ -202,7 +202,10 @@
                 return true;
             }
             if (role === 'auth') { // login / signup pages
-                if (s) {
+                // The phone frame seeds a "guest" session so the app opens straight to the feed; that is
+                // not a real sign-in, so a link to sign-up / login must still open those pages.
+                var guest = s && (s.userId === 'guest' || s.token === 'guest');
+                if (s && !guest) {
                     location.replace(this.hasOnboarded(s.userId) ? 'index.html' : 'onboarding.html');
                     return false;
                 }
