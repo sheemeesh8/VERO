@@ -682,12 +682,11 @@
         .vero-switch-splash .vss-av { position: absolute; top: 4px; left: 50%; width: 76px; height: 76px; margin-left: -38px; border-radius: 50% !important;
             background: #ddd8cc center / cover no-repeat; color: #16150f; display: grid; place-items: center; font: 300 28px 'Raleway', 'Inter', sans-serif;
             box-shadow: 0 10px 24px -10px rgba(0,0,0,.35); opacity: 0; }
-        .vero-switch-splash.show .vss-from { animation: vssFrom 1.9s cubic-bezier(.65,0,.25,1) .1s forwards; }
-        .vero-switch-splash.show .vss-to   { animation: vssTo   1.9s cubic-bezier(.65,0,.25,1) .1s forwards; }
-        @keyframes vssFrom { 0% { opacity: 0; transform: translate(-37px, 0) scale(.9); } 15% { opacity: 1; transform: translate(-37px, 0) scale(1); }
-            45% { transform: translate(0, -14px) scale(1); } 70% { opacity: 1; transform: translate(37px, 0) scale(1); } 100% { opacity: 0; transform: translate(37px, 0) scale(.7); } }
-        @keyframes vssTo   { 0% { opacity: 0; transform: translate(37px, 0) scale(.9); } 15% { opacity: 1; transform: translate(37px, 0) scale(1); }
-            45% { transform: translate(0, 14px) scale(1); } 70% { opacity: 1; transform: translate(-37px, 0) scale(1); } 100% { opacity: 1; transform: translate(0, 0) scale(1.18); } }
+        .vero-switch-splash.show .vss-from { animation: vssFrom 1.9s ease .1s forwards; }
+        .vero-switch-splash.show .vss-to   { z-index: 2; animation: vssTo 1.9s cubic-bezier(.22,1,.36,1) .1s forwards; }
+        /* The current profile sits in the middle; the one you switch to rises up and lands on top of it. */
+        @keyframes vssFrom { 0% { opacity: 0; transform: scale(.9); } 20% { opacity: 1; transform: scale(1); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(.85); } }
+        @keyframes vssTo   { 0%, 28% { opacity: 0; transform: translateY(70px) scale(.8); } 45% { opacity: 1; } 100% { opacity: 1; transform: translateY(0) scale(1.18); } }
         .vero-switch-splash .vss-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 50% !important; }
         @media (prefers-reduced-motion: reduce) { .vero-switch-splash .vss-av { animation: none !important; } }
         /* Beat aharoni.css's universal 3-id !important font rule so the splash keeps
