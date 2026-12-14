@@ -1630,17 +1630,24 @@
                 var p = ensurePop(), body = p.querySelector('.wop-body');
                 var d = E.parse(ds), n = Math.round((d - E.today()) / 864e5), rel = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? 'In ' + n + ' days' : '';
                 var pill = '<div class="wox-pill"><b>' + d.getDate() + '</b><span>' + E.DOWF[d.getDay()] + '<br>' + E.MONF[d.getMonth()] + (rel ? ' &middot; ' + rel : '') + '</span></div>';
-                body.innerHTML = list.slice(0, 2).map(function (e, i) {
+                var sl = list.slice(0, 2);
+                body.innerHTML = (sl.length > 1 ? '<div class="wox-sl">' : '') + sl.map(function (e, i) {
                         var going = E.isGoing(e.id);
                         return '<article class="wox-e" data-id="' + esc2(e.id) + '"><div class="wox-hd"><small>' + esc2((E.TYPES[e.type] || {}).name || 'Event') + ' &middot; hosted by ' + esc2(E.hostOf(e)) + '</small>' +
-                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + esc2([e.time, e.place].filter(Boolean).join(' · ')) + '</p></div>' + (i === 0 ? pill : '') + '<div class="wox-bd">' +
+                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + esc2([e.time, e.place].filter(Boolean).join(' · ')) + '</p></div>' + pill + '<div class="wox-bd">' +
                             (list.length === 1 && e.blurb ? '<p class="b">' + esc2(e.blurb) + '</p>' : '') +
                             '<div class="wox-act"><button type="button" class="wox-go' + (going ? ' on' : '') + '" aria-pressed="' + going + '">' + (going ? 'Going' : 'I&rsquo;m going') + '</button>' +
                             '<button type="button" class="wox-ic" data-ics aria-label="Add to calendar">' + IC.cal + '</button>' +
                             '<a class="wox-ic" href="' + esc2(E.mapsUrl(e)) + '" target="_blank" rel="noopener" aria-label="Directions">' + IC.pin + '</a>' +
                             '<span class="wox-n">' + E.goingCount(e) + ' going</span></div></div></article>';
-                    }).join('') +
+                    }).join('') + (sl.length > 1 ? '</div><div class="wox-dots" role="tablist">' + sl.map(function (e, i) { return '<button type="button" class="wox-dot' + (i ? '' : ' on') + '" data-i="' + i + '" aria-label="Event ' + (i + 1) + ' of ' + sl.length + '"></button>'; }).join('') + '</div>' : '') +
                     '<div class="wox-bd" style="padding-top:0"><a class="wox-more" href="events.html?date=' + ds + '">Full details &rarr;</a></div>';
+                var slEl = body.querySelector('.wox-sl');
+                if (slEl) {
+                    var dots = body.querySelectorAll('.wox-dot');
+                    slEl.addEventListener('scroll', function () { var i = Math.round(slEl.scrollLeft / slEl.clientWidth); dots.forEach(function (d, k) { d.classList.toggle('on', k === i); }); }, { passive: true });
+                    dots.forEach(function (d) { d.addEventListener('click', function () { slEl.scrollTo({ left: slEl.clientWidth * (+d.dataset.i), behavior: 'smooth' }); }); });
+                }
                 body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
                 if (!p.classList.contains('open')) { lastFocus = document.activeElement; p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wop-lock'); }
                 p.querySelector('.wop-p').scrollTop = 0;
@@ -2460,6 +2467,14 @@
     .wop .wox-bd { padding: 16px 24px 8px; }
     .wop .wox-bd .b { margin: 0 0 14px; color: rgba(22,21,15,.6); opacity: 1; }
     .wop-foot { margin: 14px 0 0 !important; }
+
+    .wox-sl { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+    .wox-sl::-webkit-scrollbar { display: none; }
+    .wox-sl > .wox-e { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+    .wop .wox-sl > .wox-e .wox-hd { margin-top: 0 !important; padding-bottom: 54px !important; }
+    .wox-dots { display: flex; justify-content: center; gap: 8px; padding: 6px 0 2px; }
+    .wox-dot:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50% !important; background: rgba(22,21,15,.2); cursor: pointer; transition: background-color .3s, transform .3s; }
+    .wox-dot.on:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #16150f; transform: scale(1.25); }
     html.wop-lock { overflow: hidden; }
     @media (prefers-reduced-motion: reduce) { .wop-bg, .wop-p { transition: none; } .wop-body.in { animation: none; } }
     #hmWoX.is-dark:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #0f0f0e; color: #fff; }
