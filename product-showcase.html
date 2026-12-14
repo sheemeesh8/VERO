@@ -982,7 +982,20 @@ h3, h4, h5, h6, p,
     const sYear   = (product.year || listing.year || '').toString().trim();
     const sEdition = (product.edition || listing.edition || '').toString().trim();
     const sSigned = capW((product.signed || listing.signed || '').toString().trim());
-    const specs = [[isArt ? 'Artist' : 'Brand', sBrand], ['Category', sCategory], ['Size', sSize],
+    // Where the piece is: the seller's exact spot if they gave one, else their city / area, plus the distance from you.
+    const CITY = {'tel aviv':[32.0853,34.7818],'jerusalem':[31.7683,35.2137],'haifa':[32.794,34.9896],'modiin':[31.8969,35.0104],"modi'in":[31.8969,35.0104],'ramat gan':[32.0684,34.8248],'herzliya':[32.1663,34.8436],'jaffa':[32.0504,34.7506],'netanya':[32.3215,34.8532],'rishon lezion':[31.973,34.7925],'petah tikva':[32.0871,34.8878],'holon':[32.0158,34.7874],'beer sheva':[31.253,34.7915],'ashdod':[31.8044,34.6553],'rehovot':[31.8928,34.8113],'raanana':[32.1848,34.8713],'kfar saba':[32.1858,34.9077],'givatayim':[32.0722,34.8125],'bat yam':[32.0231,34.7503],'eilat':[29.5577,34.9519],'nazareth':[32.6996,35.3035],'tiberias':[32.7959,35.5312],'safed':[32.9646,35.496],'zichron yaakov':[32.5731,34.9535]};
+    const SELLER_CITY = {'sole society':'Tel Aviv','studio noir':'Jerusalem','lioncha':'Tel Aviv','vintage vault':'Haifa','loom house':'Tel Aviv','clay & co':'Jaffa','moravchick':'Tel Aviv'};
+    let storeCfg = {}; try { storeCfg = JSON.parse(localStorage.getItem('vero_store_config')) || {}; } catch (e) {}
+    const lPlace = (product.place || listing.place || product.pickupPlace || listing.pickupPlace || '').toString().trim();
+    const lCity  = (product.city || listing.city || product.location || listing.location || (sellerName.toLowerCase() === (storeCfg.name || '').toLowerCase() ? storeCfg.city : '') || SELLER_CITY[sellerName.toLowerCase()] || '').toString().trim();
+    const lBase  = [lPlace, lCity].filter(Boolean).join(', ');
+    const cityKey = c => (c || '').toLowerCase().replace(/[-\u2013]/g, ' ').replace(/\s+/g, ' ').trim();
+    const lLat = parseFloat(product.lat || listing.lat), lLng = parseFloat(product.lng || listing.lng);
+    const sellerXY = (isFinite(lLat) && isFinite(lLng)) ? [lLat, lLng] : CITY[cityKey(lCity)] || null;
+    const hav = (a, b) => { const r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+        const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
+    const kmText = km => km < 1 ? 'under 1 km away' : (km < 10 ? km.toFixed(1) : Math.round(km)) + ' km away';
+    const specs = [[isArt ? 'Artist' : 'Brand', sBrand], ['Location', lBase], ['Category', sCategory], ['Size', sSize],
                    [isArt ? 'Material' : 'Fabric', sFabric], ['Colour', listJoin(sColor)], ['Colour combination', sCombo],
                    ['Style', styleList.join(', ')], ['Condition', sCondition], ['For', audience],
                    // The collection and the season, under For.
@@ -993,6 +1006,20 @@ h3, h4, h5, h6, p,
     const specTable = document.getElementById('specTable');
     specTable.innerHTML = specs.map(r => `<div class="spec-row${r[1] ? '' : ' is-empty'}"><span class="sk">${r[0]}</span><span class="sv">${r[1] ? escHTML(r[1]) : '\u2014'}</span></div>`).join('');
     specTable.hidden = false;
+    // Distance from the viewer: their device location (asked once), else the city saved on their profile.
+    (function () {
+        if (!sellerXY || !lBase) return;
+        const row = [].find.call(specTable.querySelectorAll('.spec-row'), r => r.firstChild.textContent === 'Location'); if (!row) return;
+        const sv = row.querySelector('.sv');
+        const show = xy => { if (xy) sv.textContent = lBase + ' \u00b7 ' + kmText(hav(xy, sellerXY)); };
+        let prof = {}; try { prof = JSON.parse(localStorage.getItem('vero_profile')) || {}; } catch (e) {}
+        let cached = null; try { cached = JSON.parse(sessionStorage.getItem('vero_xy')); } catch (e) {}
+        if (cached) return show(cached);
+        const fallback = CITY[cityKey(prof.city)] || null; show(fallback);
+        if (navigator.geolocation) navigator.geolocation.getCurrentPosition(pos => {
+            const xy = [pos.coords.latitude, pos.coords.longitude]; try { sessionStorage.setItem('vero_xy', JSON.stringify(xy)); } catch (e) {} show(xy);
+        }, () => {}, { maximumAge: 600000, timeout: 6000 });
+    })();
 
     // seller row — the whole row opens the seller's pieces
     document.getElementById('sellerName').textContent = sellerName;
