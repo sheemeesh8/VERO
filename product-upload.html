@@ -218,7 +218,7 @@ h3, h4, h5, h6, p,
 <style id="aharoni-headings">h1:not(#zz):not(#zz):not(#zz),h2:not(#zz):not(#zz):not(#zz),h3:not(#zz):not(#zz):not(#zz),h4:not(#zz):not(#zz):not(#zz),h5:not(#zz):not(#zz):not(#zz),h6:not(#zz):not(#zz):not(#zz),[class*="title"]:not(#zz):not(#zz):not(#zz),[class*="Title"]:not(#zz):not(#zz):not(#zz),[class*="heading"]:not(#zz):not(#zz):not(#zz),[class*="Heading"]:not(#zz):not(#zz):not(#zz),[class*="headline"]:not(#zz):not(#zz):not(#zz),[class*="Headline"]:not(#zz):not(#zz):not(#zz){font-family:'Arimo', 'Inter', sans-serif !important;}</style>
     <link rel="stylesheet" href="assets/page-header.css?v=20261214c">
     <link rel="stylesheet" href="product-card.css?v=20261214a">
-    <link rel="stylesheet" href="assets/upload-flow.css?v=20261214b">
+    <link rel="stylesheet" href="assets/upload-flow.css?v=20261214d">
     <script src="assets/page-header.js?v=20261214s"></script>
     <link rel="stylesheet" href="assets/site-font.css?v=4">
     <style id="pu-all-black">
@@ -616,7 +616,7 @@ h3, h4, h5, h6, p,
                 var wasWatch = data[k] === 'Watches';
                 data[k] = el.value; save();
                 if (k === 'itemType' && wasWatch !== (el.value === 'Watches')) recutCover();
-                if (k === 'itemType') { renderSizes(); renderSpecs(); }
+                if (k === 'itemType') { renderSizes(); renderSpecs(); placeHints(); }
                 if (isSelect) el.classList.toggle('empty', !el.value);
                 if (isArea) grow();
                 if (k === 'price' || k === 'itemType') updateDeal();
@@ -790,6 +790,33 @@ h3, h4, h5, h6, p,
             other: ['Umbrellas','Keychains','Phone cases','Hair accessories','Accessories']
         };
         function specKindFor(type) { for (var k in SPEC_OF) if (SPEC_OF[k].indexOf(type) !== -1) return k; return 'cloth'; }
+
+        /* Example brand and item name in the two fields, picked at random to suit the chosen item type. */
+        var HINTS = {
+            watch: [['Omega','Seamaster 300'],['Seiko','5 Sports automatic'],['Longines','Conquest Classic'],['Tissot','PRX Powermatic'],['Casio','Vintage A168'],['Rolex','Datejust 36'],['Citizen','Eco-Drive'],['Tudor','Black Bay 58']],
+            jewelry: [['Pandora','Silver charm bracelet'],['Tiffany & Co.','Heart tag pendant'],['Swarovski','Crystal drop earrings'],['Cartier','Love ring'],['Mejuri','Gold hoop earrings']],
+            shoes: [['Nike','Air Force 1 white'],['Adidas','Samba OG'],['Dr. Martens','1460 leather boots'],['New Balance','550 sneakers'],['Clarks','Desert boots']],
+            bag: [['Longchamp','Le Pliage tote'],['Michael Kors','Leather crossbody'],['Coach','Tabby shoulder bag'],['Furla','Metropolis mini bag'],['Fjallraven','Kanken backpack']],
+            eyewear: [['Ray-Ban','Wayfarer sunglasses'],['Persol','714 folding'],['Oliver Peoples','Gregory Peck frames'],['Carrera','Aviator 1002']],
+            hat: [['New Era','59FIFTY fitted cap'],['Stetson','Wool fedora'],['Kangol','Bermuda bucket hat']],
+            belt: [['Gucci','Leather belt'],['Hermes','Reversible belt'],['Levi\'s','Braided belt']],
+            other: [['Fjallraven','Canvas keychain'],['Samsonite','Hard-shell case'],['Burberry','Check umbrella']],
+            cloth: [['Ralph Lauren','Vintage wool blazer'],['Zara','Linen shirt'],['Levi\'s','501 straight jeans'],['Mango','Wrap midi dress'],['COS','Oversized knit'],['Massimo Dutti','Suede jacket']]
+        };
+        function placeHints() {
+            var t = data.itemType; if (!t) return;
+            var kind = specKindFor(t), L = HINTS[kind] || HINTS.cloth;
+            if (kind === 'cloth') {
+                if (/jean|denim/i.test(t)) L = [['Levi\'s','501 straight jeans'],['Wrangler','Vintage denim jacket']];
+                else if (/dress|gown|bridal/i.test(t)) L = [['Zara','Satin slip dress'],['Reformation','Floral midi dress'],['Mango','Wrap midi dress']];
+                else if (/jacket|blazer|coat/i.test(t)) L = [['Massimo Dutti','Wool blazer'],['Schott','Leather biker jacket'],['Barbour','Waxed jacket']];
+                else if (/knit|sweater|cardigan/i.test(t)) L = [['COS','Oversized wool sweater'],['Uniqlo','Merino cardigan'],['Polo Ralph Lauren','Cable-knit sweater']];
+                else if (/shirt|tee|top|blouse/i.test(t)) L = [['Uniqlo','Oxford shirt'],['Carhartt','Pocket tee'],['Everlane','Silk blouse']];
+            }
+            var pick = L[Math.floor(Math.random() * L.length)];
+            var b = document.querySelector('[data-k="brand"]'), n = document.querySelector('[data-k="title"]');
+            if (b) b.placeholder = 'e.g. ' + pick[0]; if (n) n.placeholder = 'e.g. ' + pick[1];
+        }
         function renderSpecs() {
             var host = document.getElementById('puSpecHost'); if (!host) return;
             var kind = specKindFor(data.itemType), sp = SPEC_KINDS[kind];
@@ -819,7 +846,7 @@ h3, h4, h5, h6, p,
             });
             if (!sp.f.some(function (x) { return x.main && (data.fabric || '') !== '' && x.o.indexOf(data.fabric) !== -1; })) data.fabric = '';
         }
-        renderSpecs();
+        renderSpecs(); placeHints();
 
         // ---- Single-choice chips ----
         document.querySelectorAll('[data-single]').forEach(function (grp) {
