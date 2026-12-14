@@ -1160,6 +1160,8 @@
             font-size: 14px; color: #1b1916; }
         .vd-e .vero-drawer-nav a.vd-row:hover { color: #6e5a3a; }
         .vd-e .vero-drawer-head { justify-content: flex-end; }
+        /* Art mode: the men / women / kids switch is clothing-only, so it goes. */
+        .vero-drawer.vd-art .vd-seg { display: none; }
         .vd-e .vero-drawer-nav a.vd-row { margin-top: 10px; padding: 17px 2px; }
         .vd-e .vero-drawer-nav a.vd-row:first-of-type { margin-top: 4px; }
         /* The mode you're in: bold, with a small black dot in place of the arrow. */
@@ -1839,6 +1841,7 @@
     function veroIsArt() { try { return localStorage.getItem('vero_category') === 'art'; } catch (e) { return false; } }
     function veroMarkMode() {
         const cur = veroIsArt() ? 'art' : 'fashion';
+        const dr = document.getElementById('veroDrawer'); if (dr) dr.classList.toggle('vd-art', cur === 'art');
         document.querySelectorAll('#veroDrawer .vd-moderow').forEach(a => {
             const on = a.dataset.mode === cur;
             a.classList.toggle('is-on', on);
