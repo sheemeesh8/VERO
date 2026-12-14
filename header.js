@@ -636,6 +636,21 @@
         .vero-acct-switcher .vas-add { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a847a; text-decoration: none;
             border-bottom: 1px solid currentColor; padding-bottom: 4px; }
         .vero-acct-switcher .vas-add:hover { color: #1b1916; }
+
+        /* Layout D: left-aligned title, full-width rows that slide in from the right, nudging arrow. */
+        .vero-acct-switcher { justify-items: stretch; align-content: center; text-align: left; gap: 26px; padding-left: 28px; padding-right: 28px; }
+        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-size: clamp(28px, 8.4vw, 38px); }
+        .vero-acct-switcher .vas-pick { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; justify-content: flex-start; border-bottom: 1px solid rgba(27,25,22,.14); }
+        .vero-acct-switcher .vas-pick > * { transform: translateX(64px); }
+        .vero-acct-switcher.open .vas-pick > * { transform: none; }
+        .vero-acct-switcher .vas-acct { display: flex; align-items: center; gap: 16px; max-width: none; width: 100%; text-align: left; padding: 18px 0; border-top: 1px solid rgba(27,25,22,.14); }
+        .vero-acct-switcher .vas-av { width: 58px; height: 58px; flex: none; font-size: 21px; outline-offset: 4px; }
+        .vero-acct-switcher .vas-txt { flex: 1; display: grid; gap: 4px; min-width: 0; }
+        .vero-acct-switcher .vas-name { max-width: none; font-size: 15px; font-weight: 300; }
+        .vero-acct-switcher .vas-kind { margin-top: 0; }
+        .vero-acct-switcher .vas-go { font-size: 18px; opacity: .5; animation: vasNudge 1.6s ease-in-out infinite; }
+        @keyframes vasNudge { 50% { transform: translateX(5px); } }
+        .vero-acct-switcher .vas-add { justify-self: start; }
         /* Profile-switch splash: a Gucci-style WELCOME screen shown between areas —
            black field, an editorial serif name, a thin rule and a spaced overline. */
         .vero-switch-splash {
@@ -2836,8 +2851,9 @@
                 const av = r.img ? ` style="background-image:url('${vasEsc(r.img)}')"` : '';
                 return `<button type="button" class="vas-acct is-${r.key}${r.key === cur ? ' on' : ''}" data-acct="${r.key}"${r.key === cur ? ' aria-current="true"' : ''}>
                             <span class="vas-av${r.img ? ' has-img' : ''}"${av}>${r.img ? '' : initial}</span>
-                            <span class="vas-name">${vasEsc(r.name)}</span>
-                            <span class="vas-kind">${r.sub}</span>
+                            <span class="vas-txt"><span class="vas-name">${vasEsc(r.name)}</span>
+                            <span class="vas-kind">${r.sub}</span></span>
+                            <span class="vas-go" aria-hidden="true">&rarr;</span>
                         </button>`;
             }).join('')}</div>
             <a class="vas-add" href="login.html">+ Another account</a>`;
