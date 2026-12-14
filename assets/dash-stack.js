@@ -4,7 +4,7 @@
    Every part of a dashboard (the headline chart, each titled group, each
    chart card) becomes its own <section class="dsec">, shown as one row — its
    name, its trend chip and a chevron — that opens when tapped. The first row
-   starts open, and only one row is open at a time (opening one closes the other). So a dashboard opens as a short list of categories instead of
+   starts closed, and only one row is open at a time (opening one closes the other). So a dashboard opens as a short list of categories instead of
    a long wall of charts.
 
    A folded part keeps its width (it is clipped, not removed), so its chart is
@@ -14,7 +14,7 @@
 (function veroDashStack() {
     'use strict';
     var BELONGS = /\b(na-sub|po-count|po-tabs|po-viewport|po-more|na-toggle|na-grid|list|quick|grid|lc-x|vkey|vsw)\b/;
-    var OPEN_FIRST = 1;                       // titled parts open on arrival (after the headline chart)
+    var OPEN_FIRST = 0;                       // titled parts open on arrival (after the headline chart)
     var EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
     var REDUCE = false; try { REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
     var CHEV = '<svg class="dsec-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
