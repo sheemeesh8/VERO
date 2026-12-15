@@ -22,7 +22,7 @@
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/art-sale-poster.jpg', url: 'category.html?cat=art-sale', h: .85 },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slider-interiors.jpg?v=1', url: 'category.html?cat=interiors', h: .85 },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slider-sculpture.jpg?v=1', url: 'category.html?cat=sculpture', h: .85 },
-        { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/art-canvas.jpg', url: 'category.html?cat=wall-art', h: .85 },
+        { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slider-wall-art.jpg?v=1', url: 'category.html?cat=wall-art', h: .85 },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/intro-poster.jpg', url: 'plans.html', h: .85, dme: true }
     ];
     var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
