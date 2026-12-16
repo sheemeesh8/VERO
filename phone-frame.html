@@ -142,64 +142,59 @@
             pointer-events: none;
             box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.12);
         }
-        .screen iframe {
+        /* The pages are stacked in here: the one on screen, and — while a navigation is
+           loading — the next one, invisible on top of it. When the next page is ready it
+           fades in over the old one (a cross-fade), then the old one is removed. The old
+           page stays on screen the whole time the next one loads, so there is never a blank
+           or white frame between two pages. */
+        .pf-stack {
             flex: 1 1 auto;
+            position: relative;
             width: 100%;
+            min-height: 0;
+            background: var(--pf-paper);
+        }
+        .pf-stack iframe {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
             border: 0;
             display: block;
-            position: relative;
             z-index: 2;
             /* Paper (not white) while the inner page's own CSS is still painting. */
             background: var(--pf-paper);
         }
-        /* Every in-frame navigation: the new page slides DOWN from the top over the
-           paper base (.screen background) — no white, no fade. One animation for all
-           navigations (forward and back alike), so transitions feel consistent. */
-        @keyframes pfSlideInDown {
-            from { transform: translateY(-100%); }
-            to   { transform: translateY(0); }
-        }
-        .screen iframe.pf-enter {
-            /* Near-instant page-to-page transition (0.01s) — the new page just
-               appears, no drawn-out slide. */
-            animation: pfSlideInDown 0.01s linear both;
-        }
-
-        /* Instant paper cover (no fade) shown only during the fetch gap, so the
-           browser's blank white repaint between documents is never visible. */
-        .pf-cover {
-            position: absolute;
-            inset: 0;
-            z-index: 5;
-            background: var(--pf-paper);
+        .pf-stack iframe.pf-incoming {
+            z-index: 3;
             opacity: 0;
-            visibility: hidden;
+            transition: opacity .28s cubic-bezier(.4, 0, .2, 1);
+        }
+        .pf-stack iframe.pf-incoming.pf-in { opacity: 1; }
+        .pf-stack iframe.pf-out { pointer-events: none; }
+        /* A navigation the frame could not take over (an old browser): the page that
+           arrives still fades in rather than flashing. */
+        @keyframes pfFade { from { opacity: 0; } to { opacity: 1; } }
+        .pf-stack iframe.pf-fadein { animation: pfFade .26s ease both; }
+        /* A thin line along the top while a page takes longer than a moment to load. */
+        .pf-bar {
+            position: absolute;
+            top: 0; left: 0;
+            height: 2px;
+            width: 0;
+            z-index: 6;
+            background: #1b1916;
+            opacity: 0;
             pointer-events: none;
-            transition: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+            transition: opacity .25s ease;
         }
-        .pf-cover.is-on { opacity: 1; visibility: visible; }
-        /* Loading mark: the peacock logo flipping around its vertical axis like a coin. */
-        .pf-cover .pf-spin-wrap { perspective: 600px; }
-        .pf-spin {
-            width: 72px; height: auto; display: block;
-            transform-style: preserve-3d;
-            backface-visibility: visible;
-            animation: pfSpin 1.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-        }
-        @keyframes pfSpin {
-            from { transform: rotateY(0deg); }
-            to   { transform: rotateY(360deg); }
-        }
+        .pf-bar.is-on { opacity: .55; width: 82%; transition: width 6s cubic-bezier(.1, .6, .2, 1), opacity .2s ease; }
+        .pf-bar.is-done { opacity: 0; width: 100%; transition: width .2s ease, opacity .3s ease .15s; }
         @media (prefers-reduced-motion: reduce) {
-            .pf-spin { animation-duration: 3s; }
+            .pf-stack iframe.pf-incoming { transition-duration: .01s; }
+            .pf-stack iframe.pf-fadein { animation: none; }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .screen iframe.pf-enter { animation: none; }
-        }
         /* No scrollbar on the frame itself. */
         body::-webkit-scrollbar, .screen::-webkit-scrollbar { width: 0; height: 0; display: none; }
         /* On any real phone/tablet (narrow screen OR a touch device of any width) drop
@@ -269,7 +264,10 @@ h3, h4, h5, h6, p,
         <div class="screen">
             <!-- The whole site lives in here. index.html detects it is framed and renders
                  the real homepage instead of bouncing back to this frame. -->
-            <iframe title="moravchick" id="siteFrame" name="vero-phone"></iframe>
+            <div class="pf-stack" id="pfStack">
+                <iframe title="moravchick" id="siteFrame" name="vero-phone"></iframe>
+            </div>
+            <div class="pf-bar" id="pfBar" aria-hidden="true"></div>
             <!-- Camera island floats over the full-screen content. -->
             <div class="island"></div>
             <!-- Tiny build stamp (diagnostic): tells at a glance which deploy is live. -->
@@ -333,19 +331,12 @@ h3, h4, h5, h6, p,
             } catch (e) { /* blocked — ignore */ }
         })();
         try { document.body.dataset.build = "217"; console.log('moravchick build v217'); } catch (e) {}
-        // Hide the content scrollbar inside the phone (scrolling still works). Same-origin
-        // (file://) lets us inject a style into the framed document; re-runs on every
-        // in-frame navigation because onload fires for each page load.
+        // The pages live in iframes stacked in #pfStack (see the CSS): `frame` is the one on
+        // screen. A navigation loads the next page in a second, invisible iframe and fades it
+        // in over the first — so the page you are leaving stays up until the next is ready.
         var frame = document.getElementById('siteFrame');
-
-        // Mirror the framed page's <title> onto the browser tab, so the tab reads
-        // "moravchick — Contact" etc. instead of one fixed name for every page.
-        frame.addEventListener('load', function () {
-            try {
-                var t = frame.contentDocument && frame.contentDocument.title;
-                if (t) document.title = t;
-            } catch (e) { /* cross-origin — keep the default title */ }
-        });
+        var stack = document.getElementById('pfStack');
+        var bar = document.getElementById('pfBar');
 
         // ---- Straight-to-home entry ----
         // The feed is a "protected" view (auth.js bounces logged-out visitors to the
@@ -363,30 +354,49 @@ h3, h4, h5, h6, p,
             } catch (e) { /* storage blocked — the login page will handle it */ }
         })();
 
+        // ---- Pages and their addresses ----
+        // A page is a bare local file name (profile.html) in this folder, with an optional
+        // query (profile.html?from=seller). Nothing else is ever opened inside the phone.
+        var SHELL_DIR = location.pathname.replace(/[^\/]*$/, '');
+        function toPageURL(href) {
+            try {
+                var u = new URL(href, location.href);
+                if (u.protocol !== location.protocol || u.host !== location.host) return null;
+                var file = u.pathname.split('/').pop();
+                if (!/^[a-zA-Z0-9_-]+\.html$/.test(file) || file === 'phone-frame.html') return null;
+                if (u.pathname !== SHELL_DIR + file) return null;
+                return u;
+            } catch (e) { return null; }
+        }
+        // The page's name for the address bar and for comparing: file + query, without the
+        // cache-busting param.
+        function keyOf(u) {
+            var q = (u.search || '').replace(/([?&])_ts=\d+/g, '$1').replace(/[?&]+$/, '');
+            if (q === '?') q = '';
+            return u.pathname.split('/').pop() + q;
+        }
+        function keyOfWindow(w) {
+            try { var u = toPageURL(w.location.href); return u ? keyOf(u) : ''; } catch (e) { return ''; }
+        }
         // Which page to render inside the phone. Defaults to the homepage; a
         // ?page=<file>.html param lets a directly-opened inner page (e.g. a profile)
         // hand off to this frame and still load itself. Only a bare local filename is
         // accepted, so the param can't point the frame at an arbitrary URL.
         function pageTargetFromHash(cacheBust) {
             var raw = (location.hash.match(/[#&]page=([^&]+)/) || [])[1];
-            raw = raw ? decodeURIComponent(raw) : null;
+            try { raw = raw ? decodeURIComponent(raw) : null; } catch (e) { raw = null; }
             // Split an optional query string (e.g. profile.html?from=seller) off the
             // filename, so a mode can be carried into the framed page.
             var file = raw, query = '';
             if (raw) { var qi = raw.indexOf('?'); if (qi >= 0) { file = raw.slice(0, qi); query = raw.slice(qi); } }
             if (file && !/\.html$/.test(file)) file += '.html';   // tolerate clean-URL servers
             var safe = file && /^[a-zA-Z0-9_-]+\.html$/.test(file) && file !== 'phone-frame.html'
-                       && /^(\?[\w=&%.-]*)?$/.test(query);
+                       && /^(\?[^#\s<>"']*)?$/.test(query);
             var target = safe ? file + query : 'index.html';
             if (cacheBust) target += (target.indexOf('?') >= 0 ? '&' : '?') + '_ts=' + Date.now();
             return target;
         }
-        // Compare two targets ignoring the cache-bust param, so a hashchange to the
-        // page already showing doesn't pointlessly reload it.
-        function samePage(a, b) {
-            var strip = function (u) { return u.replace(/([?&])_ts=\d+/, '$1').replace(/[?&]$/, ''); };
-            return strip(a) === strip(b);
-        }
+
         // Initial load (with cache-bust so a fresh deploy always wins) — once the
         // self-heal above has decided not to reload the app.
         var pfStarted = false;
@@ -397,126 +407,262 @@ h3, h4, h5, h6, p,
         }
         if (!window.__pfHoldFrame) pfStartFrame();
 
+        // ---- Preparing a framed document ----
+        // The scrollbar hiding and "app feel" layer, injected into every inner page.
+        function injectStyle(d) {
+            try {
+                if (d.getElementById('pf-hide-sb')) return;
+                var host = d.head || d.documentElement;
+                if (!host) return;
+                var st = d.createElement('style');
+                st.id = 'pf-hide-sb';
+                st.textContent =
+                    // No scrollbars anywhere (scrolling still works).
+                    'html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;}' +
+                    'html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;}' +
+                    // ---- App-feel layer (applied to every inner page) ----
+                    // No blue tap-highlight, no long-press callout menu.
+                    '*{-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important;}' +
+                    // No pull-to-refresh / rubber-band bounce; no auto text-resize.
+                    'html,body{overscroll-behavior:none!important;-webkit-text-size-adjust:100%!important;}' +
+                    // Text is not selectable (like a native app)…
+                    'body,body *{-webkit-user-select:none!important;user-select:none!important;}' +
+                    // …except real inputs, where typing/selection must still work.
+                    'input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;}';
+                host.appendChild(st);
+            } catch (e) { /* cross-origin (e.g. served over a different origin) — ignore */ }
+        }
+        // Arm a framed document so that every navigation it makes — a link, a script
+        // setting location, a form — is handed to go(), which cross-fades to the new page.
+        // Idempotent; called as soon as a new document appears, and again on its load.
+        function prep(f) {
+            var w, d, href = '';
+            try { w = f.contentWindow; d = w && w.document; href = w ? w.location.href : ''; } catch (e) { return; }
+            if (!w || !d || !href || href === 'about:blank') return;
+            if (!w.__pfArmed) {
+                w.__pfArmed = true;
+                try {
+                    if (w.navigation && w.navigation.addEventListener) {
+                        w.navigation.addEventListener('navigate', function (e) { onFrameNavigate(f, e); });
+                    } else {
+                        d.addEventListener('click', function (e) { onFrameClick(f, e); }, false);
+                    }
+                } catch (e) {}
+            }
+            injectStyle(d);
+        }
+        // Where the Navigation API exists (Chrome, Edge, Safari, Firefox): the page asked to
+        // navigate (any way) — stop that, and load the page in a second iframe instead.
+        function onFrameNavigate(f, e) {
+            try {
+                if (f !== frame && !(pend && pend.frame === f)) return;            // a page already left behind
+                if (!e.cancelable || e.hashChange || e.downloadRequest !== null || e.formData) return;
+                if (e.navigationType !== 'push' && e.navigationType !== 'replace') return;   // reload / back / forward: native
+                if (e.destination.sameDocument) return;
+                var u = toPageURL(e.destination.url);
+                if (!u) return;
+                e.preventDefault();
+                go(u.href, { mode: e.navigationType === 'replace' ? 'replace' : 'push', from: f });
+            } catch (err) {}
+        }
+        // Without the Navigation API: plain link taps are taken over here (links with their
+        // own onclick navigate by themselves, and arrive through the native path below).
+        function onFrameClick(f, e) {
+            try {
+                if (f !== frame) return;
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                var a = e.target && e.target.closest && e.target.closest('a[href]');
+                if (!a || a.hasAttribute('onclick') || a.hasAttribute('download') || (a.target && a.target !== '_self')) return;
+                var raw = a.getAttribute('href');
+                if (!raw || raw.charAt(0) === '#' || /^(javascript|mailto|tel|sms|whatsapp):/i.test(raw)) return;
+                var u = toPageURL(a.href);
+                if (!u) return;
+                e.preventDefault();
+                go(u.href, { mode: 'push', from: f });
+            } catch (err) {}
+        }
+
+        // ---- The cross-fade ----
+        var pend = null;                       // the navigation in flight: { frame, key, mode, barT }
+        var curKey = '';                       // the page on screen: file + query
+        var reduceMotion = false;
+        try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+        var FADE_MS = reduceMotion ? 10 : 280;
+        function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+        function showBar(on) {
+            if (!bar) return;
+            bar.classList.remove('is-on', 'is-done');
+            if (on) { void bar.offsetWidth; bar.classList.add('is-on'); }
+        }
+        function endBar() {
+            if (!bar) return;
+            if (bar.classList.contains('is-on')) { bar.classList.remove('is-on'); bar.classList.add('is-done'); }
+        }
+        function cancelPending() {
+            if (!pend) return;
+            clearTimeout(pend.barT);
+            var f = pend.frame;
+            pend = null;
+            showBar(false);
+            try { f.src = 'about:blank'; } catch (e) {}
+            if (f.parentNode) f.parentNode.removeChild(f);
+        }
+        // The new page is ready to be seen once its document has been built (not its every
+        // picture): the poll catches it as soon as it passes "loading", `load` is the backstop.
+        function waitReady(f, cap) {
+            return new Promise(function (resolve) {
+                var done = false, t0 = Date.now(), iv = 0;
+                function fin() { if (done) return; done = true; clearInterval(iv); resolve(); }
+                f.addEventListener('load', fin, { once: true });
+                iv = setInterval(function () {
+                    var w, d, href = '';
+                    try { w = f.contentWindow; d = w && w.document; href = w ? w.location.href : ''; } catch (e) { fin(); return; }
+                    if (d && href && href !== 'about:blank' && d.readyState !== 'loading') fin();
+                    else if (Date.now() - t0 > cap) fin();
+                }, 16);
+            });
+        }
+        function stylesLoaded(d, cap) {
+            return new Promise(function (res) {
+                var t0 = Date.now();
+                (function chk() {
+                    var ok = true;
+                    try {
+                        var l = d.querySelectorAll('link[rel="stylesheet"]');
+                        for (var i = 0; i < l.length; i++) if (!l[i].sheet && !l[i].disabled) { ok = false; break; }
+                    } catch (e) {}
+                    if (ok || Date.now() - t0 > cap) res(); else setTimeout(chk, 30);
+                })();
+            });
+        }
+        // A beat after the document is built: its style sheets and fonts are in, a page that
+        // wants a moment more (window.__pfHold — the cart's film finding its place) has had
+        // it, and the browser has painted it once — then it is shown.
+        function settle(f) {
+            var w, d;
+            try { w = f.contentWindow; d = w.document; } catch (e) { return Promise.resolve(); }
+            var waits = [stylesLoaded(d, 500)];
+            try { if (w.__pfHold && w.__pfHold.then) waits.push(Promise.race([w.__pfHold, delay(900)])); } catch (e) {}
+            try { if (d.fonts && d.fonts.ready) waits.push(Promise.race([d.fonts.ready, delay(450)])); } catch (e) {}
+            return Promise.all(waits).then(function () {
+                return Promise.race([
+                    new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }),
+                    delay(120)
+                ]);
+            });
+        }
+        // Open a page: load it in a fresh, invisible iframe on top of the one showing, then
+        // cross-fade. mode: 'push' (a new history entry), 'replace', or 'none' (the history
+        // moved already — back / forward / a #page= hash).
+        function go(href, o) {
+            o = o || {};
+            var u = toPageURL(href);
+            if (!u) return false;
+            var key = keyOf(u), mode = o.mode || 'push';
+            if (pend && pend.key === key) return true;                    // already on its way
+            if (pend && o.from === pend.frame) mode = pend.mode;           // a redirect of the page still loading
+            cancelPending();
+            if (mode === 'push' && key === curKey) mode = 'replace';
+            var f = document.createElement('iframe');
+            f.title = 'moravchick'; f.name = 'vero-phone';
+            f.className = 'pf-incoming';
+            var p = pend = { frame: f, key: key, mode: mode, barT: 0 };
+            bind(f);
+            stack.appendChild(f);
+            f.src = u.href;
+            // Keep the cached copy of the page fresh for the next visit, without making this
+            // one wait for it.
+            try { fetch(u.href, { cache: 'no-cache', priority: 'low' }).catch(function () {}); } catch (e) {}
+            // A page slower than a moment gets a thin line along the top.
+            p.barT = setTimeout(function () { if (pend === p) showBar(true); }, 180);
+            waitReady(f, 12000).then(function () { return pend === p ? settle(f) : null; }).then(function () {
+                if (pend === p) reveal(p);
+            });
+            return true;
+        }
+        function reveal(p) {
+            clearTimeout(p.barT);
+            var next = p.frame, old = frame;
+            pend = null;
+            endBar();
+            frame = next;
+            next.__pfDoc = (function () { try { return next.contentDocument; } catch (e) { return null; } })();
+            next.__pfSeen = true;
+            next.id = 'siteFrame';
+            old.removeAttribute('id');
+            old.classList.add('pf-out');
+            afterLoad(next, p.mode);
+            // The new page fades in over the old one; then the old one goes.
+            void next.offsetWidth;
+            next.classList.add('pf-in');
+            setTimeout(function () {
+                next.classList.remove('pf-incoming', 'pf-in');
+                try { old.src = 'about:blank'; } catch (e) {}
+                if (old.parentNode) old.parentNode.removeChild(old);
+            }, FADE_MS + 40);
+        }
+
+        // ---- When a page has arrived ----
+        // The tab's title, the address (so a refresh stays on this page), the launch grey.
+        function afterLoad(f, mode) {
+            document.documentElement.classList.remove('pf-launch');   // the launch grey is for the first page only
+            prep(f);
+            try {
+                var t = f.contentDocument && f.contentDocument.title;
+                if (t) document.title = t;
+            } catch (e) { /* cross-origin — keep the default title */ }
+            var k = keyOfWindow(f.contentWindow);
+            if (k) curKey = k;
+            rememberCurrentPage(mode);
+        }
+        // A page that arrived without going through go() (an old browser, a reload, a
+        // redirect after the page was shown): it still gets the setup, and a soft fade-in.
+        function bind(f) {
+            f.addEventListener('load', function () {
+                prep(f);
+                if (f !== frame) return;                                   // still loading in the background
+                var d = null; try { d = f.contentDocument; } catch (e) {}
+                var fresh = f.__pfSeen && d && f.__pfDoc !== d;            // a different document than the one shown
+                f.__pfSeen = true;
+                if (!f.__pfDoc) f.__pfDoc = d;
+                afterLoad(f, 'none');
+                if (fresh) {
+                    f.__pfDoc = d;
+                    f.classList.remove('pf-fadein'); void f.offsetWidth; f.classList.add('pf-fadein');
+                }
+            });
+        }
+        bind(frame);
+        // Arm every new document the moment it appears (before its scripts can navigate).
+        setInterval(function () { prep(frame); if (pend) prep(pend.frame); }, 40);
+
         // In-frame navigation via the #page= hash (veroGoAccount / veroOpenArea /
-        // veroSlideToCart set window.top.location.hash). Without this listener the hash
-        // would change but the iframe would never move — so honour it here.
+        // veroSlideToCart set window.top.location.hash), and the browser's Back / Forward.
         window.addEventListener('hashchange', function () {
             var next = pageTargetFromHash(false);
-            if (!samePage(frame.src, next)) frame.src = next;
+            var u = toPageURL(next);
+            if (!u) return;
+            var key = keyOf(u);
+            if (key === curKey && !pend) return;
+            if (key === curKey && pend) { cancelPending(); return; }        // back to the page still showing
+            go(u.href, { mode: 'none' });
         });
-        function hideFrameScrollbar() {
-            try {
-                var d = frame.contentDocument;
-                if (!d) return;
-                if (!d.getElementById('pf-hide-sb')) {
-                    var s = d.createElement('style');
-                    s.id = 'pf-hide-sb';
-                    s.textContent =
-                        // No scrollbars anywhere (scrolling still works).
-                        'html,body{scrollbar-width:none!important;-ms-overflow-style:none!important;}' +
-                        'html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{width:0!important;height:0!important;display:none!important;}' +
-                        // ---- App-feel layer (applied to every inner page) ----
-                        // No blue tap-highlight, no long-press callout menu.
-                        '*{-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none!important;}' +
-                        // No pull-to-refresh / rubber-band bounce; no auto text-resize.
-                        'html,body{overscroll-behavior:none!important;-webkit-text-size-adjust:100%!important;}' +
-                        // Text is not selectable (like a native app)…
-                        'body,body *{-webkit-user-select:none!important;user-select:none!important;}' +
-                        // …except real inputs, where typing/selection must still work.
-                        'input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text!important;user-select:text!important;}';
-                    (d.head || d.documentElement).appendChild(s);
-                }
-                // ---- Auto cache-busting for in-frame link navigation ----
-                // Appends a _ts param to plain same-origin .html link clicks so the
-                // browser always fetches the freshest deploy (no manual hard-refresh).
-                // Skips links with their own onclick (their handler navigates) and
-                // external / hash / new-tab links.
-                if (!d.__pfNavBust) {
-                    d.__pfNavBust = true;
-                    d.addEventListener('click', function (e) {
-                        var a = e.target && e.target.closest && e.target.closest('a[href]');
-                        if (!a || a.hasAttribute('onclick') || a.target === '_blank') return;
-                        var href = a.getAttribute('href');
-                        if (!href || href.charAt(0) === '#') return;
-                        if (/^(https?:|mailto:|tel:|javascript:|data:)/i.test(href)) return;
-                        if (!/\.html(\?|$)/.test(href) || /[?&]_ts=/.test(href)) return;
-                        e.preventDefault();
-                        var sep = href.indexOf('?') >= 0 ? '&' : '?';
-                        d.location.href = href + sep + '_ts=' + Date.now();
-                    }, false);
-                }
-            } catch (e) { /* cross-origin (e.g. served over http) — ignore */ }
-        }
-
-        // Replay the slide-in animation on every navigation the iframe performs
-        // (each inner link is a full document load, so 'load' fires per page).
-        // One consistent slide for ALL navigations — forward and back alike: the new
-        // page slides down from the top over the paper base.
-        function playSlideIn() {
-            frame.classList.remove('pf-enter');
-            void frame.offsetWidth;          // force reflow so the animation restarts
-            frame.classList.add('pf-enter');
-        }
-
-        // ---- No-white-flash page transitions ----
-        // The moment the current page starts navigating away (pagehide, same-origin)
-        // we raise a paper cover over the iframe, so the browser's blank white repaint
-        // during the fetch is never visible. When the new page's 'load' fires we drop
-        // the cover and slide the fresh page in over the paper base.
-        // Loading cover removed on request — these are safe no-ops now.
-        var cover = document.getElementById('pfCover');
-        var coverTimer = null;
-        function showCover() {
-            if (!cover) return;
-            cover.classList.add('is-on');
-            clearTimeout(coverTimer);
-            coverTimer = setTimeout(hideCover, 2500);
-        }
-        function hideCover() {
-            if (!cover) return;
-            clearTimeout(coverTimer);
-            cover.classList.remove('is-on');
-        }
-
-        // (Re)attach the pagehide listener to whichever document is currently framed.
-        function armPageHide() {
-            try {
-                var w = frame.contentWindow;
-                if (!w) return;
-                w.removeEventListener('pagehide', showCover);
-                w.addEventListener('pagehide', showCover);
-            } catch (e) { /* cross-origin — ignore */ }
-        }
-
-        frame.addEventListener('load', function () {
-            document.documentElement.classList.remove('pf-launch');   // the launch grey is for the first page only
-            hideFrameScrollbar();
-            playSlideIn();        // slide the new page down from the top
-            hideCover();          // drop the paper cover so the slide is visible over paper
-            armPageHide();        // arm the cover for the next navigation
-            rememberCurrentPage();// keep the URL hash on the page shown, so a refresh stays here
-        });
-        hideFrameScrollbar();
-        armPageHide();
 
         // ---- Refresh stays on the current page ----
-        // In-frame navigations (location.href inside the iframe) don't change the top
-        // URL, so a browser refresh would reload the ORIGINAL #page. On every inner
-        // load, mirror the iframe's current page into the top hash (replaceState, so it
-        // fires no hashchange and adds no history entry). On refresh, phone-frame then
-        // reopens that same page.
-        function rememberCurrentPage() {
+        // The top URL mirrors the page shown, so a browser refresh reopens it: a new page
+        // opened by a link is added to the history (Back returns to the one before, with
+        // the same fade); anything else only updates the address (no history entry, no
+        // hashchange).
+        function rememberCurrentPage(mode) {
             try {
-                var loc = frame.contentWindow.location;
-                var file = (loc.pathname.split('/').pop() || '');
-                if (!/\.html$/.test(file) || file === 'phone-frame.html') return;
-                // Keep meaningful params (e.g. ?from=seller) but drop the _ts cache-bust.
-                var q = (loc.search || '').replace(/([?&])_ts=\d+/g, '$1').replace(/[?&]+$/, '');
-                if (q === '?') q = '';
+                var u = toPageURL(frame.contentWindow.location.href);
+                if (!u) return;
                 // Encoded, like every page's own hand-off: written raw, a second param
                 // (?a=1&b=2) read back as a separate hash param and was dropped on reload.
-                var wanted = '#page=' + encodeURIComponent(file + q);
-                if (location.hash !== wanted) history.replaceState(null, '', wanted);
+                var wanted = '#page=' + encodeURIComponent(keyOf(u));
+                if (location.hash === wanted) return;
+                if (mode === 'push') history.pushState(null, '', wanted);
+                else history.replaceState(null, '', wanted);
             } catch (e) { /* cross-origin — ignore */ }
         }
 
@@ -537,20 +683,23 @@ h3, h4, h5, h6, p,
         //      This is the real fix for slow navigation on the phone (no hover there).
         (function warmPages() {
             var warmed = {};
+            // Revalidate (cache: 'no-cache' — a tiny 304 when nothing changed) so the copy in
+            // the browser's cache is the latest deploy: opening the page is then both instant
+            // and fresh, with no per-click cache-busting.
             function warm(u) {
                 if (warmed[u]) return; warmed[u] = 1;
-                try { var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l); } catch (e) {}
-                fetch(u, { priority: 'low' }).catch(function () {});
+                try { fetch(u, { cache: 'no-cache', priority: 'low' }).catch(function () {}); } catch (e) {}
             }
             var pages = [
-                'index.html', 'profile.html', 'seller-area.html',
-                'chats.html', 'cart-store.html', 'cart.html',
-                'buyer-profile.html', 'drafts.html',
-                'offers-received.html', 'saved.html', 'follows.html', 'product.html'
+                'index.html', 'feed.html', 'profile.html', 'seller-area.html',
+                'chats.html', 'cart-store.html', 'wishlist.html', 'cart.html',
+                'buyer-profile.html', 'drafts.html', 'offers-received.html', 'saved.html',
+                'follows.html', 'product-showcase.html', 'product.html', 'plans.html',
+                'events.html', 'my-events.html', 'upload-start.html'
             ];
             var run = function () { pages.forEach(warm); };
-            if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 2500 });
-            else setTimeout(run, 1000);
+            if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 3000 });
+            else setTimeout(run, 1500);
         })();
     </script>
     <script src="assets/didone-hairline.js"></script>

@@ -105,10 +105,15 @@
     // layer, so it holds still (and morphs if it differs) while the pages change
     // under it. Elsewhere, a lighter version in script: the page slides out on a
     // link tap and slides in on arrival.
-    var VT = !!(window.CSS && CSS.supports && document.startViewTransition && ('onpagereveal' in window));
+    // Inside the app's frame (phone-frame.html) the frame itself changes pages: the next page
+    // loads behind the current one and fades in over it. That is the one page transition
+    // there — no second one (slide, fade-out, delayed link) from the page on top of it.
+    var FRAMED = false;
+    try { FRAMED = window.self !== window.top; } catch (e) { FRAMED = true; }
+    var VT = !FRAMED && !!(window.CSS && CSS.supports && document.startViewTransition && ('onpagereveal' in window));
     var css = document.createElement('style');
     css.id = 'vero-motion-css';
-    css.textContent = VT ? (
+    css.textContent = FRAMED ? 'html .mo-h{opacity:0 !important}' : VT ? (
         '@view-transition{navigation:auto}' +
         '#siteHeader{view-transition-name:vero-header}' +
         '::view-transition-group(vero-header){animation-duration:.4s;animation-timing-function:' + EASE + ';z-index:2}' +
@@ -147,7 +152,7 @@
                 if (a.navigationType === 'traverse' && a.from && a.entry && a.from.index > a.entry.index) e.viewTransition.types.add('back');
             } catch (err) {}
         });
-    } else {
+    } else if (!FRAMED) {
         root.classList.add('mo-enter');
         setTimeout(function () { root.classList.remove('mo-enter'); }, 700);
         // Back / forward from the page cache: show the page again.
