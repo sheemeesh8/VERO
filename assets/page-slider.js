@@ -19,7 +19,7 @@
     // Art & Home shows its own pages in the same six cards (same order of roles: new, sale, then the shop's rooms, last the plans).
     var PAGES_ART = [
         { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/art-home.jpg', url: 'category.html?cat=art-new', h: .85 },
-        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/art-sale-poster.jpg', url: 'category.html?cat=art-sale', h: .85 },
+        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-sale.jpg?v=1', url: 'category.html?cat=art-sale', h: .85 },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slider-interiors.jpg?v=1', url: 'category.html?cat=interiors', h: .85 },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slider-sculpture.jpg?v=1', url: 'category.html?cat=sculpture', h: .85 },
         { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slider-wall-art.jpg?v=1', url: 'category.html?cat=wall-art', h: .85 },
