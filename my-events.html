@@ -49,16 +49,36 @@
   .me-pills button b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
   .me-pills button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .me-pills button.on b { color: #fff; }
-  .me-list .ev-card { margin-top: 14px; }
-  .me-list .ev-card:first-child { margin-top: 22px; }
-  .ev-card.past { opacity: .6; }
+  /* Each event as a poster: its photo, the date as a badge, the name over the picture. */
+  .me-list { margin-top: 22px; }
+  .pc { margin-top: 16px; border-radius: 22px; overflow: hidden; background: var(--ground); animation: pcIn .5s both; }
+  .pc.past { opacity: .62; }
+  @keyframes pcIn { from { opacity: 0; transform: translateY(10px); } }
+  .pc-pic { position: relative; display: block; height: 250px; background: #cfcdc8 center / cover; }
+  .pc-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.06) 35%, rgba(0,0,0,.64)); }
+  .pc-badge { position: absolute; z-index: 1; top: 14px; left: 14px; width: 58px; padding: 8px 0 7px; border-radius: 14px; background: rgba(255,255,255,.94); text-align: center; color: var(--ink); }
+  .pc-badge b { display: block; font-size: 24px; font-weight: 300; line-height: 1; }
+  .pc-badge span { display: block; margin-top: 3px; font-size: 8px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #6b665d; }
+  .pc-in { position: absolute; z-index: 1; top: 14px; right: 14px; padding: 6px 11px; border-radius: 999px; background: rgba(0,0,0,.5); color: #fff;
+    font-size: 8.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; }
+  .pc-ov { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 16px; color: #fff; }
+  .pc-ov small { display: block; font-size: 8.5px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; opacity: .88; }
+  .pc-ov h2 { margin-top: 5px; font-size: 24px; font-weight: 300; line-height: 1.1; }
+  .pc-ov p { margin-top: 6px; font-size: 11.5px; font-weight: 300; opacity: .92; }
+  .pc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 18px 6px; font-size: 11px; font-weight: 300; color: var(--muted); }
+  .pc-foot b { font-weight: 600; color: var(--ink); }
+  .pc-go { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #fff; text-decoration: none;
+    font-size: 8.5px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+  .pc-acts { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 8px 18px 16px; }
   .ev-lnk.quiet { color: #6e1f2a; border-bottom-color: rgba(110, 31, 42,.4); }
-  .ev-who.mine .ev-av { background: var(--ink); }
   .me-empty { margin-top: 22px; padding: 40px 26px; border-radius: 28px; background: var(--ground); text-align: center; }
   .me-empty p { margin: 0 auto 20px; max-width: 260px; font-size: 11.5px; font-weight: 300; line-height: 1.7; color: var(--muted); }
   .me-foot { margin-top: 30px; text-align: center; }
   html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.me-pills button) { border-radius: 999px !important; }
   html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .me-empty { border-radius: 28px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .pc { border-radius: 22px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.pc-badge) { border-radius: 14px !important; }
+  html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) :is(.pc-in, .pc-go) { border-radius: 999px !important; }
   html.is-embed .page-header { display: none; }
 </style>
 <link rel="stylesheet" href="assets/page-header.css?v=20261214c">
@@ -94,26 +114,36 @@
     function initials(n) { return String(n || '').replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
     function avBg(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return 'background:hsl(' + (h % 360) + ' 12% 34%)'; }
 
-    // An event as the Events page shows it: the host top right, the day, the name,
-    // hours and place, who's going, then the links.
+    // A photo for the poster: the event's own if it has one, else one from the site's pictures by kind of event.
+    var PICS = {
+        market: ['assets/hero/rail-unisex.jpg', 'assets/hero/home-rack.jpg', 'assets/hero/rail-women.jpg'],
+        fair:   ['assets/hero/art-canvas.jpg', 'assets/hero/home-art.jpg', 'assets/hero/shelf-home.jpg'],
+        meetup: ['assets/hero/whats-on.jpg', 'assets/hero/women-editorial.jpg', 'assets/hero/men-light.jpg'],
+        popup:  ['assets/hero/slider-events.jpg', 'assets/hero/men-blazer.jpg', 'assets/hero/women-dress.jpg']
+    };
+    function pic(e) {
+        if (e.img || e.photo || e.image) return e.img || e.photo || e.image;
+        var l = PICS[e.type] || PICS.popup, h = 0, k = String(e.id || e.title);
+        for (var i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
+        return l[h % l.length];
+    }
+
+    // An event as a poster: photo, date badge, kind · host, name, hours and place; under it who's going, Details, then the links.
     function item(e, i) {
       var d = E.parse(e.date), T = E.TYPES[e.type] || { name: 'Event', color: '#16150f' }, past = e.date < todayIso;
-      var r = past ? 'Been there' : rel(e.date), host = E.hostOf(e), pic = E.hostPic ? E.hostPic(e) : '';
+      var r = past ? 'Been there' : rel(e.date), host = E.hostOf(e);
       var href = 'event.html?id=' + encodeURIComponent(e.id), sellers = E.attendees(e).length;
-      return '<article class="ev-card in' + (past ? ' past' : '') + '" style="animation-delay:' + Math.min(i, 6) * 70 + 'ms">' +
-        '<div class="ev-who' + (e.own ? ' mine' : '') + '"><span class="ev-av"' + (pic || e.own ? '' : ' style="' + avBg(host) + '"') + '>' +
-          (pic ? '<img src="' + esc(pic) + '" alt="" loading="lazy">' : esc(initials(host))) + '</span>' +
-          '<span class="ev-who-t"><small>' + (e.own ? 'Hosted by you' : 'Hosted by') + '</small><b>' + esc(host) + '</b></span></div>' +
-        '<div class="ev-k"><i style="background:' + esc(T.color) + '"></i>' + esc(T.name) + (r ? ' · ' + esc(r) : '') + '</div>' +
-        '<div class="ev-day"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + ' · ' + E.DOW[d.getDay()] + '</span></div>' +
-        '<h2 class="ev-title"><a href="' + href + '" data-go="' + href + '">' + esc(e.title) + '</a></h2>' +
-        '<div class="ev-meta">' + esc(e.time || 'All day') + (e.place ? '<br>' + esc(e.place) : '') + '</div>' +
-        (e.blurb ? '<p class="ev-blurb">' + esc(e.blurb) + '</p>' : '') +
-        '<p class="ev-going"><b>' + E.goingCount(e) + '</b> ' + (past ? 'went' : 'going') + ' · <b>' + sellers + '</b> sellers with stalls</p>' +
-        '<div class="ev-acts">' +
+      return '<article class="pc' + (past ? ' past' : '') + '" style="animation-delay:' + Math.min(i, 6) * 70 + 'ms">' +
+        '<a class="pc-pic" href="' + href + '" data-go="' + href + '" style="background-image:url(\'' + esc(pic(e)) + '\')" aria-label="' + esc(e.title) + '">' +
+          '<span class="pc-badge"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + '</span></span>' +
+          (r ? '<span class="pc-in">' + esc(r) + '</span>' : '') +
+          '<span class="pc-ov"><small>' + esc(T.name) + ' · ' + esc(e.own ? 'Hosted by you' : host) + '</small><h2>' + esc(e.title) + '</h2>' +
+            '<p>' + esc(e.time || 'All day') + (e.place ? ' · ' + esc(e.place) : '') + '</p></span></a>' +
+        '<div class="pc-foot"><span><b>' + E.goingCount(e) + '</b> ' + (past ? 'went' : 'going') + ' · <b>' + sellers + '</b> sellers</span>' +
+          '<a class="pc-go" href="' + href + '" data-go="' + href + '">Details</a></div>' +
+        '<div class="pc-acts">' +
           (past ? '' : '<button type="button" class="ev-lnk" data-ics="' + esc(e.id) + '">Add to calendar</button>') +
           (!past && e.place ? '<a class="ev-lnk" href="' + esc(E.mapsUrl(e)) + '" target="_blank" rel="noopener">Directions</a>' : '') +
-          '<a class="ev-lnk" href="' + href + '" data-go="' + href + '">Details</a>' +
           (past || e.own ? '' : '<button type="button" class="ev-lnk quiet" data-notgoing="' + esc(e.id) + '">Not going</button>') +
         '</div></article>';
     }
