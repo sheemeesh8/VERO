@@ -149,6 +149,19 @@
         } catch (e) {}
     })();
 
+    // The event's picture: the one its host added, else a photo from the site's own pictures by kind of event.
+    var PICS = {
+        market: ['assets/hero/rail-unisex.jpg', 'assets/hero/home-rack.jpg', 'assets/hero/rail-women.jpg'],
+        fair:   ['assets/hero/art-canvas.jpg', 'assets/hero/home-art.jpg', 'assets/hero/shelf-home.jpg'],
+        meetup: ['assets/hero/whats-on.jpg', 'assets/hero/women-editorial.jpg', 'assets/hero/men-light.jpg'],
+        popup:  ['assets/hero/slider-events.jpg', 'assets/hero/men-blazer.jpg', 'assets/hero/women-dress.jpg']
+    };
+    function pic(e) {
+        if (e && e.img) return e.img;
+        var l = PICS[e && e.type] || PICS.popup;
+        return l[hash(e && (e.id || e.title)) % l.length];
+    }
+
     function mapsUrl(e) { return 'https://maps.google.com/?q=' + encodeURIComponent(e.place || e.title); }
 
     window.veroEvents = {
@@ -157,7 +170,7 @@
         all: all, on: on, upcoming: upcoming, byId: byId,
         addHosted: addHosted, removeHosted: removeHosted,
         booths: booths, setBooth: setBooth, attendees: attendees, hostOf: hostOf, hostPic: hostPic,
-        ics: ics, downloadIcs: downloadIcs, mapsUrl: mapsUrl,
+        ics: ics, downloadIcs: downloadIcs, mapsUrl: mapsUrl, pic: pic,
         isGoing: isGoing, setGoing: setGoing, goingCount: goingCount, mine: mine
     };
 })();

@@ -978,7 +978,7 @@
 
     <!-- Product data layer (shared across the site). -->
     <script src="collections.js"></script>
-    <script src="assets/events-data.js?v=3"></script>
+    <script src="assets/events-data.js?v=6"></script>
     <script src="assets/seg-digits.js?v=1"></script>
     <script src="assets/week-strip.js?v=1"></script>
     <script src="assets/event-cal.js?v=2"></script>
@@ -1717,12 +1717,12 @@
                 openDay = ds;
                 var p = ensurePop(), body = p.querySelector('.wop-body');
                 var d = E.parse(ds), n = Math.round((d - E.today()) / 864e5), rel = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n > 1 ? 'In ' + n + ' days' : '';
-                var pill = '<div class="wox-pill"><b>' + d.getDate() + '</b><span>' + E.DOWF[d.getDay()] + '<br>' + E.MONF[d.getMonth()] + (rel ? ' &middot; ' + rel : '') + '</span></div>';
+                var dayB = '<span class="wox-badge"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + '</span></span>' + (rel ? '<span class="wox-rel">' + rel + '</span>' : '');
                 var sl = list.slice(0, 2);
                 body.innerHTML = (sl.length > 1 ? '<div class="wox-sl">' : '') + sl.map(function (e, i) {
                         var going = E.isGoing(e.id);
-                        return '<article class="wox-e" data-id="' + esc2(e.id) + '"><div class="wox-hd"><small>' + esc2((E.TYPES[e.type] || {}).name || 'Event') + ' &middot; hosted by ' + esc2(E.hostOf(e)) + '</small>' +
-                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + esc2([e.time, e.place].filter(Boolean).join(' · ')) + '</p></div>' + pill + '<div class="wox-bd">' +
+                        return '<article class="wox-e" data-id="' + esc2(e.id) + '"><div class="wox-hd" style="background-image:url(\'' + esc2(E.pic(e)) + '\')">' + dayB + '<div class="wox-ov"><small>' + esc2((E.TYPES[e.type] || {}).name || 'Event') + ' &middot; ' + (e.own ? 'hosted by you' : 'hosted by ' + esc2(E.hostOf(e))) + '</small>' +
+                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + esc2([e.time, e.place].filter(Boolean).join(' · ')) + '</p></div></div><div class="wox-bd">' +
                             (list.length === 1 && e.blurb ? '<p class="b">' + esc2(e.blurb) + '</p>' : '') +
                             '<div class="wox-act"><button type="button" class="wox-go' + (going ? ' on' : '') + '" aria-pressed="' + going + '">' + (going ? 'Going' : 'I&rsquo;m going') + '</button>' +
                             '<button type="button" class="wox-ic" data-ics aria-label="Add to calendar">' + IC.cal + '</button>' +
@@ -2564,19 +2564,27 @@
     .wop-b:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9):active { transform: scale(.98); }
     .wop-solid:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { background: #16150f; color: #fff; }
 
-    /* Popup layout D: black head, overlapping white date strip */
-    .wop-p { padding: 0 !important; }
+    /* Popup, as a poster: the event's photo with the date as a badge and the name over it (the same card as My events) */
+    .wop-p { padding: 0 !important; border-radius: 22px !important; }
     .wop .wox-e { border-top: 0; padding: 0; }
-    .wop .wox-hd { background: #16150f; color: #fff; padding: 26px 24px 54px; }
-    .wop .wox-e + .wox-e .wox-hd { padding-bottom: 26px; margin-top: 8px; }
-    .wop .wox-hd small { color: #d9b4bb; }
-    .wop .wox-hd .m { color: rgba(255,255,255,.65); opacity: 1; margin-top: 4px; }
-    .wop .wox-hd h3:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { font-size: 30px; }
-    .wox-pill:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { border-radius: 0 !important; }
-    .wox-pill { margin: -30px 16px 0; position: relative; background: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 24px -10px rgba(0,0,0,.4); animation: woxPill .6s .15s cubic-bezier(.22,1,.36,1) backwards; }
-    .wox-pill b { font-size: 36px; font-weight: 200; line-height: 1; color: #16150f; }
-    .wox-pill span { font-size: 9px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: rgba(22,21,15,.6); text-align: right; line-height: 1.8; }
-    @keyframes woxPill { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .wop .wox-hd { position: relative; height: 260px; display: flex; align-items: flex-end; background: #cfcdc8 center / cover; color: #fff; }
+    .wop .wox-hd::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.06) 35%, rgba(0,0,0,.66)); }
+    .wop .wox-e + .wox-e .wox-hd { margin-top: 0; }
+    .wop .wox-ov { position: relative; z-index: 1; padding: 0 22px 18px; }
+    .wop .wox-hd small { color: #fff; opacity: .88; }
+    .wop .wox-hd .m { color: #fff; opacity: .92; margin-top: 6px; }
+    .wop .wox-hd h3:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { font-size: 28px; font-weight: 300; line-height: 1.1; margin-top: 5px; }
+    .wox-badge, .wox-rel { position: absolute; z-index: 1; top: 14px; }
+    .wox-badge { left: 14px; width: 58px; padding: 8px 0 7px; background: rgba(255,255,255,.94); color: #16150f; text-align: center; }
+    .wox-badge b { display: block; font-size: 24px; font-weight: 300; line-height: 1; }
+    .wox-badge span { display: block; margin-top: 3px; font-size: 8px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #6b665d; }
+    .wox-rel { right: 14px; padding: 6px 11px; background: rgba(0,0,0,.5); color: #fff; font-size: 8.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .wox-badge { border-radius: 14px !important; }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .wox-rel { border-radius: 999px !important; }
+    .wop-p { overflow: auto; }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .wop-p { border-radius: 22px !important; }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .wop-p .wop-b:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) { border-radius: 999px !important; }
+    .wop-foot { border-radius: 0 0 22px 22px; }
     .wop .wox-bd { padding: 16px 24px 8px; }
     .wop .wox-bd .b { margin: 0 0 14px; color: rgba(22,21,15,.6); opacity: 1; }
     .wop-foot { margin: 14px 0 0 !important; }

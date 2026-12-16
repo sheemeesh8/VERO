@@ -242,6 +242,14 @@ h3, h4, h5, h6, p,
         html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4) .ck-acts .set { border-radius: 999px !important; }
         .eh-err { min-height: 18px; margin-top: 4px; font-size: 11px; color: #6e1f2a; font-weight: 400; }
         /* The review: the event as the calendar will show it. */
+        .eh-photo { position: relative; width: 100%; height: 150px; display: grid; place-items: center; margin-top: 8px; border: 1px dashed #cfcac2; border-radius: 16px; background: #f6f5f2 center / cover no-repeat; color: #16150f; cursor: pointer; overflow: hidden; }
+        .eh-photo b { display: block; font-size: 11px; font-weight: 500; letter-spacing: 2.4px; text-transform: uppercase; }
+        .eh-photo small { display: block; margin-top: 6px; font-size: 11px; font-weight: 300; color: #6b665d; letter-spacing: 0; text-transform: none; }
+        .eh-photo.has { border-style: solid; border-color: transparent; }
+        .eh-photo.has .eh-photo-t { display: none; }
+        .eh-photo-x { margin-top: 8px; padding: 0 0 2px; border: 0; border-bottom: 1px solid rgba(110,31,42,.4); background: none; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #6e1f2a; cursor: pointer; }
+        .eh-pic { width: 100%; height: 150px; margin-bottom: 18px; border-radius: 16px; background: #ddd center / cover; }
+        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .eh-photo, html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .eh-pic { border-radius: 16px !important; background-size: cover !important; background-position: center !important; }
         .eh-review { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 0; }
         .eh-date { width: 72px; padding: 10px 0 9px; border: 1px solid rgba(27,25,22,0.32); }
         .eh-date b { display: block; font-family: 'Arimo', 'Inter', sans-serif; font-size: 32px; font-weight: 300; line-height: 1; }
@@ -320,7 +328,10 @@ h3, h4, h5, h6, p,
                     <p class="pu-sub">A line or two on what people will find there. Optional.</p>
                     <div class="pu-fill">
                         <div class="pu-field"><label for="ehBlurb">Description</label><textarea id="ehBlurb" rows="3" maxlength="280" placeholder="e.g. Twenty stalls of vintage, records and homeware"></textarea></div>
-                        <span></span>
+                        <div class="pu-field"><label>Photo</label>
+                            <input id="ehFile" type="file" accept="image/*" hidden>
+                            <button type="button" class="eh-photo" id="ehPhoto"><span class="eh-photo-t"><b>Add a photo</b><small>It heads your event on the calendar. Optional.</small></span></button>
+                            <button type="button" class="eh-photo-x" id="ehPhotoX" hidden>Remove photo</button></div>
                     </div>
                 </section>
 
@@ -346,7 +357,7 @@ h3, h4, h5, h6, p,
         </div>
     </div>
 
-    <script src="assets/events-data.js?v=3"></script>
+    <script src="assets/events-data.js?v=6"></script>
     <script>
     (function hostEvent() {
         var E = window.veroEvents;
@@ -468,6 +479,32 @@ h3, h4, h5, h6, p,
             document.addEventListener('click', function (e) { var b = e.target.closest('[data-clock]'); if (b) open(b); });
         })();
 
+
+        // The event's photo: picked from the phone, shrunk to fit the device's storage, kept as a data URL.
+        var photo = '';
+        function setPhoto(u) {
+            photo = u || '';
+            $('ehPhoto').classList.toggle('has', !!photo); $('ehPhoto').style.backgroundImage = photo ? 'url(' + photo + ')' : '';
+            $('ehPhotoX').hidden = !photo;
+        }
+        $('ehPhoto').addEventListener('click', function () { $('ehFile').click(); });
+        $('ehPhotoX').addEventListener('click', function () { $('ehFile').value = ''; setPhoto(''); });
+        $('ehFile').addEventListener('change', function () {
+            var f = this.files && this.files[0]; if (!f) return;
+            var rd = new FileReader();
+            rd.onload = function () {
+                var im = new Image();
+                im.onload = function () {
+                    var W = 900, k = Math.min(1, W / im.width), c = document.createElement('canvas');
+                    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+                    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                    setPhoto(c.toDataURL('image/jpeg', .8));
+                };
+                im.src = rd.result;
+            };
+            rd.readAsDataURL(f);
+        });
+
         function err(i, msg) { var el = document.querySelector('[data-err="' + i + '"]'); if (el) el.textContent = msg; }
         function val(id) { return $(id).value.trim(); }
         function hours() { var f = val('ehFrom'), t = val('ehTo'); return f && t ? f + '–' + t : (f || 'All day'); }
@@ -490,7 +527,7 @@ h3, h4, h5, h6, p,
 
         function renderReview() {
             var d = E.parse(val('ehDate')), T = E.TYPES[kind] || {}, b = val('ehBlurb');
-            $('ehReview').innerHTML =
+            $('ehReview').innerHTML = (photo ? '<div class="eh-pic" style="background-image:url(' + photo + ')"></div>' : '') +
                 '<div class="eh-date"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + '</span></div>' +
                 '<div class="eh-type"><i style="background:' + T.color + '"></i>' + esc(T.name) + '</div>' +
                 '<div class="eh-name">' + esc(val('ehTitle')) + '</div>' +
@@ -519,7 +556,7 @@ h3, h4, h5, h6, p,
 
         // Leaving half-way asks first, so nothing typed is lost by accident.
         $('puClose').addEventListener('click', function () {
-            var started = val('ehTitle') || kind || val('ehPlace') || val('ehBlurb');
+            var started = val('ehTitle') || kind || val('ehPlace') || val('ehBlurb') || photo;
             if (started && !confirm('Leave without publishing? What you entered will be lost.')) return;
             location.href = 'events.html';
         });
@@ -528,7 +565,7 @@ h3, h4, h5, h6, p,
             for (var i = 0; i < 3; i++) if (!check(i)) { step = i; show(); return; }
             var id = 'u' + Date.now(), date = val('ehDate');
             var ok = E.addHosted({ id: id, title: val('ehTitle'), date: date, type: kind, time: hours(),
-                place: val('ehPlace'), blurb: val('ehBlurb') || undefined, own: true });
+                place: val('ehPlace'), blurb: val('ehBlurb') || undefined, img: photo || undefined, own: true });
             if (!ok) { alert('This device is out of space, so the event could not be saved.'); return; }
             location.href = 'listing-done.html?state=event&id=' + encodeURIComponent(id);
         });
