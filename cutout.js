@@ -45,8 +45,8 @@
    sits on the card's own ground instead of a square of a slightly different grey. */
 const VERO_CUTOUT_W = 1020;
 const VERO_CUTOUT_H = 1500;
-/* The piece fills this share of the frame, centred, with even air around it. */
-const VERO_CUTOUT_FILL = 0.84;
+/* The piece fills this share of the frame (its longer side against the matching side of the card), centred, with even air around it. */
+const VERO_CUTOUT_FILL = 0.75;
 /* A watch is zoomed to its head: the case spans this share of the frame's width
    (about three quarters; the strap runs off the edges and is cropped by the frame). */
 const VERO_CUTOUT_WATCH_HEAD = 0.75;
