@@ -1,0 +1,102 @@
+/* moravchick — scroll-driven "rising hill" gradient (a vanilla port of Scroll Gradient Reveal).
+   VeroScrollReveal(track, stage, opts): `track` is the tall wrapper, `stage` the sticky full-screen
+   panel inside it. A WebGL canvas behind the panel's content starts as `beforeColor`; as the page
+   scrolls a soft hill of the gradient colours rises from the bottom and fills the screen with
+   `afterColor`. The content (stage children, except the canvas) fades in at the end.
+   Without WebGL it falls back to a plain colour fade. */
+(function () {
+    'use strict';
+    var MAX = 8;
+    var clamp01 = function (v) { return Math.min(1, Math.max(0, v)); };
+    var smooth = function (a, b, v) { var t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+    var revealOf = function (raw) { return clamp01(raw / 0.85); };
+    var cctx = null;
+    function toRGB(input) {
+        var str = String(input || '#000').trim();
+        if (!cctx) cctx = document.createElement('canvas').getContext('2d');
+        if (cctx) { cctx.fillStyle = '#000'; cctx.fillStyle = str; str = String(cctx.fillStyle); }
+        if (str.charAt(0) === '#') { var n = parseInt(str.slice(1, 7), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+        var m = str.match(/[\d.]+/g);
+        return m && m.length >= 3 ? [+m[0] / 255, +m[1] / 255, +m[2] / 255] : [0, 0, 0];
+    }
+    var VERT = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
+    var FRAG = 'precision highp float;uniform vec2 uRes;uniform float uP;uniform vec3 uCol[' + MAX + '];uniform float uCount;uniform float uAmp;uniform float uWidth;uniform float uCenter;uniform float uBand;uniform float uGrain;' +
+        'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
+        'vec3 ramp(float t){float seg=t*(uCount-1.0);vec3 c=uCol[0];for(int i=1;i<' + MAX + ';i++){if(float(i)<uCount){float k=clamp(seg-float(i-1),0.0,1.0);c=mix(c,uCol[i],k);}}return c;}' +
+        'void main(){vec2 uv=gl_FragCoord.xy/uRes;float p=clamp(uP,0.0,1.0);float g=clamp(p/0.5,0.0,1.0);float grow=1.0-(1.0-g)*(1.0-g);' +
+        'float rise=p*p*(3.0-2.0*p);rise=pow(rise,1.35);float aspect=uRes.x/uRes.y;float w=uWidth*clamp(1.6/aspect,1.0,1.9);' +
+        'float a=(uv.x-uCenter)/max(w,0.01);float bell=exp(-a*a);float edge=rise*(1.0+uBand+0.02)+uAmp*grow*bell;' +
+        'float t=clamp((edge-uv.y)/max(uBand,0.001),0.0,1.0);t=t*t*(3.0-2.0*t);vec3 col=ramp(t);' +
+        'col+=(hash(gl_FragCoord.xy+fract(uP*97.0))-0.5)*(uGrain/255.0);gl_FragColor=vec4(col,1.0);}';
+
+    function sh(gl, type, src) { var s = gl.createShader(type); if (!s) return null; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; } return s; }
+    function initGL(canvas) {
+        var gl = canvas.getContext('webgl', { antialias: false, alpha: false, premultipliedAlpha: false });
+        if (!gl) return null;
+        var vs = sh(gl, gl.VERTEX_SHADER, VERT), fs = sh(gl, gl.FRAGMENT_SHADER, FRAG), prog = vs && fs ? gl.createProgram() : null;
+        if (!prog) return null;
+        gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+        gl.useProgram(prog);
+        var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        var loc = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        var u = {}; ['uRes', 'uP', 'uCol', 'uCount', 'uAmp', 'uWidth', 'uCenter', 'uBand', 'uGrain'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+        return { gl: gl, u: u };
+    }
+
+    window.VeroScrollReveal = function (track, stage, o) {
+        o = o || {};
+        var before = o.beforeColor || '#ffffff', after = o.afterColor || '#0f0f0e';
+        var list = [before].concat((o.gradient || []).slice(0, MAX - 2), [after]);
+        var amp = o.waveHeight == null ? 0.6 : o.waveHeight, wid = o.waveWidth == null ? 0.25 : o.waveWidth, pos = o.wavePosition == null ? 0.5 : o.wavePosition;
+        var soft = o.softness == null ? 0.38 : o.softness, grain = o.grain == null ? 4 : o.grain, smoothness = o.smoothness == null ? 0.12 : o.smoothness;
+        var canvas = document.createElement('canvas');
+        canvas.setAttribute('aria-hidden', 'true');
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;pointer-events:none';
+        stage.insertBefore(canvas, stage.firstChild);
+        var content = [].filter.call(stage.children, function (c) { return c !== canvas; });
+        var g = initGL(canvas), colors = new Float32Array(MAX * 3);
+        list.forEach(function (c, i) { colors.set(toRGB(c), i * 3); });
+        var rgbB = toRGB(before), rgbA = toRGB(after);
+        var shown = 0, target = 0, raf = 0, visible = true;
+        var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function draw() {
+            var reveal = revealOf(shown);
+            if (!g) {
+                var m = function (i) { return Math.round((rgbB[i] + (rgbA[i] - rgbB[i]) * reveal) * 255); };
+                stage.style.background = 'rgb(' + m(0) + ',' + m(1) + ',' + m(2) + ')'; return;
+            }
+            var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            var w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+            if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+            var c = g.gl, u = g.u;
+            c.viewport(0, 0, w, h); c.uniform2f(u.uRes, w, h); c.uniform1f(u.uP, reveal); c.uniform3fv(u.uCol, colors);
+            c.uniform1f(u.uCount, list.length); c.uniform1f(u.uAmp, amp); c.uniform1f(u.uWidth, wid); c.uniform1f(u.uCenter, pos);
+            c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.drawArrays(c.TRIANGLES, 0, 3);
+        }
+        function text() {
+            var reveal = revealOf(shown), inn = smooth(0.7, 1.0, reveal);
+            content.forEach(function (el) { el.style.opacity = String(inn); el.style.transform = inn < 1 ? 'translateY(' + ((1 - inn) * 24) + 'px)' : ''; el.style.pointerEvents = inn > 0.5 ? '' : 'none'; });
+            if (o.onProgress) o.onProgress(reveal, inn);
+        }
+        function read() {
+            var r = track.getBoundingClientRect(), total = r.height - stage.offsetHeight;
+            target = total > 0 ? clamp01(-r.top / total) : 0;
+        }
+        function tick() {
+            raf = 0;
+            var k = reduce ? 1 : 1 - clamp01(smoothness) * 0.9, d = target - shown;
+            shown = Math.abs(d) < 0.0005 ? target : shown + d * k;
+            draw(); text();
+            if (shown !== target) raf = requestAnimationFrame(tick);
+        }
+        function kick() { if (!visible) return; read(); if (!raf) raf = requestAnimationFrame(tick); }
+        if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) kick(); }).observe(track);
+        if ('ResizeObserver' in window) new ResizeObserver(function () { draw(); kick(); }).observe(stage);
+        canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); g = null; canvas.style.display = 'none'; draw(); });
+        window.addEventListener('scroll', kick, { passive: true });
+        window.addEventListener('resize', kick);
+        read(); shown = target; tick();
+    };
+})();
