@@ -59,7 +59,10 @@
     hero.className = 'lh-hero lh-photo'; hero.id = 'lhHero';
     hero.innerHTML =
         // The hero's film (flowing fabric), the same on both pages — see syncFilm below.
-        '<div class="lh-pic" aria-hidden="true" style="background-image:url(\'' + C.img + '\')"></div>' +
+        // Chronograph look: the same film four times, each a moment behind the last and fainter, so every movement leaves its trail.
+        '<div class="lh-film" aria-hidden="true">' + [0, 0.22, 0.44, 0.66].map(function (off, k) {
+            return '<video class="lh-vid" data-off="' + off + '" data-k="' + k + '" src="assets/hero/list-hero.mp4?v=1"' + (k ? '' : ' poster="assets/hero/list-hero-poster.jpg?v=1"') + ' muted loop playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>';
+        }).join('') + '</div>' +
         // In the middle: the title (Cart / Wishlist), a short line under it, a slider that
         // fades through the figures of this list, and under it the Cart / Wishlist switch.
         '<div class="lh-brand">' +
@@ -83,18 +86,21 @@
     // Both pages play the same loop, and each sets it to the moment the wall clock
     // gives (now, modulo the film's length). So switching between Cart and Wishlist
     // never starts it over: the other page picks the film up exactly where it was.
-    var film = hero.querySelector('.lh-vid');
+    var layers = [].slice.call(hero.querySelectorAll('.lh-vid')), film = layers[0];
     if (film) {
         var stillFilm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        film.muted = true; film.defaultMuted = true;
+        layers.forEach(function (v) { v.muted = true; v.defaultMuted = true; });
         var syncFilm = function () {
-            var d = film.duration;
-            if (!d || !isFinite(d)) return;
-            var t = (Date.now() / 1000) % d;
-            if (Math.abs(film.currentTime - t) > 0.12) { try { film.currentTime = t; } catch (e) {} }
-            if (!stillFilm) { var p = film.play(); if (p && p.catch) p.catch(function () {}); }
+            layers.forEach(function (v) {
+                var d = v.duration;
+                if (!d || !isFinite(d)) return;
+                var off = parseFloat(v.getAttribute('data-off')) || 0;
+                var t = (((Date.now() / 1000 - off) % d) + d) % d;
+                if (Math.abs(v.currentTime - t) > 0.12) { try { v.currentTime = t; } catch (e) {} }
+                if (!stillFilm) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+            });
         };
-        if (film.readyState >= 1) syncFilm(); else film.addEventListener('loadedmetadata', syncFilm, { once: true });
+        layers.forEach(function (v) { if (v.readyState >= 1) syncFilm(); else v.addEventListener('loadedmetadata', syncFilm, { once: true }); });
         // A slow start or a stall can leave it behind the clock: every few seconds, if it
         // has drifted by more than a few frames, put it back on time.
         var lastCheck = 0;
