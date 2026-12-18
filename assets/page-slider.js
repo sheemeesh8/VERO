@@ -85,22 +85,26 @@
         }
         function sizeWins() { var k = ws(); cards.forEach(function (c) { var f = c.querySelector('.pgs-win'); if (f && !c.classList.contains('win-open')) f.style.transform = 'scale(' + k.toFixed(4) + ')'; }); }
         function center(i) { var c = cards[i]; return c.offsetLeft + c.offsetWidth / 2 - rail.clientWidth / 2; }
+        // The page's name goes down behind the photo as soon as the slider moves, and only once the
+        // slide has arrived (the swipe has stopped) does the new name rise up from behind it.
+        var capT = 0, want = 0;
+        function commitCap() {
+            var i = want, p = PAGES[i], first = cur < 0, changed = i !== cur;
+            cap.style.setProperty('--dir', i > cur ? 1 : -1); cur = i;
+            if (changed) {
+                // Tell the feed which page is in front, so the pieces slider under it can follow.
+                window.__pgsCur = p.url; try { window.dispatchEvent(new CustomEvent('vero:page', { detail: { i: i, url: p.url, t: p.t } })); } catch (e) {}
+                el.querySelector('.pgs-n').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
+                el.querySelector('.pgs-go').textContent = p.t + ' \u2192';
+            }
+            if (first || reduce) { cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t; cap.classList.remove('out'); return; }
+            cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t;
+            cap.classList.remove('in'); void cap.offsetWidth; cap.classList.remove('out');   // rises from behind the photo
+        }
         function setCap(i) {
-            if (i === cur) return;
-            var first = cur < 0; cap.style.setProperty('--dir', i > cur ? 1 : -1); cur = i;
-            var p = PAGES[i];
-            // Tell the feed which page is in front, so the pieces slider under it can follow.
-            window.__pgsCur = p.url; try { window.dispatchEvent(new CustomEvent('vero:page', { detail: { i: i, url: p.url, t: p.t } })); } catch (e) {}
-            el.querySelector('.pgs-n').textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
-            el.querySelector('.pgs-go').textContent = p.t + ' →';
-            if (first || reduce) { cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t; return; }
-            cap.classList.add('out');
-            setTimeout(function () {
-                if (cur !== i) return;
-                cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t;
-                cap.classList.remove('out'); cap.classList.add('in');
-                void cap.offsetWidth; cap.classList.remove('in');
-            }, 180);
+            want = i;
+            if (cur < 0 || reduce) { commitCap(); return; }
+            if (i !== cur || cap.classList.contains('out')) { cap.classList.add('out'); clearTimeout(capT); capT = setTimeout(commitCap, 170); }
         }
         // The entrance: a zoom parallax. As the slider scrolls into view the photos start enlarged and
         // lowered, the outer ones more than the middle one, and settle into their places (scroll-linked).
