@@ -1202,6 +1202,12 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vero-drawer-nav a.vd-moderow.is-on { font-weight: 600; }
         .vd-e .vero-drawer-nav a.vd-moderow.is-on .vd-ch { visibility: hidden; position: relative; }
         .vd-e .vero-drawer-nav a.vd-moderow.is-on::after { content: ""; width: 7px; height: 7px; border-radius: 50% !important; clip-path: circle(50%); background: #1b1916; margin-left: -20px; margin-right: 5px; }
+        /* Guiding underline, as on the tabs and buttons: no row lines, a short wine-red line under the label of the mode you're in. */
+        html body #veroDrawer .vero-drawer-nav a.vd-row { border-radius: 0 !important; border: 0 !important; box-shadow: none !important; background: none !important; }
+        .vd-e .vero-drawer-nav a.vd-moderow.is-on { font-weight: 500; }
+        .vd-e .vero-drawer-nav a.vd-moderow.is-on .vd-ch { visibility: visible; }
+        .vd-e .vero-drawer-nav a.vd-moderow.is-on::after { content: none; }
+        .vd-e .vero-drawer-nav a.vd-moderow.is-on > span { padding-bottom: 5px; border-bottom: 1.5px solid #6e1f2a; }
         .vd-e .vd-ic { flex: none; width: 19px; height: 19px; }
         /* Foot */
         .vd-e .vero-drawer-social { padding-top: 22px; }
