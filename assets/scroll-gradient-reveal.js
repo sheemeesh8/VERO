@@ -82,7 +82,8 @@
         }
         function read() {
             var r = track.getBoundingClientRect(), total = r.height - stage.offsetHeight;
-            target = total > 0 ? clamp01(-r.top / total) : 0;
+            var lead = (o.lead || 0) * (window.innerHeight || 800);   // start rising before the panel is pinned
+            target = total > 0 ? clamp01((-r.top + lead) / (total + lead)) : 0;
         }
         function tick() {
             raf = 0;
