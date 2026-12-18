@@ -59,10 +59,7 @@
     hero.className = 'lh-hero lh-photo'; hero.id = 'lhHero';
     hero.innerHTML =
         // The hero's film (flowing fabric), the same on both pages — see syncFilm below.
-        // Chronograph look: the same film four times, each a moment behind the last and fainter, so every movement leaves its trail.
-        '<div class="lh-film" aria-hidden="true">' + [0, 0.22, 0.44, 0.66].map(function (off, k) {
-            return '<video class="lh-vid" data-off="' + off + '" data-k="' + k + '" src="assets/hero/list-hero.mp4?v=1"' + (k ? '' : ' poster="assets/hero/list-hero-poster.jpg?v=1"') + ' muted loop playsinline preload="auto" disablepictureinpicture tabindex="-1"></video>';
-        }).join('') + '</div>' +
+        '<div class="lh-pic" aria-hidden="true" style="background-image:url(\'' + C.img + '\')"></div>' +
         // In the middle: the title (Cart / Wishlist), a short line under it, a slider that
         // fades through the figures of this list, and under it the Cart / Wishlist switch.
         '<div class="lh-brand">' +
