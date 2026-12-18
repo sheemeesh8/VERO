@@ -59,31 +59,36 @@
         var g = initGL(canvas), colors = new Float32Array(MAX * 3);
         list.forEach(function (c, i) { colors.set(toRGB(c), i * 3); });
         var rgbB = toRGB(before), rgbA = toRGB(after);
+        var colorsX = new Float32Array(MAX * 3);   // the same ramp reversed: for the way out, a hill of the first colour rises through the panel
+        list.slice().reverse().forEach(function (c, i) { colorsX.set(toRGB(c), i * 3); });
         var shown = 0, target = 0, raf = 0, visible = true;
         var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
         function draw() {
-            var reveal = revealOf(shown);
+            var ex = Math.max(0, shown - 1), reveal = ex > 0 ? ex : revealOf(Math.min(shown, 1));
             if (!g) {
-                var m = function (i) { return Math.round((rgbB[i] + (rgbA[i] - rgbB[i]) * reveal) * 255); };
+                var m = function (i) { return Math.round((ex > 0 ? rgbA[i] + (rgbB[i] - rgbA[i]) * ex : rgbB[i] + (rgbA[i] - rgbB[i]) * reveal) * 255); };
                 stage.style.background = 'rgb(' + m(0) + ',' + m(1) + ',' + m(2) + ')'; return;
             }
             var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             var w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
             if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
             var c = g.gl, u = g.u;
-            c.viewport(0, 0, w, h); c.uniform2f(u.uRes, w, h); c.uniform1f(u.uP, reveal); c.uniform3fv(u.uCol, colors);
+            c.viewport(0, 0, w, h); c.uniform2f(u.uRes, w, h); c.uniform1f(u.uP, reveal); c.uniform3fv(u.uCol, ex > 0 ? colorsX : colors);
             c.uniform1f(u.uCount, list.length); c.uniform1f(u.uAmp, amp); c.uniform1f(u.uWidth, wid); c.uniform1f(u.uCenter, pos);
             c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.drawArrays(c.TRIANGLES, 0, 3);
         }
         function text() {
-            var reveal = revealOf(shown), inn = smooth(0.8, 1.0, reveal);
+            var ex = Math.max(0, shown - 1), reveal = revealOf(Math.min(shown, 1)), inn = smooth(0.8, 1.0, reveal) * (1 - smooth(0, 0.45, ex));
             content.forEach(function (el) { el.style.opacity = String(inn); el.style.transform = inn < 1 ? 'translateY(' + ((1 - inn) * 24) + 'px)' : ''; el.style.pointerEvents = inn > 0.5 ? '' : 'none'; });
             if (o.onProgress) o.onProgress(reveal, inn);
         }
         function read() {
-            var r = track.getBoundingClientRect(), total = r.height - stage.offsetHeight;
-            var lead = (o.lead || 0) * (window.innerHeight || 800);   // start rising before the panel is pinned
-            target = total > 0 ? clamp01((-r.top + lead) / (total + lead)) : 0;
+            var r = track.getBoundingClientRect(), vh = window.innerHeight || 800, exitLen = (o.exit || 0) * vh;
+            var total = r.height - stage.offsetHeight - exitLen;
+            var lead = (o.lead || 0) * vh;   // start rising before the panel is pinned
+            var sc = -r.top + lead;
+            target = total > 0 ? clamp01(sc / (total + lead)) : 0;
+            if (exitLen > 0 && total > 0) target += clamp01((-r.top - total) / exitLen);
         }
         function tick() {
             raf = 0;
