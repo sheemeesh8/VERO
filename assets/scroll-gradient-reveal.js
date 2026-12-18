@@ -76,7 +76,7 @@
             c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.drawArrays(c.TRIANGLES, 0, 3);
         }
         function text() {
-            var reveal = revealOf(shown), inn = smooth(0.7, 1.0, reveal);
+            var reveal = revealOf(shown), inn = smooth(0.3, 0.7, reveal);
             content.forEach(function (el) { el.style.opacity = String(inn); el.style.transform = inn < 1 ? 'translateY(' + ((1 - inn) * 24) + 'px)' : ''; el.style.pointerEvents = inn > 0.5 ? '' : 'none'; });
             if (o.onProgress) o.onProgress(reveal, inn);
         }

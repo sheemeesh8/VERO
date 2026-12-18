@@ -60,7 +60,7 @@
         cap.style.setProperty('--dir', 1);
         // The title comes into its place when the slider scrolls into view.
         if (!reduce && 'IntersectionObserver' in window) {
-            cap.classList.add('pre');
+            measureGap(); cap.classList.add('pre');
             var io = new IntersectionObserver(function (es) {
                 if (!es.some(function (e) { return e.isIntersecting; })) return;
                 io.disconnect();
@@ -89,7 +89,7 @@
         // slide has arrived (the swipe has stopped) does the new name rise up from behind it.
         var capT = 0, want = 0;
         function commitCap() {
-            var i = want, p = PAGES[i], first = cur < 0, changed = i !== cur;
+            var i = want, p = PAGES[i], first = cur < 0, changed = i !== cur; measureGap();
             cap.style.setProperty('--dir', i > cur ? 1 : -1); cur = i;
             if (changed) {
                 // Tell the feed which page is in front, so the pieces slider under it can follow.
@@ -101,10 +101,17 @@
             cap.querySelector('.pgs-e').textContent = p.e; cap.querySelector('.pgs-t').textContent = p.t;
             cap.classList.remove('in'); void cap.offsetWidth; cap.classList.remove('out');   // rises from behind the photo
         }
+        // How far the photo's top edge is below the name: the name travels that far, and is cut off there.
+        function measureGap() {
+            var c = cards[want < 0 ? 0 : want]; if (!c) return;
+            var g = c.getBoundingClientRect().top - cap.getBoundingClientRect().bottom;
+            cap.style.setProperty('--cg', Math.max(0, Math.round(g)) + 'px');
+        }
+        window.addEventListener('resize', function () { if (!cap.classList.contains('out')) measureGap(); });
         function setCap(i) {
-            want = i;
+            want = i; if (!cap.classList.contains('out')) measureGap();
             if (cur < 0 || reduce) { commitCap(); return; }
-            if (i !== cur || cap.classList.contains('out')) { cap.classList.add('out'); clearTimeout(capT); capT = setTimeout(commitCap, 170); }
+            if (i !== cur || cap.classList.contains('out')) { cap.classList.add('out'); clearTimeout(capT); capT = setTimeout(commitCap, 470); }
         }
         // The entrance: a zoom parallax. As the slider scrolls into view the photos start enlarged and
         // lowered, the outer ones more than the middle one, and settle into their places (scroll-linked).
