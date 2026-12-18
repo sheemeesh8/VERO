@@ -111,7 +111,7 @@
         function setCap(i) {
             want = i; if (!cap.classList.contains('out')) measureGap();
             if (cur < 0 || reduce) { commitCap(); return; }
-            if (i !== cur || cap.classList.contains('out')) { cap.classList.add('out'); clearTimeout(capT); capT = setTimeout(commitCap, 470); }
+            if (i !== cur || cap.classList.contains('out')) { cap.classList.add('out'); clearTimeout(capT); capT = setTimeout(commitCap, 280); }
         }
         // The entrance: a zoom parallax. As the slider scrolls into view the photos start enlarged and
         // lowered, the outer ones more than the middle one, and settle into their places (scroll-linked).
