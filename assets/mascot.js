@@ -61,6 +61,9 @@
     '.mk-say.on{opacity:1;transform:translateX(-50%) scale(1);}' +
     /* peeking from a side / from the bottom edge */
     '.mk.peek .mk-shadow{display:none}' +
+    /* peeking from a side he is turned 90deg: keep his words upright */
+    '.mk.pk-l .mk-say{margin-bottom:44px;transform:translateX(-50%) rotate(-90deg) scale(.8)}.mk.pk-l .mk-say.on{transform:translateX(-50%) rotate(-90deg) scale(1)}' +
+    '.mk.pk-r .mk-say{margin-bottom:44px;transform:translateX(-50%) rotate(90deg) scale(.8)}.mk.pk-r .mk-say.on{transform:translateX(-50%) rotate(90deg) scale(1)}' +
     '';
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -171,7 +174,7 @@
         },
         peekSide: function () {
             var left = Math.random() < 0.5, w = vw();
-            el.classList.add('peek'); show();
+            el.classList.add('peek', left ? 'pk-l' : 'pk-r'); show();
             el.style.bottom = 'auto';
             y = rnd(vh() * 0.25, vh() * 0.6);
             el.style.top = '0px';
