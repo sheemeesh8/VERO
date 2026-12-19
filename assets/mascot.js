@@ -17,8 +17,8 @@
     '.mk{position:fixed;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);width:100px;height:110px;z-index:1200;pointer-events:none;will-change:transform;}' +
     '.mk[hidden]{display:none}' +
     '.mk-fig{position:absolute;inset:0;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%;}' +
-    '.mk-fig{perspective:520px;}' +
-    '.mk-flip{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .25s ease;transform-style:preserve-3d;}' +
+    '.mk-fig{perspective:520px;touch-action:none;}' +
+    '.mk-flip{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d;}' +
     '.mk-look{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.22,1,.36,1);}' +
     '.mk.tw .mk-look{animation:mkTw .22s ease-in-out;}' +
     '@keyframes mkTw{0%{transform:rotateY(0)}50%{transform:rotateY(38deg) scaleX(.92)}100%{transform:rotateY(0)}}' +
@@ -112,10 +112,33 @@
         if (v !== 'front' && lookEl) lookEl.style.transform = '';
     }
     /* Turn through the drawn angles: front <-> three-quarter <-> side (or back). */
+    var turning = false, dragging = false;
     function turn(seq) {
-        var p = Promise.resolve();
+        var p = Promise.resolve(); turning = true;
         seq.forEach(function (v, i) { p = p.then(function () { view(v); return i < seq.length - 1 ? wait(110) : null; }); });
-        return p;
+        return p.then(function () { turning = false; });
+    }
+    /* All the angles of the character sheet, every 45deg round him. The drawings face
+       right, so the left half of the circle is the same drawings mirrored. */
+    var RING = [['front', 0], ['front34', 0], ['side', 0], ['back34', 0], ['back', 0], ['back34', 1], ['side', 1], ['front34', 1]];
+    var ang = 0;
+    function showAngle(a) {
+        ang = ((a % 360) + 360) % 360;
+        var i = Math.round(ang / 45) % 8, r = RING[i], rest = ang - i * 45; if (rest > 180) rest -= 360;
+        setFace(r[1]); if (el.getAttribute('data-v') !== r[0]) el.setAttribute('data-v', r[0]);
+        lookEl.style.transform = 'rotateY(' + (r[1] ? rest : -rest) * 0.5 + 'deg)';   // in between two drawings: a little real 3D turn
+    }
+    /* Spin from one angle to another (the short way unless told), easing through the drawings. */
+    function spinTo(to, ms, longWay) {
+        return new Promise(function (res) {
+            var from = ang, d = to - from; if (!longWay) { d = ((d % 360) + 540) % 360 - 180; }
+            var t0 = performance.now(); turning = true;
+            (function step(now) {
+                var k = Math.min(1, (now - t0) / ms), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+                showAngle(from + d * e);
+                if (k < 1) requestAnimationFrame(step); else { turning = false; lookEl.style.transform = ''; res(); }
+            })(t0);
+        });
     }
 
     /* ---- The puppet: each pose gives the joint angles at time t (seconds).
@@ -150,7 +173,16 @@
     var cur = null;
     function rgTick(now) {
         rgRaf = requestAnimationFrame(rgTick);
-        if (el.hidden || el.getAttribute('data-v') !== 'front') return;
+        if (el.hidden) return;
+        var vNow = el.getAttribute('data-v');
+        var standing = !turning && !dragging && !el.classList.contains('walk') && !el.classList.contains('peek') && !el.classList.contains('away') && (vNow === 'front' || vNow === 'front34');
+        if (standing) {
+            var at0 = Math.max(0, 1 - (now - lookT) / 3000), gx = lookX * at0;
+            if (Math.abs(gx) > 0.6 && vNow === 'front') { setFace(gx < 0); view('front34'); }
+            else if (Math.abs(gx) < 0.35 && vNow === 'front34') { view('front'); }
+            if (vNow === 'front34') { lookEl.style.transform = 'rotateY(' + (-Math.abs(gx) * 10 + 10) * (el.classList.contains('left') ? -1 : 1) + 'deg)'; return; }
+        }
+        if (vNow !== 'front') return;
         var t = (now - poseT0) / 1000, p = (POSES[pose] || POSES.idle)(t), k = Math.min(1, (now - blendT0) / 260);
         if (prev && k < 1) { var e = k * k * (3 - 2 * k), q = {}; for (var j in p) q[j] = prev[j] + (p[j] - prev[j]) * e; p = q; }
         cur = p;
@@ -302,7 +334,8 @@
         return turn(['front34']).then(function () { return walkTo(tx); }).then(function () { return turn(['front34', 'front']); }).then(saveX);
     }
     function doMove() {
-        var a = pick(['wave', 'dance', 'cheer', 'clap', 'shrug', 'kick', 'point', 'hop', 'march', 'look']);
+        var a = pick(['wave', 'dance', 'cheer', 'clap', 'shrug', 'kick', 'point', 'hop', 'march', 'look', 'spin', 'spin']);
+        if (a === 'spin') { chat('Ta-da!'); ang = 0; return spinTo(360, 1300, true).then(function () { view('front'); setFace(false); return posed('open', 900); }); }
         if (a === 'wave') { chat(pick(LINES)); return posed('wave', 2200); }
         if (a === 'dance') { chat('\u266a\u266b'); return posed('dance', 3300); }
         if (a === 'cheer') { chat('Yay!'); return posed('cheer', 2000); }
@@ -338,17 +371,34 @@
 
     /* Tap: jump and say something. Hold: leave for this visit. */
     var holdT = 0, held = false;
-    fig.addEventListener('pointerdown', function () {
+    var dragX0 = 0, dragA0 = 0, moved = 0;
+    fig.addEventListener('pointerdown', function (e) {
+        dragX0 = e.clientX; dragA0 = 0; moved = 0;
+        try { fig.setPointerCapture(e.pointerId); } catch (er) {}
         held = false;
         holdT = setTimeout(function () {
             held = true; speak('See you later!', 1200);
             setTimeout(function () { try { sessionStorage.setItem('vero_mascot_off', '1'); } catch (e) {} alive = false; clearTimeout(nextT); cancelAnimationFrame(raf); hide(); el.remove(); }, 1100);
         }, 700);
     });
-    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { fig.addEventListener(ev, function () { clearTimeout(holdT); }); });
+    fig.addEventListener('pointermove', function (e) {
+        if (!e.buttons && e.pointerType === 'mouse') return;
+        var dx = e.clientX - dragX0; if (!dragging && Math.abs(dx) < 8) return;
+        if (!dragging) { dragging = true; clearTimeout(holdT); ang = 0; }
+        moved = Math.abs(dx); showAngle(dragA0 - dx * 1.4);
+    });
+    ['pointerup', 'pointercancel'].forEach(function (ev) { fig.addEventListener(ev, function () {
+        clearTimeout(holdT);
+        if (dragging) {
+            var spun = ang; dragging = 'release';
+            chat(spun > 120 && spun < 240 ? 'Whoa, dizzy!' : 'Wheee!', 1600);
+            spinTo(0, 500).then(function () { view('front'); setFace(false); dragging = false; });
+        }
+    }); });
+    fig.addEventListener('pointerleave', function () { if (!dragging) clearTimeout(holdT); });
     fig.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
-        if (held) return;
+        if (held || moved > 8) { moved = 0; return; }
         if (el.getAttribute('data-v') === 'front') { setPose('jump'); setTimeout(function () { setPose(pick(['cheer', 'wave', 'clap'])); }, 420); setTimeout(function () { setPose('idle'); }, 1900); }
         play('jump', 720); speak(pick(LINES));
     });
@@ -376,6 +426,7 @@
             kick: function () { return posed('kick', 3500); },
             point: function () { return posed('point', 2500); },
             open: function () { return posed('open', 2500); },
+            spin: function () { ang = 0; return spinTo(360, 1600, true).then(function () { view('front'); setFace(false); }); },
             hop: function () { return play('hop', 1300); },
             jump: function () { speak('Wheee!'); return play('jump', 720); },
             talk: function () { speak(pick(LINES), 3000); return wait(3000); },

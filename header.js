@@ -3291,6 +3291,6 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
 /* The site's little monkey (assets/mascot.js): loaded on every page that has the header. */
 (function () {
     if (window.top !== window && /phone-frame/.test(location.pathname)) return;
-    var s = document.createElement('script'); s.src = 'assets/mascot.js?v=9'; s.defer = true;
+    var s = document.createElement('script'); s.src = 'assets/mascot.js?v=11'; s.defer = true;
     (document.head || document.documentElement).appendChild(s);
 })();
