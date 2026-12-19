@@ -11,7 +11,7 @@
     var PAGES_FASHION = [
         { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slider-new-arrivals.jpg?v=1', url: 'category.html?cat=new', h: .85 },
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-sale.jpg?v=1', url: 'category.html?cat=sale', h: .85 },
-        { t: 'Autumn', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
+        { t: 'Winter', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=winter', h: .85 },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slider-magazine.jpg?v=1', url: 'category.html?cat=magazine', h: .85 },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/slider-events.jpg?v=1', url: 'events.html', h: 1 },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slider-plans.jpg?v=1', url: 'plans.html', h: .85, dme: true }
