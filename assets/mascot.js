@@ -17,7 +17,13 @@
     '.mk{position:fixed;left:0;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);width:100px;height:110px;z-index:1200;pointer-events:none;will-change:transform;}' +
     '.mk[hidden]{display:none}' +
     '.mk-fig{position:absolute;inset:0;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 100%;}' +
-    '.mk-flip{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .25s ease;}' +
+    '.mk-fig{perspective:520px;}' +
+    '.mk-flip{position:absolute;inset:0;transform-origin:50% 100%;transition:transform .25s ease;transform-style:preserve-3d;}' +
+    '.mk-look{position:absolute;inset:0;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.22,1,.36,1);}' +
+    '.mk.tw .mk-look{animation:mkTw .22s ease-in-out;}' +
+    '@keyframes mkTw{0%{transform:rotateY(0)}50%{transform:rotateY(38deg) scaleX(.92)}100%{transform:rotateY(0)}}' +
+    '.mk.left.tw .mk-look{animation-direction:reverse}' +
+    '.mk-shadow{transform:translateZ(-1px)}' +
     '.mk.left .mk-flip{transform:scaleX(-1)}' +
     '.mk-bob{position:absolute;inset:0;transform-origin:50% 100%;}' +
     '.mk-l{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat;}' +
@@ -29,7 +35,11 @@
     '.mk-body,.mk-v{transform-origin:50% 88%;}' +
     '.mk-shadow{position:absolute;left:22%;right:22%;bottom:-3px;height:8px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.22),rgba(0,0,0,0));}' +
     /* idle: breathing, tail sways slowly */
-    '.mk .mk-v:not(.v-side){animation:mkBreathe 2.6s ease-in-out infinite;}' +
+    '.mk .mk-v:not(.v-side):not(.v-front){animation:mkBreathe 2.6s ease-in-out infinite;}' +
+    /* the front view is a puppet: head, torso, two arms, two legs and the tail, posed from JS */
+    '.v-front .rg{position:absolute;inset:0;z-index:1;background-size:100% 100%;background-repeat:no-repeat;will-change:transform;}' +
+    '.rg-armL{transform-origin:35.1% 51.9%}.rg-armR{transform-origin:67.6% 50%}.rg-legL{transform-origin:38.8% 82%}.rg-legR{transform-origin:62.8% 82%}' +
+    '.rg-tail{transform-origin:34% 79.4%}.rg-head{transform-origin:51.4% 48.8%;z-index:2!important}.rg-body{position:absolute;inset:0;transform-origin:50% 90%;}' +
     '.mk .mk-tail{animation:mkTail 2.2s ease-in-out infinite;}' +
     '@keyframes mkBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,.988)}}' +
     '@keyframes mkTail{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}' +
@@ -47,7 +57,7 @@
     /* hop / wave / look around */
     '.mk.hop .mk-bob{animation:mkHop .62s cubic-bezier(.3,.6,.4,1) 2;}' +
     '@keyframes mkHop{0%{transform:translateY(0) scale(1,1)}15%{transform:translateY(0) scale(1.06,.92)}45%{transform:translateY(-34px) scale(.96,1.05)}75%{transform:translateY(0) scale(1.05,.94)}100%{transform:translateY(0) scale(1,1)}}' +
-    '.mk.wave .mk-v{animation:mkWave .5s ease-in-out 4;}' +
+    '.mk.wave .mk-v:not(.v-front){animation:mkWave .5s ease-in-out 4;}' +
     /* walking away into the page, seen from behind */
     '.mk.away .mk-bob{animation:mkBob .26s ease-in-out infinite alternate;}' +
     '@keyframes mkWave{0%,100%{transform:rotate(0)}30%{transform:rotate(-7deg)}70%{transform:rotate(7deg)}}' +
@@ -71,7 +81,7 @@
     el.className = 'mk'; el.hidden = true; el.setAttribute('aria-hidden', 'true');
     el.innerHTML =
         '<div class="mk-say"></div>' +
-        '<div class="mk-fig"><div class="mk-flip"><div class="mk-bob">' +
+        '<div class="mk-fig"><div class="mk-flip"><div class="mk-look"><div class="mk-bob">' +
             '<div class="mk-shadow"></div>' +
             '<div class="mk-v v-side">' +
                 '<div class="mk-l mk-tail" style="background-image:url(' + IMG + 'side-tail.webp)"></div>' +
@@ -79,8 +89,11 @@
                 '<div class="mk-l mk-legA" style="background-image:url(' + IMG + 'side-legs.webp)"></div>' +
                 '<div class="mk-l mk-body" style="background-image:url(' + IMG + 'side-body.webp)"></div>' +
             '</div>' +
-            ['front', 'front34', 'back34', 'back'].map(function (v) { return '<div class="mk-v mk-l v-' + v + '" style="background-image:url(' + IMG + v + '.webp)"></div>'; }).join('') +
-        '</div></div></div>';
+            '<div class="mk-v v-front"><div class="rg-body">' +
+                ['tail', 'legL', 'legR', 'armL', 'armR', 'torso', 'head'].map(function (n) { return '<div class="rg rg-' + n + '" style="background-image:url(' + IMG + 'rig-' + n + '.webp)"></div>'; }).join('') +
+            '</div></div>' +
+            ['front34', 'back34', 'back'].map(function (v) { return '<div class="mk-v mk-l v-' + v + '" style="background-image:url(' + IMG + v + '.webp)"></div>'; }).join('') +
+        '</div></div></div></div>';
     el.setAttribute('data-v', 'front');
     var fig = el.querySelector('.mk-fig'), say = el.querySelector('.mk-say');
 
@@ -93,13 +106,65 @@
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
     function setFace(left) { el.classList.toggle('left', !!left); }
-    function view(v) { el.setAttribute('data-v', v); }
+    function view(v) {
+        if (el.getAttribute('data-v') !== v && !el.hidden) { el.classList.remove('tw'); void el.offsetWidth; el.classList.add('tw'); }
+        el.setAttribute('data-v', v);
+        if (v !== 'front' && lookEl) lookEl.style.transform = '';
+    }
     /* Turn through the drawn angles: front <-> three-quarter <-> side (or back). */
     function turn(seq) {
         var p = Promise.resolve();
         seq.forEach(function (v, i) { p = p.then(function () { view(v); return i < seq.length - 1 ? wait(110) : null; }); });
         return p;
     }
+
+    /* ---- The puppet: each pose gives the joint angles at time t (seconds).
+       Arms: 0 = as drawn (raised out); a negative left / positive right angle lowers them. ---- */
+    var R = {}; ['tail', 'legL', 'legR', 'armL', 'armR', 'head'].forEach(function (n) { R[n] = el.querySelector('.rg-' + n); });
+    var rgBody = el.querySelector('.rg-body');
+    var S = Math.sin, PI2 = Math.PI * 2;
+    var POSES = {
+        idle:   function (t) { return { armL: -42 + 4 * S(t * 1.6), armR: 42 - 4 * S(t * 1.6 + 1), legL: 0, legR: 0, tail: 6 * S(t * 2.4), head: 3 * S(t * 0.9), by: 0, br: 0 }; },
+        open:   function (t) { return { armL: 2 * S(t * 2), armR: -2 * S(t * 2), legL: 0, legR: 0, tail: 6 * S(t * 2.4), head: 2 * S(t), by: 0, br: 0 }; },
+        wave:   function (t) { return { armL: -45, armR: -50 + 22 * S(t * PI2 * 1.8), legL: 0, legR: 0, tail: 8 * S(t * 3), head: 6, by: 0, br: 2 }; },
+        cheer:  function (t) { var b = Math.abs(S(t * PI2 * 1.4)); return { armL: 38 + 18 * b, armR: -38 - 18 * b, legL: -6 * b, legR: 6 * b, tail: 14 * S(t * 6), head: -3 + 3 * b, by: -10 * b, br: 0 }; },
+        clap:   function (t) { var c = (S(t * PI2 * 2.2) + 1) / 2; return { armL: 50 + 22 * c, armR: -50 - 22 * c, legL: 0, legR: 0, tail: 10 * S(t * 4), head: 4 * S(t * 2), by: -2 * c, br: 0 }; },
+        dance:  function (t) { var a = S(t * PI2 * 1.2); return { armL: -20 + 45 * a, armR: 20 + 45 * a, legL: a > 0 ? -18 * a : 0, legR: a < 0 ? -18 * a : 0, tail: 16 * a, head: 8 * a, by: -6 * Math.abs(a), br: 6 * a }; },
+        march:  function (t) { var a = S(t * PI2 * 1.8); return { armL: -45 + 22 * a, armR: 45 + 22 * a, legL: a > 0 ? -16 * a : 0, legR: a < 0 ? 16 * a : 0, tail: 10 * a, head: 2 * a, by: -4 * Math.abs(a), br: 2 * a }; },
+        shrug:  function (t) { var k = Math.min(1, (t % 2.2) / .35), u = (t % 2.2) < 1.4 ? k : Math.max(0, 1 - ((t % 2.2) - 1.4) / .4); return { armL: -60 + 32 * u, armR: 60 - 32 * u, legL: 0, legR: 0, tail: 4 * S(t * 2), head: 10 * u, by: -3 * u, br: 0 }; },
+        point:  function (t) { return { armL: -50, armR: -22 + 4 * S(t * 3), legL: 0, legR: 0, tail: 6 * S(t * 2.4), head: 8, by: 0, br: 3 }; },
+        kick:   function (t) { var k = Math.max(0, S(t * PI2 * 1.1)); var j = Math.max(0, -S(t * PI2 * 1.1)); return { armL: -20 - 20 * j, armR: 20 + 20 * k, legL: -28 * j, legR: 28 * k, tail: 12 * S(t * 3), head: 6 * (k - j), by: 0, br: 4 * (j - k) }; },
+        jump:   function (t) { return { armL: 30, armR: -30, legL: 14, legR: -14, tail: -16, head: -4, by: 0, br: 0 }; }
+    };
+    var lookX = 0, lookY = 0, lookT = 0;
+    function onLook(e) {
+        var pt = e.touches ? e.touches[0] : e; if (!pt || el.hidden) return;
+        var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height * 0.35;
+        lookX = Math.max(-1, Math.min(1, (pt.clientX - cx) / 260)); lookY = Math.max(-1, Math.min(1, (pt.clientY - cy) / 400)); lookT = performance.now();
+    }
+    window.addEventListener('pointermove', onLook, { passive: true });
+    window.addEventListener('touchstart', onLook, { passive: true });
+    var lookEl = el.querySelector('.mk-look');
+    var pose = 'idle', prev = null, blendT0 = 0, poseT0 = 0, rgRaf = 0;
+    function setPose(n) { if (n === pose) return; prev = cur || null; pose = n; blendT0 = poseT0 = performance.now(); }
+    var cur = null;
+    function rgTick(now) {
+        rgRaf = requestAnimationFrame(rgTick);
+        if (el.hidden || el.getAttribute('data-v') !== 'front') return;
+        var t = (now - poseT0) / 1000, p = (POSES[pose] || POSES.idle)(t), k = Math.min(1, (now - blendT0) / 260);
+        if (prev && k < 1) { var e = k * k * (3 - 2 * k), q = {}; for (var j in p) q[j] = prev[j] + (p[j] - prev[j]) * e; p = q; }
+        cur = p;
+        R.armL.style.transform = 'rotate(' + p.armL + 'deg)'; R.armR.style.transform = 'rotate(' + p.armR + 'deg)';
+        R.armL.style.zIndex = p.armL > 14 ? 3 : ''; R.armR.style.zIndex = p.armR < -14 ? 3 : '';   // raised arms come in front of the hair
+        R.legL.style.transform = 'rotate(' + p.legL + 'deg)'; R.legR.style.transform = 'rotate(' + p.legR + 'deg)';
+        R.tail.style.transform = 'rotate(' + p.tail + 'deg)'; R.head.style.transform = 'rotate(' + p.head + 'deg)';
+        rgBody.style.transform = 'translateY(' + p.by + 'px) rotate(' + p.br + 'deg)';
+        /* attention fades 3s after the last touch; then he looks back at you */
+        var att = Math.max(0, 1 - (now - lookT) / 3000), lx = lookX * att * (el.classList.contains('left') ? -1 : 1), ly = lookY * att;
+        R.head.style.transform = 'rotate(' + (p.head + lx * 9) + 'deg) translateY(' + (ly * 2) + 'px)';
+        if (!el.classList.contains('tw')) lookEl.style.transform = 'rotateY(' + (lx * 22) + 'deg) rotateX(' + (-ly * 8) + 'deg)';
+    }
+    function posed(n, ms) { setPose(n); return wait(ms).then(function () { setPose('idle'); return wait(260); }); }
 
     var LINES = ['Hi there!', 'Found something you love?', 'Psst… new pieces just landed', 'I like your taste', 'Take a look around!', 'That one\u2019s nice', 'Winter is here!', 'Shopping buddy reporting in'];
     function speak(t, ms) {
@@ -149,7 +214,8 @@
         });
     }
     function show() { el.hidden = false; el.classList.remove('peek'); el.style.bottom = ''; }
-    function hide() { el.hidden = true; el.className = 'mk'; view('front'); say.classList.remove('on'); }
+    el.addEventListener('animationend', function (e) { if (e.animationName === 'mkTw') el.classList.remove('tw'); });
+    function hide() { el.hidden = true; el.className = 'mk'; view('front'); setPose('idle'); say.classList.remove('on'); }
 
     /* ---- What he does when he turns up ---- */
     var acts = {
@@ -158,12 +224,17 @@
             x = fromLeft ? -W : w; y = 0; rot = 0; place(); show();
             var stop = rnd(w * 0.18, w * 0.82 - W);
             return walkTo(stop).then(function () { return turn(['front34', 'front']); }).then(function () {
-                var a = pick(['hop', 'wave', 'look', 'say']);
-                if (a === 'hop') return play('hop', 1300);
-                if (a === 'wave') { speak(pick(LINES)); return play('wave', 2000); }
+                var a = pick(['hop', 'wave', 'wave', 'look', 'say', 'dance', 'cheer', 'clap', 'shrug', 'kick']);
+                if (a === 'hop') { setPose('cheer'); return play('hop', 1300).then(function () { setPose('idle'); }); }
+                if (a === 'wave') { speak(pick(LINES)); return posed('wave', 2200); }
+                if (a === 'dance') { speak('\u266a\u266b'); return posed('dance', 3300); }
+                if (a === 'cheer') { speak('Yay!'); return posed('cheer', 2200); }
+                if (a === 'clap') return posed('clap', 2000);
+                if (a === 'shrug') { speak('Can\u2019t decide?'); return posed('shrug', 2000); }
+                if (a === 'kick') return posed('kick', 2600);
                 if (a === 'look') return wait(600).then(function () { return turn(['front34']); }).then(function () { return wait(700); })
                     .then(function () { setFace(!el.classList.contains('left')); return wait(700); }).then(function () { return turn(['front']); }).then(function () { return wait(500); });
-                speak(pick(LINES)); return wait(2300);
+                speak(pick(LINES)); return posed('point', 2300);
             }).then(function () { return wait(rnd(400, 1400)); })
               .then(function () {
                   if (Math.random() < 0.3) return walkAway();
@@ -199,14 +270,70 @@
     };
 
     function run(name) {
-        if (busy || document.hidden) return schedule();
+        if (busy || document.hidden) return;
         busy = true;
-        var fn = acts[name] || acts[pick(['stroll', 'stroll', 'peekSide', 'peekUp'])];
-        fn().catch(function () {}).then(function () { hide(); busy = false; schedule(); });
+        var fn = acts[name] || acts[pick(['stroll', 'peekSide', 'peekUp'])];
+        return fn().catch(function () {}).then(function () { hide(); busy = false; });
     }
-    function schedule(ms) {
-        clearTimeout(nextT);
-        nextT = setTimeout(run, ms != null ? ms : rnd(22000, 45000));
+    function schedule(ms) { clearTimeout(nextT); nextT = setTimeout(life, ms != null ? ms : 1200); }
+
+    /* ---- Companion: he stays with you for (nearly) the whole visit. He arrives,
+       then keeps living at the foot of the screen — idles, wanders to a new spot,
+       waves, dances, claps — and only now and then pops out for a few seconds. ---- */
+    var alive = false, lastSay = 0;
+    function saveX() { try { sessionStorage.setItem('vero_mascot_x', String(x / vw())); } catch (e) {} }
+    function chat(t, ms) { if (Date.now() - lastSay < 9000) return; lastSay = Date.now(); speak(t, ms); }
+    function arrive() {
+        var w = vw(), keep = NaN; try { keep = parseFloat(sessionStorage.getItem('vero_mascot_x')); } catch (e) {}
+        show(); rot = 0; y = 0;
+        if (keep >= 0 && keep <= 1) {
+            /* already met on an earlier page: he pops up where he was */
+            x = Math.max(8, Math.min(w - W - 8, keep * w)); el.classList.add('peek'); el.style.bottom = (-H) + 'px'; place(); view('front'); setPose('cheer');
+            return glide({ y: -H - 92 }, 700).then(function () { el.style.bottom = ''; el.classList.remove('peek'); y = 0; place(); setPose('idle'); });
+        }
+        var fromLeft = Math.random() < 0.5; x = fromLeft ? -W : w; place();
+        return walkTo(rnd(w * 0.15, w * 0.85 - W)).then(function () { return turn(['front34', 'front']); })
+            .then(function () { chat('Hi! I\u2019ll show you around', 2600); return posed('wave', 2400); });
+    }
+    function wander() {
+        var w = vw(), tx = rnd(8, w - W - 8);
+        if (Math.abs(tx - x) < 60) tx = x < w / 2 ? x + rnd(80, 150) : x - rnd(80, 150);
+        tx = Math.max(8, Math.min(w - W - 8, tx));
+        return turn(['front34']).then(function () { return walkTo(tx); }).then(function () { return turn(['front34', 'front']); }).then(saveX);
+    }
+    function doMove() {
+        var a = pick(['wave', 'dance', 'cheer', 'clap', 'shrug', 'kick', 'point', 'hop', 'march', 'look']);
+        if (a === 'wave') { chat(pick(LINES)); return posed('wave', 2200); }
+        if (a === 'dance') { chat('\u266a\u266b'); return posed('dance', 3300); }
+        if (a === 'cheer') { chat('Yay!'); return posed('cheer', 2000); }
+        if (a === 'clap') return posed('clap', 1800);
+        if (a === 'shrug') { chat('Can\u2019t decide?'); return posed('shrug', 2000); }
+        if (a === 'kick') return posed('kick', 2400);
+        if (a === 'point') { chat(pick(LINES)); return posed('point', 2200); }
+        if (a === 'march') return posed('march', 2600);
+        if (a === 'hop') { setPose('cheer'); return play('hop', 1300).then(function () { setPose('idle'); }); }
+        return turn(['front34']).then(function () { return wait(700); }).then(function () { setFace(!el.classList.contains('left')); return wait(700); })
+            .then(function () { return turn(['front']); });
+    }
+    function popOut() {
+        /* a short break: off he goes, and back in a few seconds from somewhere else */
+        var w = vw(), out = x < w / 2 ? -W - 10 : w + 10;
+        var leave = Math.random() < 0.5 ? walkAway() : (setFace(out < x), turn(['front34', 'side']).then(function () { return walkTo(out); }));
+        return leave.then(function () { hide(); return wait(rnd(5000, 11000)); })
+            .then(function () { busy = true; return (Math.random() < 0.5 ? acts.peekSide() : acts.peekUp()).catch(function () {}); })
+            .then(function () { hide(); try { sessionStorage.removeItem('vero_mascot_x'); } catch (e) {} return arrive(); });
+    }
+    function life() {
+        if (!alive) return;
+        if (document.hidden) return schedule(1500);
+        busy = true;
+        var r = Math.random(), step;
+        if (el.hidden) step = arrive();
+        else if (r < 0.34) step = wait(rnd(2500, 6000));                     // just hang out (idle pose keeps him breathing)
+        else if (r < 0.62) step = wander();
+        else if (r < 0.94) step = doMove();
+        else step = popOut();
+        step.catch(function () {}).then(function () { busy = false; schedule(rnd(600, 1800)); });
     }
 
     /* Tap: jump and say something. Hold: leave for this visit. */
@@ -215,21 +342,47 @@
         held = false;
         holdT = setTimeout(function () {
             held = true; speak('See you later!', 1200);
-            setTimeout(function () { try { sessionStorage.setItem('vero_mascot_off', '1'); } catch (e) {} clearTimeout(nextT); cancelAnimationFrame(raf); hide(); el.remove(); }, 1100);
+            setTimeout(function () { try { sessionStorage.setItem('vero_mascot_off', '1'); } catch (e) {} alive = false; clearTimeout(nextT); cancelAnimationFrame(raf); hide(); el.remove(); }, 1100);
         }, 700);
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { fig.addEventListener(ev, function () { clearTimeout(holdT); }); });
     fig.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
         if (held) return;
+        if (el.getAttribute('data-v') === 'front') { setPose('jump'); setTimeout(function () { setPose(pick(['cheer', 'wave', 'clap'])); }, 420); setTimeout(function () { setPose('idle'); }, 1900); }
         play('jump', 720); speak(pick(LINES));
     });
 
     function start() {
         document.body.appendChild(el);
+        rgRaf = requestAnimationFrame(rgTick);
         if (still) return;                                   // reduced motion: he stays away
-        schedule(location.search.indexOf('mascot=now') >= 0 ? 300 : rnd(5000, 9000));
+        alive = true; schedule(1200);
+        window.addEventListener('resize', function () { if (!el.hidden && !busy) { x = Math.max(8, Math.min(vw() - W - 8, x)); place(); } });
     }
-    window.veroMascot = { run: run };
+    /* For showing him off: put him mid-screen and do one move (veroMascot.demo('wave')). */
+    function demo(move) {
+        alive = false; clearTimeout(nextT); cancelAnimationFrame(raf); busy = true;
+        x = (vw() - W) / 2; y = 0; rot = 0; place(); show(); view('front'); setFace(false);
+        var m = {
+            walk: function () { view('side'); el.classList.add('walk'); return wait(4000); },
+            turn: function () { return turn(['side', 'front34', 'front', 'front34', 'side', 'back34', 'back', 'back34', 'side', 'front34', 'front']); },
+            wave: function () { speak('Hi there!'); return posed('wave', 3000); },
+            dance: function () { return posed('dance', 4000); },
+            cheer: function () { speak('Yay!'); return posed('cheer', 3000); },
+            clap: function () { return posed('clap', 3000); },
+            shrug: function () { return posed('shrug', 2200); },
+            march: function () { return posed('march', 3500); },
+            kick: function () { return posed('kick', 3500); },
+            point: function () { return posed('point', 2500); },
+            open: function () { return posed('open', 2500); },
+            hop: function () { return play('hop', 1300); },
+            jump: function () { speak('Wheee!'); return play('jump', 720); },
+            talk: function () { speak(pick(LINES), 3000); return wait(3000); },
+            away: function () { return walkAway(); }
+        }[move];
+        return (m ? m() : Promise.resolve()).then(function () { busy = false; });
+    }
+    window.veroMascot = { run: run, demo: demo, stop: function () { alive = false; clearTimeout(nextT); } };
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
 })();
