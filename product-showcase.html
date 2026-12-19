@@ -586,9 +586,20 @@ h3, h4, h5, h6, p,
         <!-- The facts the listing has; rows are written by the script. -->
         <div class="det-part spec-table" id="specTable"></div>
 
-        <div class="det-cta">
-            <button class="cta cta-solid" type="button" onclick="addToCart()">Add to bag</button>
-            <button class="cta" type="button" onclick="openSheet('offerSheet')">Make an offer</button>
+        <!-- Three round actions: bag, wishlist, the seller's profile. -->
+        <div class="det-cta dc-circles" id="dcCircles">
+            <button class="dc-btn" id="dcBag" type="button" onclick="addToCart()" aria-label="Add to bag">
+                <span class="dc-ring"><svg viewBox="0 0 24 24"><path d="M4.8 7.5h14.4l-1.3 13.5H6.1L4.8 7.5z"/><path d="M8.8 10V6.2a3.2 3.2 0 0 1 6.4 0V10"/></svg></span>
+                <span class="dc-lbl">Bag</span>
+            </button>
+            <button class="dc-btn" id="dcWish" type="button" onclick="toggleWishlist()" aria-label="Add to wishlist">
+                <span class="dc-ring"><svg viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg></span>
+                <span class="dc-lbl">Wishlist</span>
+            </button>
+            <button class="dc-btn" id="dcProfile" type="button" aria-label="Seller profile">
+                <span class="dc-ring"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20.5c1.2-3.8 4-5.7 7.5-5.7s6.3 1.9 7.5 5.7"/></svg></span>
+                <span class="dc-lbl">Profile</span>
+            </button>
         </div>
 
         <a class="det-seller" id="sellerRow" href="#">
@@ -604,12 +615,6 @@ h3, h4, h5, h6, p,
 
     <!-- ============ SECTION 3 — MORE TO LOOK AT ============ -->
     <section class="more" id="more" hidden>
-        <!-- Sellers you may like: round pictures with the name under each, as the
-             sellers coming to an event; a tap opens that seller's shop. -->
-        <div class="more-part" id="moreSellers" hidden>
-            <div class="more-head"><h3 class="more-h">Sellers you may like</h3><span class="more-n"></span></div>
-            <div class="more-ppl" role="list"></div>
-        </div>
         <div class="more-part" id="moreSimilar" hidden>
             <div class="more-head"><h3 class="more-h">Similar pieces</h3><span class="more-n"></span></div>
             <div class="more-rail"></div>
@@ -1078,36 +1083,8 @@ h3, h4, h5, h6, p,
             part.querySelector('.more-n').textContent = list.length + (list.length === 1 ? ' piece' : ' pieces');
             return list.length;
         };
-        // Sellers you may like: other shops selling pieces like this one (same kind,
-        // shared style, fabric or colour), the best match first.
-        const sellersPart = document.getElementById('moreSellers');
-        const bySeller = {};
-        sameWorld.filter(p => p.seller && p.seller !== sellerName).forEach(p => {
-            const k = p.seller, b = bySeller[k] || (bySeller[k] = { name: k, n: 0, score: 0, pic: null });
-            b.n++; b.score += score(p) + (similar.includes(p) ? 2 : 0);
-            if (!b.pic && p.cover) b.pic = p;
-            if (!b.icon) b.icon = p.icon;
-        });
-        const sellers = Object.values(bySeller).sort((a, b) => b.score - a.score || b.n - a.n).slice(0, 10);
-        if (sellersPart) {
-            sellersPart.hidden = !sellers.length;
-            sellersPart.querySelector('.more-n').textContent = sellers.length ? sellers.length + (sellers.length === 1 ? ' seller' : ' sellers') : '';
-            const escH = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-            sellersPart.querySelector('.more-ppl').innerHTML = sellers.map(b => {
-                // As on the Events page: the shop's picture, or its initials on its own colour.
-                const PICS = { 'Vintage Vault': 'assets/hero/rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg', 'Clay & Co': 'assets/hero/home-art.jpg',
-                    'Loom House': 'assets/hero/rail-unisex.jpg', 'Sole Society': 'assets/hero/rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
-                    'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg' };
-                let hsh = 0; for (const ch of b.name) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
-                const ini = b.name.replace(/&/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-                const src = PICS[b.name];
-                const pic = src ? `style="background-image:url('${src}')"` : `style="background:hsl(${hsh % 360} 12% 34%)"`;
-                return `<a class="more-p" role="listitem" href="index.html?seller=${encodeURIComponent(b.name)}"><span class="av" ${pic}>${src ? '' : escH(ini)}</span>` +
-                    `<b>${escH(b.name)}</b><small>${b.n} ${b.n === 1 ? 'piece' : 'pieces'}</small></a>`;
-            }).join('');
-        }
         document.getElementById('moreSellerName').textContent = sellerName;
-        const shown = (sellers.length ? 1 : 0) + put('moreSimilar', similar) + put('moreRec', recommended) + put('moreSeller', fromSeller);
+        const shown = put('moreSimilar', similar) + put('moreRec', recommended) + put('moreSeller', fromSeller);
         document.getElementById('more').hidden = !shown;
     })();
 
@@ -1349,7 +1326,6 @@ h3, h4, h5, h6, p,
 <nav class="pda" id="pdaBar" aria-label="Product actions">
     <button type="button" data-a="msg">Message</button>
     <button type="button" data-a="seller">Seller</button>
-    <button type="button" data-a="bag">Bag</button>
     <button type="button" data-a="offer">Offer</button>
 </nav>
 <style id="pda-css">
@@ -1376,6 +1352,71 @@ h3, h4, h5, h6, p,
         else if(a==='offer') openSheet('offerSheet');
     });
     addEventListener('resize',place); setInterval(function(){place();wish();},700); place(); wish();
+})();
+</script>
+
+<style id="dc-circles-css">
+    /* The three round actions under the details: fine ink rings, quiet labels.
+       (5 ids beat the theme's square-corner rule, which uses 4.) */
+    .det-cta.dc-circles{display:flex;justify-content:center;gap:34px;grid-template-columns:none;}
+    .dc-btn:not(#dc#dc#dc#dc#dc){display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:0;padding:0;
+        cursor:pointer;color:var(--ink);font-family:inherit;-webkit-tap-highlight-color:transparent;border-radius:0 !important;}
+    .dc-ring:not(#dc#dc#dc#dc#dc){width:58px;height:58px;border-radius:50% !important;border:1px solid var(--ink);background:#fff;
+        display:flex;align-items:center;justify-content:center;
+        transition:background-color .35s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1),box-shadow .35s ease;}
+    .dc-ring svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;
+        transition:stroke .3s ease,fill .3s ease;}
+    .dc-lbl{font-size:7.65px;letter-spacing:2.6px;text-transform:uppercase;color:#44403b;transition:color .3s ease;}
+    .dc-btn:active .dc-ring{transform:scale(.9);}
+    @media (hover:hover){ .dc-btn:hover .dc-ring{box-shadow:0 6px 18px rgba(22,21,15,.10);transform:translateY(-2px);} }
+    /* On: in the bag / on the wishlist — the ring fills with ink. */
+    .dc-btn.on .dc-ring:not(#dc#dc#dc#dc#dc){background:var(--ink);}
+    .dc-btn.on .dc-ring svg{stroke:#fff;}
+    #dcWish.on .dc-ring svg{fill:#fff;}
+    .dc-btn.on .dc-lbl{color:var(--ink);}
+    /* Animations: the rings rise in one after another; a pop when one turns on. */
+    .dc-circles .dc-btn{opacity:0;transform:translateY(14px);}
+    .dc-circles.dc-in .dc-btn{opacity:1;transform:none;transition:opacity .6s ease,transform .7s cubic-bezier(.22,1,.36,1);}
+    .dc-circles.dc-in .dc-btn:nth-child(2){transition-delay:.09s;}
+    .dc-circles.dc-in .dc-btn:nth-child(3){transition-delay:.18s;}
+    @keyframes dcPop{0%{transform:scale(1)}35%{transform:scale(1.16)}65%{transform:scale(.95)}100%{transform:scale(1)}}
+    .dc-btn.pop .dc-ring{animation:dcPop .55s cubic-bezier(.22,1,.36,1);}
+    @media (prefers-reduced-motion:reduce){
+        .dc-circles .dc-btn{opacity:1;transform:none;}
+        .dc-btn.pop .dc-ring{animation:none;}
+    }
+</style>
+<script>
+(function(){
+    var wrap=document.getElementById('dcCircles'); if(!wrap) return;
+    var bag=document.getElementById('dcBag'), wish=document.getElementById('dcWish'), prof=document.getElementById('dcProfile');
+    var heart=document.getElementById('heartBtn');
+    function pop(b){ b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+    function inBag(){
+        try{
+            var cart=JSON.parse(localStorage.getItem('vero_cart')||'[]');
+            var name=(document.getElementById('detName')||{}).textContent||'';
+            return cart.some(function(i){ return i && i.name===name; });
+        }catch(e){ return false; }
+    }
+    function sync(){
+        var w=!!(heart&&heart.classList.contains('active'));
+        if(w!==wish.classList.contains('on')){ wish.classList.toggle('on',w); pop(wish); }
+        wish.setAttribute('aria-label', w ? 'Remove from wishlist' : 'Add to wishlist');
+        var c=inBag();
+        if(c!==bag.classList.contains('on')){ bag.classList.toggle('on',c); if(c) pop(bag); }
+    }
+    if(heart) new MutationObserver(sync).observe(heart,{attributes:true,attributeFilter:['class']});
+    bag.addEventListener('click',function(){ setTimeout(sync,0); });
+    addEventListener('storage',sync);
+    prof.addEventListener('click',function(){ pop(prof); var r=document.getElementById('sellerRow'); if(r) setTimeout(function(){ r.click(); },180); });
+    // Wishlist state starts without the pop.
+    wish.classList.toggle('on',!!(heart&&heart.classList.contains('active')));
+    bag.classList.toggle('on',inBag());
+    if('IntersectionObserver' in window){
+        var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ wrap.classList.add('dc-in'); io.disconnect(); } }); },{threshold:.3});
+        io.observe(wrap);
+    } else wrap.classList.add('dc-in');
 })();
 </script>
 </body>
