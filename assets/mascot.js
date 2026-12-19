@@ -247,7 +247,7 @@
     }
     function show() { el.hidden = false; el.classList.remove('peek'); el.style.bottom = ''; }
     el.addEventListener('animationend', function (e) { if (e.animationName === 'mkTw') el.classList.remove('tw'); });
-    function hide() { el.hidden = true; el.className = 'mk'; view('front'); setPose('idle'); say.classList.remove('on'); }
+    function hide() { el.style.clipPath = el.style.webkitClipPath = ''; el.style.top = ''; el.hidden = true; el.className = 'mk'; view('front'); setPose('idle'); say.classList.remove('on'); }
 
     /* ---- What he does when he turns up ---- */
     var acts = {
@@ -356,17 +356,97 @@
             .then(function () { busy = true; return (Math.random() < 0.5 ? acts.peekSide() : acts.peekUp()).catch(function () {}); })
             .then(function () { hide(); try { sessionStorage.removeItem('vero_mascot_x'); } catch (e) {} return arrive(); });
     }
+    /* ---- Popping out from behind things on the page: he hides behind a picture,
+       a card or a button, rises over its top edge (or round its side), looks
+       around / waves / jumps right out, and ducks back down. The part of him
+       that is "behind" the thing is clipped away, frame by frame, so it follows
+       the page when it scrolls. ---- */
+    function findCover() {
+        var w = vw(), h = vh(), hdr = document.getElementById('siteHeader'), hb = hdr ? hdr.getBoundingClientRect().bottom : 60;
+        var list = [].slice.call(document.querySelectorAll('img, picture, video, button, h1, h2, h3, article, [class*="card"], [class*="hero"], [class*="tile"], [class*="btn"], [class*="img"], [class*="image"], [class*="photo"], [class*="media"], [class*="pic"]'));
+        var ok = list.filter(function (n) {
+            if (el.contains(n) || n.closest('#siteHeader, #veroDrawer, .mk')) return false;
+            var r = n.getBoundingClientRect();
+            if (r.width < 90 || r.height < 46 || r.width > w * 1.02) return false;
+            if (r.top < hb + H * 0.75 || r.top > h - 80 || r.left < -2 || r.right > w + 2) return false;
+            var cs = getComputedStyle(n); if (cs.visibility === 'hidden' || +cs.opacity < 0.5) return false;
+            return solid(n, cs);
+        });
+        /* bigger, solid things first: a whole card or picture hides him better than a small icon inside it */
+        ok.sort(function (a, b) { var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return rb.width * rb.height - ra.width * ra.height; });
+        ok = ok.filter(function (n, i) { return !ok.slice(0, i).some(function (m) { return m.contains(n); }); });
+        return ok.length ? ok[Math.floor(Math.random() * Math.min(ok.length, 6))] : null;
+    }
+    /* Something he can really hide behind: a picture, or a box with a visible fill. */
+    function solid(n, cs) {
+        if (/^(IMG|VIDEO)$/.test(n.tagName)) return n.tagName === 'VIDEO' || (n.complete && n.naturalWidth > 0);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') return true;
+        var m = (cs.backgroundColor || '').match(/rgba?\(([^)]+)\)/); if (!m) return false;
+        var v = m[1].split(',').map(parseFloat); if (v.length > 3 && v[3] <= 0.6) return false;
+        return (v[0] + v[1] + v[2]) / 3 < 246;                                 // white on the white page would not hide him
+    }
+    function popFrom(cover) {
+        return new Promise(function (res) {
+            var r0 = cover.getBoundingClientRect(), w = vw();
+            var side = 'top';
+            if (r0.height > H * 1.1) { if (r0.left > W * 0.6 && Math.random() < 0.35) side = 'left'; else if (w - r0.right > W * 0.6 && Math.random() < 0.35) side = 'right'; }
+            var dx = rnd(0, Math.max(0, r0.width - W)), dy = rnd(0, Math.max(0, r0.height - H));
+            show(); el.classList.add('peek'); el.style.top = '0px'; el.style.bottom = 'auto'; rot = 0; view('front'); setFace(Math.random() < 0.5);
+            var big = Math.random() < 0.55, t0 = performance.now(), said = false;
+            /* timeline (ms): rise, look round, maybe jump right out, duck down */
+            var RISE = 520, HOLD = 1500, JUMP = big ? 900 : 0, SINK = 420, END = RISE + HOLD + JUMP + SINK;
+            setPose('open');
+            (function step(now) {
+                var t = now - t0, r = cover.getBoundingClientRect(), lift;
+                if (!document.body.contains(cover) || r.bottom < 0 || r.top > vh()) t = END;
+                var ease = function (k) { return 1 - Math.pow(1 - k, 3); };
+                if (t < RISE) lift = ease(t / RISE) * 0.72;
+                else if (t < RISE + HOLD) {
+                    lift = 0.72 + 0.03 * Math.sin((t - RISE) / 160);
+                    if (!said && t > RISE + 200) { said = true; setPose(pick(['wave', 'point', 'cheer'])); if (Math.random() < 0.5) chat(pick(['Peekaboo!', 'Boo!', 'Over here!', 'Found me!', 'Hi!'])); }
+                } else if (t < RISE + HOLD + JUMP) {
+                    var k = (t - RISE - HOLD) / JUMP; if (k < 0.08) setPose('jump'); else if (k > 0.55) setPose('cheer');
+                    lift = 0.72 + Math.sin(k * Math.PI) * 1.25;                    // right out of hiding and back
+                } else lift = 0.72 * (1 - ease(Math.min(1, (t - RISE - HOLD - JUMP) / SINK)));
+                var edge, cl;
+                if (side === 'top') {
+                    x = r.left + dx; y = r.top - H * lift; edge = r.top - y;
+                    cl = 'inset(-80px -120px ' + Math.max(0, H - edge) + 'px -120px)';
+                } else if (side === 'left') {
+                    y = r.top + dy; x = r.left - W * lift; edge = r.left - x;
+                    cl = 'inset(-80px ' + Math.max(0, W - edge) + 'px -20px -120px)'; rot = 0;
+                } else {
+                    y = r.top + dy; x = r.right - W * (1 - lift); edge = r.right - x;
+                    cl = 'inset(-80px -120px -20px ' + Math.max(0, edge) + 'px)';
+                }
+                el.style.clipPath = el.style.webkitClipPath = cl; place();
+                if (t < END) raf = requestAnimationFrame(step);
+                else { el.style.clipPath = el.style.webkitClipPath = ''; el.style.top = ''; setPose('idle'); res(); }
+            })(t0);
+        });
+    }
+    function popAround() {
+        var c = findCover();
+        if (!c) return wait(1500);
+        return popFrom(c).then(function () { hide(); });
+    }
+
     function life() {
         if (!alive) return;
         if (document.hidden) return schedule(1500);
         busy = true;
-        var r = Math.random(), step;
-        if (el.hidden) step = arrive();
-        else if (r < 0.34) step = wait(rnd(2500, 6000));                     // just hang out (idle pose keeps him breathing)
-        else if (r < 0.62) step = wander();
-        else if (r < 0.94) step = doMove();
-        else step = popOut();
-        step.catch(function () {}).then(function () { busy = false; schedule(rnd(600, 1800)); });
+        var r = Math.random(), step, gap;
+        if (el.hidden) {
+            if (r < 0.8) { step = popAround(); gap = rnd(2500, 6000); }     // pops up from behind something on the page
+            else { step = arrive(); gap = rnd(600, 1500); }                   // or comes for a little walk along the bottom
+        } else {
+            if (r < 0.45) step = doMove();
+            else if (r < 0.7) step = wander();
+            else step = (function () { var w = vw(), out = x < w / 2 ? -W - 10 : w + 10; setFace(out < x);
+                return turn(['front34', 'side']).then(function () { return walkTo(out); }).then(function () { hide(); try { sessionStorage.removeItem('vero_mascot_x'); } catch (e) {} }); })();
+            gap = rnd(600, 1500);
+        }
+        step.catch(function () {}).then(function () { busy = false; schedule(gap); });
     }
 
     /* Tap: jump and say something. Hold: leave for this visit. */
@@ -426,6 +506,7 @@
             kick: function () { return posed('kick', 3500); },
             point: function () { return posed('point', 2500); },
             open: function () { return posed('open', 2500); },
+            pop: function () { return popAround(); },
             spin: function () { ang = 0; return spinTo(360, 1600, true).then(function () { view('front'); setFace(false); }); },
             hop: function () { return play('hop', 1300); },
             jump: function () { speak('Wheee!'); return play('jump', 720); },
