@@ -85,11 +85,13 @@
         }
         function read() {
             var r = track.getBoundingClientRect(), vh = window.innerHeight || 800, exitLen = (o.exit || 0) * vh;
-            var total = r.height - stage.offsetHeight - exitLen;
+            var holdLen = (o.hold || 0) * vh;   // fully revealed for this long (in screens) before the way out
+            var tailLen = (o.tail || 0) * vh;   // and after the way out, still pinned (what follows can rise in over it)
+            var total = r.height - stage.offsetHeight - exitLen - holdLen - tailLen;
             var lead = (o.lead || 0) * vh;   // start rising before the panel is pinned
             var sc = -r.top + lead;
             target = total > 0 ? clamp01(sc / (total + lead)) : 0;
-            if (exitLen > 0 && total > 0) target += clamp01((-r.top - total) / exitLen);
+            if (exitLen > 0 && total > 0) target += clamp01((-r.top - total - holdLen) / exitLen);
         }
         function tick() {
             raf = 0;

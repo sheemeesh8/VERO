@@ -473,6 +473,51 @@ h3, h4, h5, h6, p,
     .rv.rv-in:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) { opacity: 1; transform: none; transition: opacity .7s ease .5s, transform .7s cubic-bezier(.22,1,.36,1) .5s; }
     @media (prefers-reduced-motion: reduce) { .rv:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f) { opacity: 1; transform: none; } }
 </style>
+
+<style id="det-dark">
+    /* The data section: black, reached through the rising-hill reveal (assets/scroll-gradient-reveal.js). */
+    /* The track ends under the actions: they rise in over the white the way out leaves (no empty screen). */
+    .det-rv{position:relative;margin:0 -26px -55vh;margin-bottom:-55svh;height:310vh;height:310svh;}
+    .details > .det-cta, .details > .det-seller{position:relative;z-index:2;}
+    /* the frosted top bar would read grey over the dark: solid white while the data section is under it */
+    html.det-under .topbar.stuck{background:#fff;}
+    .det-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;box-sizing:border-box;background:#fff;
+        display:flex;flex-direction:column;justify-content:center;
+        padding:calc(96px + env(safe-area-inset-top,0px) + 14px) 26px 28px;}
+    .det-stage > .spec-table{position:relative;z-index:1;}
+    .det-stage .spec-row{padding:clamp(9px,1.7svh,15px) 0;}
+    .det-stage .spec-row:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { border-bottom:1px solid rgba(255,255,255,.08) !important; }
+    .det-stage .spec-row:last-child:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { border-bottom:0 !important; }
+    .det-stage .spec-row .sk:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color:rgba(255,255,255,.55) !important; }
+    .det-stage .spec-row .sv:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color:#fff !important; }
+    .det-stage .spec-row.is-empty .sv:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color:rgba(255,255,255,.38) !important; }
+    /* the rows rise in one after another once the dark has filled the screen (not at mid-screen: the panel is pinned) */
+    .det-stage .spec-row.rv:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { opacity:0; transform:translateY(10px); transition:none; }
+    .det-stage.on .spec-row.rv:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { opacity:1; transform:none; transition:opacity .6s ease, transform .7s cubic-bezier(.22,1,.36,1); }
+    @media (prefers-reduced-motion: reduce){ .det-stage .spec-row.rv:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { opacity:1; transform:none; } }
+</style>
+<script src="assets/scroll-gradient-reveal.js?v=8"></script>
+<script>
+(function detDark() {
+    if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', detDark); return; }
+    var track = document.getElementById('detRv'), stage = document.getElementById('detStage');
+    if (!track || !stage || !window.VeroScrollReveal) return;
+    var on = false;
+    function stagger() {   // each row its own small delay, top to bottom
+        [].forEach.call(stage.querySelectorAll('.spec-row'), function (r, i) { r.style.transitionDelay = on ? (i * 0.045) + 's' : '0s'; });
+    }
+    VeroScrollReveal(track, stage, {
+        beforeColor: '#ffffff', afterColor: '#0f0f0e',
+        gradient: ['#f1f1ef', '#c9c6bd', '#6f6b62', '#26241f'],
+        waveHeight: 0.6, waveWidth: 0.3, softness: 0.4, grain: 4, smoothness: 0.12,
+        lead: 0.6, hold: 0.5, exit: 0.45, tail: 0.55,
+        onProgress: function (r, inn) { var n = inn > 0.6; if (n !== on) { on = n; stagger(); stage.classList.toggle('on', on); } }
+    });
+    function under() { var rr = track.getBoundingClientRect(); document.documentElement.classList.toggle('det-under', rr.top < 110 && rr.bottom > 110); }
+    window.addEventListener('scroll', under, { passive: true }); under();
+})();
+</script>
+
 <style id="sheets-white">
     /* ===== The popups (added to bag / wishlist, make an offer, ask the seller, share):
        white, in the site's quiet voice — ink type, fine lines, one solid black button.
@@ -584,7 +629,12 @@ h3, h4, h5, h6, p,
         <p class="det-desc" id="detDesc"></p>
 
         <!-- The facts the listing has; rows are written by the script. -->
-        <div class="det-part spec-table" id="specTable"></div>
+        <!-- The data, in the dark: as you reach it a hill of greys rises from the bottom and turns the
+             screen black (pinned while it happens), the data fades in on it in white, and after a
+             while a hill of white carries you back out to the actions. -->
+        <div class="det-rv" id="detRv"><div class="det-stage" id="detStage">
+            <div class="det-part spec-table" id="specTable"></div>
+        </div></div>
 
         <!-- Three round actions: bag, wishlist, the seller's profile. -->
         <div class="det-cta dc-circles" id="dcCircles">
