@@ -501,7 +501,9 @@ h3, h4, h5, h6, p,
             if (!bar) return;
             if (bar.classList.contains('is-on')) { bar.classList.remove('is-on'); bar.classList.add('is-done'); }
         }
+        var goTok = null;   // the navigation waiting on its freshness check (see go)
         function cancelPending() {
+            goTok = null;
             if (!pend) return;
             clearTimeout(pend.barT);
             var f = pend.frame;
@@ -563,9 +565,39 @@ h3, h4, h5, h6, p,
             if (!u) return false;
             var key = keyOf(u), mode = o.mode || 'push';
             if (pend && pend.key === key) return true;                    // already on its way
+            if (goTok && goTok.key === key) return true;                  // (still being checked for freshness)
             if (pend && o.from === pend.frame) mode = pend.mode;           // a redirect of the page still loading
             cancelPending();
             if (mode === 'push' && key === curKey) mode = 'replace';
+            // Open the latest deploy, not a copy kept from an earlier visit. (A page opened in a frame
+            // has a cache of its own, which a fetch() never refreshes.) So first ask the server for
+            // the page's version only (HEAD: headers, no body), and open the page with that version
+            // in its address: unchanged -> the same address, straight from the cache; a new deploy
+            // -> a new address, so the new page. The _ts param is already left out of the page's
+            // name (keyOf). Never waits more than 400 ms; past that the page opens as it is.
+            var tok = goTok = { key: key };
+            var t = setTimeout(go2, 400), bt = setTimeout(function () { if (goTok === tok) showBar(true); }, 180);
+            function go2(ver) {
+                clearTimeout(t); clearTimeout(bt);
+                if (goTok !== tok) return; goTok = null;
+                var src = u;
+                if (ver) { try { src = new URL(u.href.split('#')[0] + (u.search ? '&' : '?') + '_ts=' + ver + u.hash); } catch (e) { src = u; } }
+                openPage(src, key, mode);
+            }
+            try {
+                fetch(u.href, { method: 'HEAD', cache: 'no-cache' }).then(function (r) {
+                    var tag = r.ok ? (r.headers.get('ETag') || r.headers.get('Last-Modified') || '') : '';
+                    go2(tag ? verOf(tag) : 0);
+                }, function () { go2(0); });
+            } catch (e) { go2(0); }
+            return true;
+        }
+        function verOf(s) {   // a page version (ETag / Last-Modified) as a short number
+            var h = 2166136261;
+            for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+            return h || 1;
+        }
+        function openPage(u, key, mode) {
             var f = document.createElement('iframe');
             f.title = 'moravchick'; f.name = 'vero-phone';
             f.className = 'pf-incoming';
@@ -573,9 +605,6 @@ h3, h4, h5, h6, p,
             bind(f);
             stack.appendChild(f);
             f.src = u.href;
-            // Keep the cached copy of the page fresh for the next visit, without making this
-            // one wait for it.
-            try { fetch(u.href, { cache: 'no-cache', priority: 'low' }).catch(function () {}); } catch (e) {}
             // A page slower than a moment gets a thin line along the top.
             p.barT = setTimeout(function () { if (pend === p) showBar(true); }, 180);
             waitReady(f, 12000).then(function () { return pend === p ? settle(f) : null; }).then(function () {

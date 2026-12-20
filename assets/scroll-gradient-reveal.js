@@ -81,7 +81,7 @@
         function text() {
             var ex = Math.max(0, shown - 1), reveal = revealOf(Math.min(shown, 1)), inn = smooth(0.8, 1.0, reveal) * (1 - smooth(0, 0.45, ex));
             content.forEach(function (el) { el.style.opacity = String(inn); el.style.transform = inn < 1 ? 'translateY(' + ((1 - inn) * 24) + 'px)' : ''; el.style.pointerEvents = inn > 0.5 ? '' : 'none'; });
-            if (o.onProgress) o.onProgress(reveal, inn);
+            if (o.onProgress) o.onProgress(reveal, inn, ex);   // ex: how far the way out has gone (0..1)
         }
         function read() {
             var r = track.getBoundingClientRect(), vh = window.innerHeight || 800, exitLen = (o.exit || 0) * vh;
