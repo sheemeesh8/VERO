@@ -70,6 +70,14 @@
                 var m = function (i) { return Math.round((ex > 0 ? rgbA[i] + (rgbB[i] - rgbA[i]) * ex : rgbB[i] + (rgbA[i] - rgbB[i]) * reveal) * 255); };
                 stage.style.background = 'rgb(' + m(0) + ',' + m(1) + ',' + m(2) + ')'; return;
             }
+            // hideWhenIdle: before the hill starts and once the way out is done the panel is just its
+            // own background (beforeColor), so the canvas is taken off the screen: nothing stale can
+            // show on it, and nothing is drawn while there's nothing to draw.
+            if (o.hideWhenIdle) {
+                var idle = ex >= 1 || (ex === 0 && reveal <= 0.001);
+                canvas.style.visibility = idle ? 'hidden' : '';
+                if (idle) return;
+            }
             var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             var w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
             if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
