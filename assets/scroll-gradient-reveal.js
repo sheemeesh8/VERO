@@ -20,10 +20,10 @@
         return m && m.length >= 3 ? [+m[0] / 255, +m[1] / 255, +m[2] / 255] : [0, 0, 0];
     }
     var VERT = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
-    var FRAG = 'precision highp float;uniform vec2 uRes;uniform float uP;uniform vec3 uCol[' + MAX + '];uniform float uCount;uniform float uAlpha;uniform float uAmp;uniform float uWidth;uniform float uCenter;uniform float uBand;uniform float uGrain;' +
+    var FRAG = 'precision highp float;uniform vec2 uRes;uniform float uP;uniform vec3 uCol[' + MAX + '];uniform float uCount;uniform float uAlpha;uniform float uAmp;uniform float uWidth;uniform float uCenter;uniform float uBand;uniform float uGrain;uniform float uOff;' +
         'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
         'vec3 ramp(float t){float seg=t*(uCount-1.0);vec3 c=uCol[0];for(int i=1;i<' + MAX + ';i++){if(float(i)<uCount){float k=clamp(seg-float(i-1),0.0,1.0);c=mix(c,uCol[i],k);}}return c;}' +
-        'void main(){vec2 uv=gl_FragCoord.xy/uRes;float p=clamp(uP,0.0,1.0);float g=clamp(p/0.5,0.0,1.0);float grow=1.0-(1.0-g)*(1.0-g);' +
+        'void main(){vec2 uv=gl_FragCoord.xy/uRes;uv.y=(uv.y-uOff)/max(1.0-uOff,0.001);float p=clamp(uP,0.0,1.0);float g=clamp(p/0.5,0.0,1.0);float grow=1.0-(1.0-g)*(1.0-g);' +
         'float rise=p*p*(3.0-2.0*p);rise=pow(rise,1.35);float aspect=uRes.x/uRes.y;float w=uWidth*clamp(1.6/aspect,1.0,1.9);' +
         'float a=(uv.x-uCenter)/max(w,0.01);float bell=exp(-a*a);float edge=rise*(1.0+uBand+0.02)+uAmp*grow*bell;' +
         'float t=clamp((edge-uv.y)/max(uBand,0.001),0.0,1.0);t=t*t*(3.0-2.0*t);vec3 col=ramp(t);' +
@@ -41,7 +41,7 @@
         var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         var loc = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        var u = {}; ['uRes', 'uP', 'uCol', 'uCount', 'uAmp', 'uWidth', 'uCenter', 'uBand', 'uGrain', 'uAlpha'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+        var u = {}; ['uRes', 'uP', 'uCol', 'uCount', 'uAmp', 'uWidth', 'uCenter', 'uBand', 'uGrain', 'uAlpha', 'uOff'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
         return { gl: gl, u: u };
     }
 
@@ -76,6 +76,11 @@
             var c = g.gl, u = g.u;
             c.viewport(0, 0, w, h); c.uniform2f(u.uRes, w, h); c.uniform1f(u.uP, reveal); c.uniform3fv(u.uCol, ex > 0 ? colorsX : colors);
             c.uniform1f(u.uCount, list.length); c.uniform1f(u.uAmp, amp); c.uniform1f(u.uWidth, wid); c.uniform1f(u.uCenter, pos);
+            // fromViewBottom: while the panel is still coming up the screen, its lower part is below the
+            // fold, so the hill rises from the bottom of what can be seen of it (not from out of sight).
+            var off = 0;
+            if (o.fromViewBottom) { var sr = stage.getBoundingClientRect(), vh = window.innerHeight || 800; off = sr.height > 0 ? Math.min(0.97, Math.max(0, sr.bottom - vh) / sr.height) : 0; }
+            c.uniform1f(u.uOff, off);
             c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.uniform1f(u.uAlpha, ov ? 1 : 0); c.drawArrays(c.TRIANGLES, 0, 3);
         }
         function text() {
