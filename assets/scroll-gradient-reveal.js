@@ -20,14 +20,14 @@
         return m && m.length >= 3 ? [+m[0] / 255, +m[1] / 255, +m[2] / 255] : [0, 0, 0];
     }
     var VERT = 'attribute vec2 aPos; void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }';
-    var FRAG = 'precision highp float;uniform vec2 uRes;uniform float uP;uniform vec3 uCol[' + MAX + '];uniform float uCount;uniform float uAlpha;uniform float uAmp;uniform float uWidth;uniform float uCenter;uniform float uBand;uniform float uGrain;uniform float uOff;' +
+    var FRAG = 'precision highp float;uniform vec2 uRes;uniform float uP;uniform vec3 uCol[' + MAX + '];uniform float uCount;uniform float uAlpha;uniform float uAmp;uniform float uWidth;uniform float uCenter;uniform float uBand;uniform float uGrain;uniform float uOff;uniform float uMask;' +
         'float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
         'vec3 ramp(float t){float seg=t*(uCount-1.0);vec3 c=uCol[0];for(int i=1;i<' + MAX + ';i++){if(float(i)<uCount){float k=clamp(seg-float(i-1),0.0,1.0);c=mix(c,uCol[i],k);}}return c;}' +
         'void main(){vec2 uv=gl_FragCoord.xy/uRes;uv.y=(uv.y-uOff)/max(1.0-uOff,0.001);float p=clamp(uP,0.0,1.0);float g=clamp(p/0.5,0.0,1.0);float grow=1.0-(1.0-g)*(1.0-g);' +
         'float rise=p*p*(3.0-2.0*p);rise=pow(rise,1.35);float aspect=uRes.x/uRes.y;float w=uWidth*clamp(1.6/aspect,1.0,1.9);' +
         'float a=(uv.x-uCenter)/max(w,0.01);float bell=exp(-a*a);float edge=rise*(1.0+uBand+0.02)+uAmp*grow*bell;' +
         'float t=clamp((edge-uv.y)/max(uBand,0.001),0.0,1.0);t=t*t*(3.0-2.0*t);vec3 col=ramp(t);' +
-        'col+=(hash(gl_FragCoord.xy+fract(uP*97.0))-0.5)*(uGrain/255.0);gl_FragColor=vec4(col,uAlpha>0.5?smoothstep(0.0,0.5,t):1.0);}';
+        'col+=(hash(gl_FragCoord.xy+fract(uP*97.0))-0.5)*(uGrain/255.0);gl_FragColor=vec4(col,uAlpha>0.5?(uMask>0.5?1.0-smoothstep(0.5,1.0,t):smoothstep(0.0,0.5,t)):1.0);}';
 
     function sh(gl, type, src) { var s = gl.createShader(type); if (!s) return null; gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { gl.deleteShader(s); return null; } return s; }
     function initGL(canvas, ov) {
@@ -41,7 +41,7 @@
         var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
         var loc = gl.getAttribLocation(prog, 'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-        var u = {}; ['uRes', 'uP', 'uCol', 'uCount', 'uAmp', 'uWidth', 'uCenter', 'uBand', 'uGrain', 'uAlpha', 'uOff'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+        var u = {}; ['uRes', 'uP', 'uCol', 'uCount', 'uAmp', 'uWidth', 'uCenter', 'uBand', 'uGrain', 'uAlpha', 'uOff', 'uMask'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
         return { gl: gl, u: u };
     }
 
@@ -69,7 +69,7 @@
             var ex = Math.max(0, shown - 1), reveal = ex > 0 ? ex : revealOf(Math.min(shown, 1));
             if (!g) {
                 if (ov) { canvas.style.display = 'none'; stage.style.setProperty('--sgr-a', String(reveal)); return; }
-                if (am && ex === 0) { stage.style.background = 'rgba(' + Math.round(rgbA[0] * 255) + ',' + Math.round(rgbA[1] * 255) + ',' + Math.round(rgbA[2] * 255) + ',' + reveal.toFixed(3) + ')'; return; }
+                if (am && (ex === 0 || o.exitReveal)) { stage.style.background = 'rgba(' + Math.round(rgbA[0] * 255) + ',' + Math.round(rgbA[1] * 255) + ',' + Math.round(rgbA[2] * 255) + ',' + (ex > 0 ? 1 - ex : reveal).toFixed(3) + ')'; return; }
                 var m = function (i) { return Math.round((ex > 0 ? rgbA[i] + (rgbB[i] - rgbA[i]) * ex : rgbB[i] + (rgbA[i] - rgbB[i]) * reveal) * 255); };
                 stage.style.background = 'rgb(' + m(0) + ',' + m(1) + ',' + m(2) + ')'; return;
             }
@@ -92,6 +92,9 @@
             var off = 0;
             if (o.fromViewBottom) { var sr = stage.getBoundingClientRect(), vh = window.innerHeight || 800; off = sr.height > 0 ? Math.min(0.97, Math.max(0, sr.bottom - vh) / sr.height) : 0; }
             c.uniform1f(u.uOff, off);
+            // exitReveal (alpha mode): on the way out the hill doesn't paint the first colour over the
+            // panel; it clears the panel away (see-through behind its edge), showing what lies under it.
+            c.uniform1f(u.uMask, am && ex > 0 && o.exitReveal ? 1 : 0);
             c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.uniform1f(u.uAlpha, am ? 1 : 0); c.drawArrays(c.TRIANGLES, 0, 3);
         }
         function text() {
@@ -109,12 +112,16 @@
             target = total > 0 ? clamp01(sc / (total + lead)) : 0;
             if (exitLen > 0 && total > 0) target += clamp01((-r.top - total - holdLen) / exitLen);
         }
-        function tick() {
+        // lag (seconds): the effect trails the scroll by this time constant, so even a quick swipe
+        // (or a snap) plays it slowly; without it, the per-frame smoothness above.
+        var lastT = 0;
+        function tick(now) {
             raf = 0;
-            var k = reduce ? 1 : 1 - clamp01(smoothness) * 0.9, d = target - shown;
-            shown = Math.abs(d) < 0.0005 ? target : shown + d * k;
+            var dt = now && lastT ? Math.min(0.1, (now - lastT) / 1000) : 1 / 60; lastT = now || 0;
+            var k = reduce ? 1 : (o.lag ? 1 - Math.exp(-dt / o.lag) : 1 - clamp01(smoothness) * 0.9), d = target - shown;
+            shown = Math.abs(d) < (o.lag ? 0.004 : 0.0005) ? target : shown + d * k;   // (a trailing effect lands once it's all but there)
             draw(); text();
-            if (shown !== target) raf = requestAnimationFrame(tick);
+            if (shown !== target) raf = requestAnimationFrame(tick); else lastT = 0;
         }
         function kick() { if (!visible) return; read(); if (!raf) raf = requestAnimationFrame(tick); }
         if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { visible = e[0].isIntersecting; if (visible) kick(); }).observe(track);
