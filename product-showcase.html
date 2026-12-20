@@ -498,8 +498,11 @@ h3, h4, h5, h6, p,
        scroll freely. */
     .det-snap0{position:absolute;left:0;top:0;width:1px;height:1px;pointer-events:none;scroll-snap-align:start;scroll-snap-stop:always;}
     .page:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { position:relative; }
-    .det-snap{position:absolute;left:0;top:100vh;top:100svh;bottom:0;width:1px;pointer-events:none;
-        scroll-snap-align:start;scroll-snap-stop:always;}
+    /* The stops catch you when you're near them (and a fling can't fly past the data), but never hold
+       you back: scrolling up from the data runs the boundary between the pages back down, step by step. */
+    html:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { scroll-snap-type:y proximity !important; }
+    /* the data's place (where the scroll is held on the way down: see detDark) */
+    .det-snap{position:absolute;left:0;top:100vh;top:100svh;height:1px;width:1px;pointer-events:none;}
     /* part three: no stop of its own (it lies inside the long stop above) */
     .more:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { scroll-snap-align:none !important; }
     .det-stage > .det-in{position:relative;z-index:1;pointer-events:auto;}
@@ -587,7 +590,7 @@ h3, h4, h5, h6, p,
         gradient: ['#f1f1ef', '#c9c6bd', '#6f6b62', '#26241f'],
         waveHeight: 0.6, waveWidth: 0.3, softness: 0.4, grain: 4, smoothness: 0.12,
         alpha: true, hold: 0.8, hideWhenIdle: true,   // from the first scroll, over the piece
-        lag: 0.55,   // slow: it trails the scroll (~1.5 s to settle), so even a quick swipe plays it unhurried
+        lag: 0.38,   // unhurried: it trails the scroll (~1 s to settle), so even a quick swipe plays it through
         exit: 0.7, tail: 0.3, exitReveal: true,   // the way out: the hill clears the dark, part three under it   // it starts with the first scroll below the piece, from the bottom of the screen
         onProgress: function (r, inn, ex) {
             var n = inn > 0.6; if (n !== on) { on = n; stagger(); stage.classList.toggle('on', on); }
@@ -600,6 +603,18 @@ h3, h4, h5, h6, p,
     // The headers with the dark: see-through while the hill rises behind them (no edge between them
     // and the effect), the same black once it covers everything, and white again once the dark panel
     // has scrolled away from under them (part three). Their words turn white while the dark is behind.
+    // The stop at the data: a scroll heading down from the piece comes to rest exactly at the data,
+    // however hard the swipe (the next swipe goes on from there). Up, nothing holds you back.
+    var mark = document.querySelector('.det-snap'), lastY = window.scrollY, armed = false, idleT = 0;
+    window.addEventListener('scroll', function () {
+        if (!mark) return;
+        var y = window.scrollY, m = mark.getBoundingClientRect().top + y;
+        armed = armed || (lastY < m - 2 && y > lastY);                // on its way down from above the data
+        if (armed && y > m + 2) { armed = false; lastY = m; window.scrollTo({ top: m, behavior: 'instant' }); return; }
+        if (y < lastY) armed = false;
+        lastY = y;
+        clearTimeout(idleT); idleT = setTimeout(function () { armed = false; }, 200);
+    }, { passive: true });
     function under() {
         var rr = track.getBoundingClientRect(), H = 100, de = document.documentElement;
         var over = rr.top < H && rr.bottom > 0;                       // the panel lies behind the headers
@@ -716,7 +731,7 @@ h3, h4, h5, h6, p,
     </section>
 
     <!-- ============ SECTION 2 — THE DETAILS ============ -->
-    <!-- The stop at the data: from there to the end of the page one long stop, so you scroll freely on. -->
+    <!-- The data's place: a scroll down from the piece is held here; from here you scroll on freely, up or down. -->
     <i class="det-snap" aria-hidden="true"></i>
     <section class="details" id="details">
         <!-- Where the scroll comes to rest: the data, once the dark has filled the screen (to the section's end). -->
