@@ -520,12 +520,15 @@ h3, h4, h5, h6, p,
     /* the frosted top bar would read grey over the dark: solid white while the data section is under it */
     html.det-under .topbar.stuck{background:#fff;}
     /* ...and the headers turn black with the data section, fading in and out with it. */
-    .topbar:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), .pda:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { transition:background-color .6s ease, border-color .6s ease, box-shadow .6s ease, color .6s ease; }
+    .topbar:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), .pda:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { transition:background-color .45s ease, border-color .45s ease, box-shadow .45s ease, color .45s ease; }
     .topbar .tb-title:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), .topbar .tb-ico:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), .pda button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { transition:color .6s ease; }
     .pda button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g)::after { transition:transform .35s cubic-bezier(.22,1,.36,1), background-color .6s ease; }
-    html.det-dark .topbar:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), html.det-dark .topbar.stuck:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background:#0f0f0e !important; border-bottom-color:rgba(255,255,255,.08) !important; box-shadow:none !important; -webkit-backdrop-filter:none; backdrop-filter:none; }
+    /* While the hill passes under them the headers are see-through (no edge between them and the
+       effect); once the dark covers everything they are the same black, with no line. */
+    html.det-trans .topbar:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), html.det-trans .topbar.stuck:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), html.det-trans .pda:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background:transparent !important; border-bottom-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    html.det-full .topbar:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), html.det-full .topbar.stuck:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), html.det-full .pda:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background:#0f0f0e !important; border-bottom-color:transparent !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+    /* their words and icons turn white once the dark has reached the top of the screen */
     html.det-dark .topbar .tb-title:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g), html.det-dark .topbar .tb-ico:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color:#fff !important; }
-    html.det-dark .pda:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { background:#0f0f0e !important; border-bottom-color:rgba(255,255,255,.1) !important; }
     html.det-dark .pda button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { color:#fff !important; }
     html.det-dark .pda button:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g)::after { background:#fff !important; }
     .det-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;box-sizing:border-box;background:transparent;pointer-events:none;
@@ -577,12 +580,18 @@ h3, h4, h5, h6, p,
             lastR = r; under();
         }
     });
-    // The headers go black once the dark reaches the top of the screen, and white again as the dark
-    // panel scrolls away under them (part three).
+    // The headers with the dark: see-through while the hill rises behind them (no edge between them
+    // and the effect), the same black once it covers everything, and white again once the dark panel
+    // has scrolled away from under them (part three). Their words turn white while the dark is behind.
     function under() {
-        var rr = track.getBoundingClientRect(), u = rr.top < 110 && rr.bottom > 110;
-        document.documentElement.classList.toggle('det-under', u);
-        document.documentElement.classList.toggle('det-dark', u && lastR > 0.72);
+        var rr = track.getBoundingClientRect(), H = 100, de = document.documentElement;
+        var over = rr.top < H && rr.bottom > 0;                       // the panel lies behind the headers
+        var full = over && lastR >= 0.999 && rr.bottom > H;           // dark all over them
+        var trans = over && lastR > 0.001 && lastR < 0.999;           // the hill rising behind them
+        de.classList.toggle('det-under', rr.top < 110 && rr.bottom > 110);
+        de.classList.toggle('det-trans', trans);
+        de.classList.toggle('det-full', full);
+        de.classList.toggle('det-dark', over && (full || (lastR > 0.72 && rr.bottom > H)));
     }
     window.addEventListener('scroll', under, { passive: true }); under();
 })();
