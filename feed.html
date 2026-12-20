@@ -1730,12 +1730,9 @@
                 p.classList.remove('wop-rise'); void p.offsetWidth; p.classList.add('wop-rise');
                 if (wopReduce || !card.animate) return;
                 card.style.transformOrigin = wopOrigin(card);
-                card.animate([
-                    { transform: 'scale(.12)', opacity: 0 },
-                    { transform: 'scale(.6)', opacity: 1, offset: .32 },
-                    { transform: 'scale(1.012)', opacity: 1, offset: .78 },
-                    { transform: 'scale(1)', opacity: 1 }
-                ], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)' });
+                // One continuous curve (a soft settle, no stages to jolt between); the fade runs on its own, quicker.
+                card.animate([{ transform: 'scale(.12)' }, { transform: 'scale(1)' }], { duration: 640, easing: 'cubic-bezier(.16,1,.3,1)' });
+                card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.33,1,.68,1)' });
             }
             // The chosen day's event(s), in a popup over the page (the month stays where it is).
             function ensurePop() {
@@ -1795,8 +1792,8 @@
                         // Back into the day it came from: the card shrinks to that point as the blur clears.
                         pop.classList.add('wop-closing');
                         card.style.transformOrigin = wopOrigin(card);
-                        closeAnim = card.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.12)', opacity: 0 }],
-                            { duration: 360, easing: 'cubic-bezier(.55,0,.7,.35)', fill: 'forwards' });
+                        closeAnim = card.animate([{ transform: 'none', opacity: 1, offset: 0 }, { opacity: 1, offset: .45 }, { transform: 'scale(.12)', opacity: 0, offset: 1 }],
+                            { duration: 380, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
                         closeAnim.onfinish = function () {
                             if (closeAnim) closeAnim.cancel(); closeAnim = null;
                             pop.classList.remove('open', 'wop-closing', 'wop-rise'); pop.setAttribute('aria-hidden', 'true');
@@ -2916,10 +2913,10 @@
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var cats = document.getElementById('hmCats'); if (!cats || reduce) return;
     var G = { women: 1, men: 1, unisex: 1, kids: 1 };
-    var items = [], dk = null, lastX = 0, lastT = 0, running = false, idle = 0, vel = 0, accS = 0;
+    var items = [], dk = null, lastX = 0, lastT = 0, running = false, idle = 0, vel = 0, velS = 0, accS = 0;
     // GAIN: how hard a swipe shoves the rail (a real flick would move a rack metres a second);
     // BETA: air drag (1/s); PIVOT_FR: friction at the hook (1/s); DRAG2: drag on fast swings.
-    var GAIN = 0.18, BETA = 1.4, PIVOT_FR = 0.25, DRAG2 = 0.02, PERIOD = 1.3;
+    var GAIN = 0.15, BETA = 1.4, PIVOT_FR = 0.25, DRAG2 = 0.02, PERIOD = 1.3;
 
     function setup() {
         dk = cats.querySelector('.hm-dk'); items = [];
@@ -2956,10 +2953,15 @@
         var x = dk ? dk.scrollLeft : 0, dx = x - lastX; lastX = x;
         // A jump of the endless row (recentre) is not movement.
         if (Math.abs(dx) > (dk.clientWidth || 320) * 0.5) dx = vel * dt;
-        var v = dx / dt, a = (v - vel) / dt; vel = v;            // scroll speed (px/s) and its change
-        accS += (a - accS) * Math.min(1, dt / 0.03);              // smoothed: scroll samples are jittery
-        var vp = -v * GAIN, ap = -accS * GAIN;                    // the rail's own speed and acceleration on screen
-        var n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, still = Math.abs(v) < 2;
+        // A phone hands the scroll position over unevenly (a frame of 0px, then 20px), so the
+        // speed and its change are each smoothed (80 / 90 ms) before they push the garments:
+        // the jolts of the sampling never reach them, only the real movement of the row.
+        var v = dx / dt;
+        velS += (v - velS) * (1 - Math.exp(-dt / 0.08));
+        var a = (velS - vel) / dt; vel = velS;
+        accS += (a - accS) * (1 - Math.exp(-dt / 0.09));
+        var vp = -velS * GAIN, ap = -accS * GAIN;                 // the rail's own speed and acceleration on screen
+        var n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, still = Math.abs(velS) < 2 && Math.abs(v) < 2;
         items.forEach(function (it) {
             for (var k = 0; k < n; k++) {
                 // ph: how far the garment's foot has swung to the right of the hook (rad).
@@ -2971,12 +2973,14 @@
             it.img.style.setProperty('transform', 'rotate(' + (-it.ph * 57.29578).toFixed(3) + 'deg)', 'important');
         });
         idle = still ? idle + 1 : 0;
-        if (idle > 12) { running = false; vel = accS = 0; items.forEach(function (it) { it.ph = it.om = 0; it.img.style.setProperty('transform', 'none', 'important'); }); return; }
+        if (idle > 12) { running = false; vel = velS = accS = 0; items.forEach(function (it) { it.ph = it.om = 0; it.img.style.setProperty('transform', 'none', 'important'); it.img.style.willChange = ''; }); return; }
         requestAnimationFrame(frame);
     }
     function kick() {
         if (running || !items.length || document.body.getAttribute('data-mode') !== 'fashion') return;
-        running = true; idle = 0; vel = accS = 0; lastX = dk.scrollLeft; lastT = performance.now();
+        running = true; idle = 0; vel = velS = accS = 0; lastX = dk.scrollLeft; lastT = performance.now();
+        // On its own GPU layer while it swings: turned whole each frame, never repainted.
+        items.forEach(function (it) { it.img.style.willChange = 'transform'; });
         requestAnimationFrame(frame);
     }
     cats.addEventListener('scroll', function (e) { if (e.target === dk) kick(); }, true);
