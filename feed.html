@@ -1713,7 +1713,30 @@
                 cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>',
                 pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'
             };
-            var openDay = null, pop = null, lastFocus = null;
+            var openDay = null, pop = null, lastFocus = null, lastTap = null, closeAnim = null;
+            var wopReduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+            // Where the popup comes from: the day (or link) that was tapped on the calendar.
+            document.addEventListener('pointerdown', function (ev) {
+                var d = ev.target.closest && ev.target.closest('#hmWoX .ecal-d, #hmWoX .ecal-day button, #hmWoX .ecal-day a, #hmWoX .wox-clock');
+                if (d) lastTap = d.getBoundingClientRect();
+            }, true);
+            function wopOrigin(card) {
+                var r = card.getBoundingClientRect(), t = lastTap;
+                var x = t ? t.left + t.width / 2 : r.left + r.width / 2, y = t ? t.top + t.height / 2 : r.bottom;
+                return (x - r.left) + 'px ' + (y - r.top) + 'px';
+            }
+            function wopEnter(p) {
+                var card = p.querySelector('.wop-p');
+                p.classList.remove('wop-rise'); void p.offsetWidth; p.classList.add('wop-rise');
+                if (wopReduce || !card.animate) return;
+                card.style.transformOrigin = wopOrigin(card);
+                card.animate([
+                    { transform: 'scale(.12)', opacity: 0 },
+                    { transform: 'scale(.6)', opacity: 1, offset: .32 },
+                    { transform: 'scale(1.012)', opacity: 1, offset: .78 },
+                    { transform: 'scale(1)', opacity: 1 }
+                ], { duration: 680, easing: 'cubic-bezier(.22,1,.36,1)' });
+            }
             // The chosen day's event(s), in a popup over the page (the month stays where it is).
             function ensurePop() {
                 if (pop) return pop;
@@ -1722,6 +1745,7 @@
                 pop.innerHTML = '<div class="wop-bg" data-wop-close></div><div class="wop-p" role="dialog" aria-modal="true" aria-label="Event"><div class="wop-body"></div>' +
                     '<div class="wop-foot"><button type="button" class="wop-b" data-wop-close>Back to calendar</button></div></div>';
                 document.body.appendChild(pop);
+                if (!wopReduce && pop.querySelector('.wop-p').animate) pop.classList.add('wop-anim');
                 pop.addEventListener('click', function (ev) {
                     if (ev.target.closest('[data-wop-close]')) return back();
                     var art = ev.target.closest('.wox-e'); if (!art) return;
@@ -1757,13 +1781,28 @@
                     dots.forEach(function (d) { d.addEventListener('click', function () { slEl.scrollTo({ left: slEl.clientWidth * (+d.dataset.i), behavior: 'smooth' }); }); });
                 }
                 body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
-                if (!p.classList.contains('open')) { lastFocus = document.activeElement; p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wop-lock'); }
+                if (closeAnim) { closeAnim.cancel(); closeAnim = null; p.classList.remove('wop-closing', 'open'); }
+                if (!p.classList.contains('open')) { lastFocus = document.activeElement; p.classList.add('open'); p.setAttribute('aria-hidden', 'false'); document.documentElement.classList.add('wop-lock'); wopEnter(p); }
                 p.querySelector('.wop-p').scrollTop = 0;
                 var f = p.querySelector('.wop-b'); if (f) f.focus({ preventScroll: true });
             }
             function back() {
+                if (pop && pop.classList.contains('wop-closing')) return;
                 openDay = null;
-                if (pop) { pop.classList.remove('open'); pop.setAttribute('aria-hidden', 'true'); }
+                if (pop && pop.classList.contains('open')) {
+                    var card = pop.querySelector('.wop-p');
+                    if (!wopReduce && card.animate) {
+                        // Back into the day it came from: the card shrinks to that point as the blur clears.
+                        pop.classList.add('wop-closing');
+                        card.style.transformOrigin = wopOrigin(card);
+                        closeAnim = card.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.12)', opacity: 0 }],
+                            { duration: 360, easing: 'cubic-bezier(.55,0,.7,.35)', fill: 'forwards' });
+                        closeAnim.onfinish = function () {
+                            if (closeAnim) closeAnim.cancel(); closeAnim = null;
+                            pop.classList.remove('open', 'wop-closing', 'wop-rise'); pop.setAttribute('aria-hidden', 'true');
+                        };
+                    } else { pop.classList.remove('open'); pop.setAttribute('aria-hidden', 'true'); }
+                }
                 document.documentElement.classList.remove('wop-lock');
                 cal.redraw();
                 if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
@@ -2575,6 +2614,37 @@
     .wop-p { position: relative; width: min(100%, 420px); max-height: 82vh; overflow: auto; background: #fff; color: #16150f; padding: 26px 24px 0; transform: translateY(18px) scale(.97); opacity: 0; transition: transform .5s cubic-bezier(.22,1,.36,1), opacity .35s ease; box-shadow: 0 2px 6px rgba(0,0,0,.08), 0 18px 40px rgba(0,0,0,.18), 0 40px 90px rgba(0,0,0,.22); }
     .wop.open .wop-p { transform: none; opacity: 1; }
     .wop-body.in { animation: wopIn .55s cubic-bezier(.22,1,.36,1) backwards; }
+    /* Entering an event: the card grows out of the tapped day (script), the photo settles from a slow
+       zoom, the date badge pops, the words and buttons rise in one after another, the footer last. */
+    .wop.wop-anim .wop-p { transition: none !important; }
+    .wop.wop-closing { pointer-events: none; }
+    .wop.wop-closing .wop-bg { opacity: 0; }
+    .wop.wop-anim .wop-body.in { animation: none; }
+    .wop .wox-hd { overflow: hidden; }
+    .wop .wox-hd::before { content: ""; position: absolute; inset: 0; background: inherit; transform-origin: 50% 40%; }
+    .wop-body.in .wox-hd::before { animation: wopZoom 1.6s cubic-bezier(.22,1,.36,1) backwards; }
+    .wop-body.in .wox-badge { animation: wopPop .6s cubic-bezier(.34,1.56,.64,1) .32s backwards; }
+    .wop-body.in .wox-rel { animation: wopFade .5s ease .42s backwards; }
+    .wop-body.in .wox-ov > * { animation: wopUp .7s cubic-bezier(.22,1,.36,1) backwards; }
+    .wop-body.in .wox-ov > :nth-child(1) { animation-delay: .3s; }
+    .wop-body.in .wox-ov > :nth-child(2) { animation-delay: .38s; }
+    .wop-body.in .wox-ov > :nth-child(3) { animation-delay: .46s; }
+    .wop-body.in .wox-bd .b { animation: wopUp .7s cubic-bezier(.22,1,.36,1) .5s backwards; }
+    .wop-body.in .wox-act > * { animation: wopUp .6s cubic-bezier(.22,1,.36,1) backwards; }
+    .wop-body.in .wox-act > :nth-child(1) { animation-delay: .56s; }
+    .wop-body.in .wox-act > :nth-child(2) { animation-delay: .62s; }
+    .wop-body.in .wox-act > :nth-child(3) { animation-delay: .68s; }
+    .wop-body.in .wox-act > :nth-child(4) { animation-delay: .74s; }
+    .wop-body.in .wox-more, .wop-body.in .wox-dots { animation: wopUp .6s cubic-bezier(.22,1,.36,1) .8s backwards; }
+    .wop.wop-rise .wop-foot > * { animation: wopUp .65s cubic-bezier(.22,1,.36,1) .7s backwards; }
+    @keyframes wopZoom { from { transform: scale(1.18); filter: brightness(.82); } to { transform: none; filter: none; } }
+    @keyframes wopPop { from { opacity: 0; transform: scale(.55) translateY(-6px); } to { opacity: 1; transform: none; } }
+    @keyframes wopFade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes wopUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) {
+        .wop-body.in .wox-hd::before, .wop-body.in .wox-badge, .wop-body.in .wox-rel, .wop-body.in .wox-ov > *, .wop-body.in .wox-bd .b,
+        .wop-body.in .wox-act > *, .wop-body.in .wox-more, .wop-body.in .wox-dots, .wop.wop-rise .wop-foot > * { animation: none; }
+    }
     @keyframes wopIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
     .wop .wox-e { border-top-color: rgba(22,21,15,.12); }
     .wop .wox-e small { color: #a1646d; }
