@@ -56,7 +56,9 @@
         canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:' + (o.overlay ? (o.zIndex || 20) : 0) + ';pointer-events:none';
         if (o.overlay) stage.appendChild(canvas); else stage.insertBefore(canvas, stage.firstChild);
         var content = o.overlay ? [] : [].filter.call(stage.children, function (c) { return c !== canvas; });
-        var ov = !!o.overlay, g = initGL(canvas, ov), colors = new Float32Array(MAX * 3);
+        // alpha: the canvas stays behind the panel's content (as usual) but is see-through where the
+        // hill hasn't reached, so whatever lies under the panel shows until the hill covers it.
+        var ov = !!o.overlay, am = ov || !!o.alpha, g = initGL(canvas, am), colors = new Float32Array(MAX * 3);
         list.forEach(function (c, i) { colors.set(toRGB(c), i * 3); });
         var rgbB = toRGB(before), rgbA = toRGB(after);
         var colorsX = new Float32Array(MAX * 3);   // the same ramp reversed: for the way out, a hill of the first colour rises through the panel
@@ -67,6 +69,7 @@
             var ex = Math.max(0, shown - 1), reveal = ex > 0 ? ex : revealOf(Math.min(shown, 1));
             if (!g) {
                 if (ov) { canvas.style.display = 'none'; stage.style.setProperty('--sgr-a', String(reveal)); return; }
+                if (am && ex === 0) { stage.style.background = 'rgba(' + Math.round(rgbA[0] * 255) + ',' + Math.round(rgbA[1] * 255) + ',' + Math.round(rgbA[2] * 255) + ',' + reveal.toFixed(3) + ')'; return; }
                 var m = function (i) { return Math.round((ex > 0 ? rgbA[i] + (rgbB[i] - rgbA[i]) * ex : rgbB[i] + (rgbA[i] - rgbB[i]) * reveal) * 255); };
                 stage.style.background = 'rgb(' + m(0) + ',' + m(1) + ',' + m(2) + ')'; return;
             }
@@ -89,7 +92,7 @@
             var off = 0;
             if (o.fromViewBottom) { var sr = stage.getBoundingClientRect(), vh = window.innerHeight || 800; off = sr.height > 0 ? Math.min(0.97, Math.max(0, sr.bottom - vh) / sr.height) : 0; }
             c.uniform1f(u.uOff, off);
-            c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.uniform1f(u.uAlpha, ov ? 1 : 0); c.drawArrays(c.TRIANGLES, 0, 3);
+            c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.uniform1f(u.uAlpha, am ? 1 : 0); c.drawArrays(c.TRIANGLES, 0, 3);
         }
         function text() {
             var ex = Math.max(0, shown - 1), reveal = revealOf(Math.min(shown, 1)), inn = smooth(0.8, 1.0, reveal) * (1 - smooth(0, 0.45, ex));
