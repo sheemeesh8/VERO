@@ -4,7 +4,7 @@
 var SEL='input[type=search],input[data-usearch],input[inputmode=search],input[enterkeyhint=search],input[class*=search],input[class*=fsn-q],input[id*=search],input[id*=Search]';
 var lifted=null;
 function bar(el){var n=el;while(n&&n!==document.body){var cs=getComputedStyle(n);if(cs.position==='fixed'){var r=n.getBoundingClientRect();if(r.bottom>innerHeight*0.5&&r.height<innerHeight*0.5)return n;}n=n.parentElement;}return null;}
-function lift(e){var el=e.target;if(!el||!el.matches||!el.matches(SEL))return;var b=bar(el);if(!b)return;lifted=b;
+function lift(e){var el=e.target;if(!el||!el.matches||!el.matches(SEL))return;var b=bar(el);if(!b||b.hasAttribute('data-own-lift'))return;lifted=b;
  b.__vsl={bottom:b.style.getPropertyValue('bottom'),pb:b.style.getPropertyPriority('bottom'),top:b.style.getPropertyValue('top'),tr:b.style.transition};
  b.style.setProperty('transition','bottom .3s cubic-bezier(.22,1,.36,1)','important');b.style.setProperty('top','auto','important');b.style.setProperty('bottom','54vh','important');}
 function drop(){var b=lifted;if(!b)return;lifted=null;var o=b.__vsl||{};

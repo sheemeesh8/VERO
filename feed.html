@@ -508,7 +508,7 @@
     /* The bottom switch fades in once the screen's foot has passed the foot of the collection slider under the hero. */
     html:not(.hm-nav-in) body nav#feedSubnav.feed-subnav:not(#a):not(#b) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transform: translateX(-50%) !important;
         transition: opacity .6s ease, visibility 0s linear .6s; }
-    html.hm-nav-in body nav#feedSubnav.feed-subnav:not(#a):not(#b) { transition: opacity .6s ease, visibility 0s, width .38s cubic-bezier(.22,1,.36,1); }
+    html.hm-nav-in body nav#feedSubnav.feed-subnav:not(#a):not(#b) { transition: opacity .6s ease, visibility 0s, width .38s cubic-bezier(.22,1,.36,1), bottom .42s cubic-bezier(.22,1,.36,1); }   /* (bottom: it glides back down when the search closes) */
 </style>
 <link rel="stylesheet" href="assets/noir.css?v=1">
 <link rel="stylesheet" href="assets/flow.css?v=3">
@@ -704,7 +704,7 @@
     <!-- On the feed the header carries the wishlist heart and the cart (header.js). -->
     <script>document.documentElement.classList.add('vero-feed-head');</script>
     <!-- Shared site header (single source: header.js). It injects #siteHeader. -->
-    <script src="header.js?v=20261221a"></script>
+    <script src="header.js?v=20261221b"></script>
 
     <!-- ===================== THE HOME CORE (styles: assets/home.css) =====================
          hero → search line → two pieces → category index → two pieces → four more → sale. -->
@@ -3020,14 +3020,38 @@
         bar.style.setProperty('--ink-x', (b.left + b.width / 2 - r.left) + 'px');
         bar.style.setProperty('--ink-d', Math.ceil(2.2 * Math.hypot(r.width, r.height)) + 'px');
     }
+    // The rise: on the tap itself the bar sets off up the screen while it widens, and comes to rest
+    // just above the keyboard (measured from what the keyboard leaves of the screen; until it has
+    // come up, towards where it will end, ~54% up). Back down when the search closes.
+    var vv = window.visualViewport, liftOn = false;
+    function liftTo() {
+        if (!liftOn) return;
+        var kb = vv ? Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)) : 0;
+        var b = kb > 80 ? kb + 12 : Math.round(window.innerHeight * 0.54);
+        bar.style.setProperty('transition', 'bottom .42s cubic-bezier(.22,1,.36,1), width .38s cubic-bezier(.22,1,.36,1), opacity .6s ease', 'important');
+        bar.style.setProperty('top', 'auto', 'important');
+        bar.style.setProperty('bottom', b + 'px', 'important');
+    }
+    var dropT = 0;
+    function drop() {                            // back to its place at the bottom, gliding
+        liftOn = false;
+        bar.style.removeProperty('bottom'); bar.style.removeProperty('top');
+        clearTimeout(dropT); dropT = setTimeout(function () { if (!liftOn) bar.style.removeProperty('transition'); }, 460);
+    }
+    bar.setAttribute('data-own-lift', '');       // the site's shared keyboard lift leaves this bar to the code here
+    if (vv) { vv.addEventListener('resize', liftTo); vv.addEventListener('scroll', liftTo); }
     function open() {
         inkFrom(go); bar.classList.remove('ink-out');
         setWidth(function () { bar.classList.add('is-search'); });
         q.tabIndex = 0; x.tabIndex = 0; q.value = '';
         go.setAttribute('aria-label', 'Filter'); go.title = 'Filter';
-        // No keyboard yet: it comes up when the field itself is tapped.
+        // The keyboard comes up with the tap, and the bar rises with it.
+        liftOn = true;
+        try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); }
+        liftTo();
     }
     function close() {
+        drop();
         bar.classList.add('ink-out'); setTimeout(function () { if (!bar.classList.contains('is-search')) bar.classList.remove('ink-out'); }, 420);
         q.blur(); q.tabIndex = -1; x.tabIndex = -1; go.setAttribute('aria-label', 'Search'); go.title = 'Search';
         setWidth(function () { bar.classList.remove('is-search'); });
@@ -3041,16 +3065,19 @@
         el.style.cssText = 'top:' + r.top + 'px;left:' + r.left + 'px;width:' + r.width + 'px;height:' + r.height + 'px;';
         document.body.appendChild(el); void el.offsetWidth;
         el.style.cssText = 'top:0;left:0;width:100vw;height:100vh;border-radius:0;box-shadow:none;';
-        q.blur();
+        liftOn = false; q.blur();
         setTimeout(function () {
             window.veroOpenSearchPage(filter ? { filter: true } : text ? { q: text } : undefined);
-            bar.classList.remove('is-search'); go.setAttribute('aria-label', 'Search'); go.title = 'Search'; bar.style.width = ''; q.value = ''; q.tabIndex = -1; x.tabIndex = -1;
+            drop(); bar.classList.remove('is-search'); go.setAttribute('aria-label', 'Search'); go.title = 'Search'; bar.style.width = ''; q.value = ''; q.tabIndex = -1; x.tabIndex = -1;
             setTimeout(function () { el.style.opacity = '0'; setTimeout(function () { el.remove(); busy = false; }, 320); }, 260);
         }, 450);
     }
     // Open: the funnel takes what's typed to the full search page (not straight to the filter questions).
     go.addEventListener('click', function (e) { e.preventDefault(); if (bar.classList.contains('is-search')) expand(); else open(); });
     x.addEventListener('click', function (e) { e.preventDefault(); close(); });
+    q.addEventListener('focus', function () { if (bar.classList.contains('is-search')) { liftOn = true; liftTo(); } });
+    // The keyboard put away (a tap elsewhere): the open field goes back down with it.
+    q.addEventListener('blur', function () { setTimeout(function () { if (!busy && document.activeElement !== q && liftOn) drop(); }, 150); });
     q.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); expand(); }
         else if (e.key === 'Escape') close();
