@@ -76,6 +76,11 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
 
     // ---- Styles (injected once; appended late so it wins over any page CSS) ----
     const CSS = `
+        /* The whole nav bar comes in with a fade as the page opens (its parts still settle down in
+           turn: assets/flow.css). backwards: it only holds the start, so later states keep their own opacity. */
+        @keyframes vnNavFade { from { opacity: 0; } to { opacity: 1; } }
+        #siteHeader, .page-header { animation: vnNavFade 1s cubic-bezier(.22,1,.36,1) .05s backwards; }
+        @media (prefers-reduced-motion: reduce) { #siteHeader, .page-header { animation: none; } }
         /* The header shows on every page, but not every page loads Poppins — pull it
            in here so the personal-area type voice is guaranteed wherever the header
            renders. design-system.css forces its own face on every element with a
