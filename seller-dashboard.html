@@ -468,6 +468,12 @@
         }
         .dash-toggle button.on { background: #fff; color: #111; }
         .view[hidden] { display: none; }
+        /* The hero's range tabs read Day · Week · Month · Year (dash.css labels three by position). */
+        #hcDots span[data-l]::after { content: attr(data-l); }
+        /* A new period (day / week / month / year) eases its chart in. */
+        .range-swap { animation: rangeSwapIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @keyframes rangeSwapIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .range-swap { animation: none; } }
         /* Art mode: the medium breakdown titles settle in softly when they swap in. */
         .art-swap { animation: artSwapIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes artSwapIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
@@ -583,18 +589,18 @@ h3, h4, h5, h6, p,
             <p class="dash-sub" id="welcome">Your store's control center — sales, Inventory and orders in one place</p>
         </header>
 
-        <!-- ===== HERO RANGE CHART — swipe to switch daily / monthly / yearly ===== -->
+        <!-- ===== HERO RANGE CHART — swipe to switch day / week / month / year ===== -->
         <div class="card hero-chart" id="heroChart">
             <div class="card-h">
                 <div class="card-t">Revenue</div>
-                <div class="hc-range" id="hcRange">Monthly</div>
+                <div class="hc-range" id="hcRange">Week</div>
             </div>
             <div class="kpi-num" id="hcTotal">₪0</div>
             <div class="kpi-lbl" id="hcSub">Total revenue</div>
             <div class="hc-plot" id="hcPlot"></div>
             <div class="lc-x" id="hcX"></div>
-            <div class="hc-dots" id="hcDots"><span class="on"></span><span></span><span></span></div>
-            <div class="hc-hint">Swipe to switch · week · month · year</div>
+            <div class="hc-dots" id="hcDots"><span data-l="Day"></span><span class="on" data-l="Week"></span><span data-l="Month"></span><span data-l="Year"></span></div>
+            <div class="hc-hint">Swipe to switch · day · week · month · year</div>
             <div class="gstats" id="hcStats"></div>
         </div>
 
@@ -636,6 +642,7 @@ h3, h4, h5, h6, p,
                             <div class="goal-hint" id="goalHint">Tap to set your goal ⌄</div>
                             <div class="goal-edit" id="goalEdit">
                                 <div class="goal-range" id="goalRange">
+                                    <button type="button" data-range="day">Daily</button>
                                     <button type="button" data-range="week">Weekly</button>
                                     <button type="button" data-range="month" class="on">Monthly</button>
                                     <button type="button" data-range="year">Yearly</button>
@@ -710,6 +717,7 @@ h3, h4, h5, h6, p,
 
         <div class="sec-title">Sales history</div>
         <div class="po-tabs sh-tabs" id="shTabs">
+            <button type="button" class="po-tab" data-range="day">Day</button>
             <button type="button" class="po-tab" data-range="week">Week</button>
             <button type="button" class="po-tab on" data-range="month">Month</button>
             <button type="button" class="po-tab" data-range="year">Year</button>
@@ -783,6 +791,7 @@ h3, h4, h5, h6, p,
                 </div>
                 <div class="card-d">Followers over time and progress to the next goal</div>
                 <div class="po-tabs gr-tabs" data-chart="store">
+                    <button type="button" class="po-tab" data-r="day">Day</button>
                     <button type="button" class="po-tab" data-r="week">Week</button>
                     <button type="button" class="po-tab on" data-r="month">Month</button>
                     <button type="button" class="po-tab" data-r="year">Year</button>
@@ -837,6 +846,7 @@ h3, h4, h5, h6, p,
                 </div>
                 <div class="card-d">Store views over the selected period</div>
                 <div class="po-tabs gr-tabs" data-chart="views">
+                    <button type="button" class="po-tab" data-r="day">Day</button>
                     <button type="button" class="po-tab" data-r="week">Week</button>
                     <button type="button" class="po-tab on" data-r="month">Month</button>
                     <button type="button" class="po-tab" data-r="year">Year</button>
@@ -1093,17 +1103,18 @@ h3, h4, h5, h6, p,
         // ---- Revenue goal: per-range target (weekly / monthly / yearly) with an
         //      editor that expands when the card is tapped. ----
         (function revenueGoal() {
-            const SCOPE = { week: 'This week', month: 'This month', year: 'This year' };
+            const SCOPE = { day: 'Today', week: 'This week', month: 'This month', year: 'This year' };
             const postHeight = () => { try { parent.postMessage({ type: 'vero-embed-height', page: 'seller-dashboard', h: document.body.scrollHeight }, '*'); } catch (e) {} };
             const yearStart = new Date(now.getFullYear(), 0, 1).getTime();
             const weekStart = Date.now() - 7 * 864e5;
             const scopeRevenue = range => {
                 if (range === 'month') return buckets[buckets.length - 1].sum;
-                const from = range === 'week' ? weekStart : yearStart;
+                const from = range === 'day' ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+                           : range === 'week' ? weekStart : yearStart;
                 return sold.filter(p => (Number(p.createdAt) || Date.now()) >= from).reduce((s, p) => s + priceOf(p.price), 0);
             };
             const defaultGoal = (range, spent) => {
-                const floor = range === 'week' ? 300 : range === 'year' ? 6000 : 1000;
+                const floor = range === 'day' ? 100 : range === 'week' ? 300 : range === 'year' ? 6000 : 1000;
                 return Math.max(floor, Math.ceil((spent || floor) / 500) * 500 * (range === 'year' ? 1.3 : 1.5));
             };
             const savedGoal = range => readNum('vero_revenue_goal_' + range, 0);
@@ -1266,28 +1277,32 @@ h3, h4, h5, h6, p,
         (function growthRangeCharts() {
             const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
             const cfg = {
-                store: { end: folBase,    color: '#8a857c', type: 'line', style: 'baseline', seedW: 71, seedM: 72, seedY: 73, chart: 'storeChart', x: 'storeX', trend: 'storeTrend' },
-                views: { end: storeViews, color: '#111',    type: 'col',  seedW: 41, seedM: 42, seedY: 43, chart: 'viewsChart', x: 'viewsX', trend: 'viewsTrend' },
+                store: { end: folBase,    color: '#8a857c', type: 'line', style: 'baseline', seedD: 70, seedW: 71, seedM: 72, seedY: 73, chart: 'storeChart', x: 'storeX', trend: 'storeTrend' },
+                views: { end: storeViews, color: '#111',    type: 'col',  seedD: 40, seedW: 41, seedM: 42, seedY: 43, chart: 'viewsChart', x: 'viewsX', trend: 'viewsTrend' },
             };
             // A rising line (oldest → newest, left → right) with a soft area fill.
             // Followers / views are levels: a grouped point shows the value at its end.
             const lineSVG = (vals, color, style, names) => veroLineChart(vals, { color: color, group: 'last', style: style, labels: names });
             // The week is the last 7 days; month and year start on the 1st / 1 January — up to today.
-            const nFor = r => { const t = new Date(); return r === 'week' ? t.getDay() + 1 : r === 'year' ? t.getMonth() + 1 : t.getDate(); };
+            // Day = today hour by hour, up to the current hour (at least two points).
+            const nFor = r => { const t = new Date(); return r === 'day' ? Math.max(2, t.getHours() + 1) : r === 'week' ? t.getDay() + 1 : r === 'year' ? t.getMonth() + 1 : t.getDate(); };
             const labelsFor = r => {
                 const now = new Date(), out = [];
-                if (r === 'week') { for (let i = 0; i <= now.getDay(); i++) { const d = new Date(now); d.setDate(now.getDate() - i); out.push(DOW[d.getDay()]); } }
+                if (r === 'day') { const H = Math.max(1, now.getHours()); [1, 0.66, 0.33, 0].forEach(f => { const h = Math.round(H * f), l = (h < 10 ? '0' : '') + h + ':00'; if (out.indexOf(l) < 0) out.push(l); }); }
+                else if (r === 'week') { for (let i = 0; i <= now.getDay(); i++) { const d = new Date(now); d.setDate(now.getDate() - i); out.push(DOW[d.getDay()]); } }
                 else if (r === 'year') { for (let m = now.getMonth(); m >= 0; m--) out.push(MONTHS[m]); }
                 else { const D = now.getDate(); [1, 0.75, 0.5, 0.25, 0].forEach(f => { const l = String(1 + Math.round((D - 1) * f)); if (out.indexOf(l) < 0) out.push(l); }); }
                 return out;   // newest-on-left, matching fineCols
             };
             function render(which, range) {
                 const c = cfg[which];
-                const seed = range === 'week' ? c.seedW : range === 'year' ? c.seedY : c.seedM;
+                const seed = range === 'day' ? c.seedD : range === 'week' ? c.seedW : range === 'year' ? c.seedY : c.seedM;
                 const series = growthSeries(c.end, nFor(range), seed);
                 // Every chart runs oldest → newest (left → right).
                 const labels = labelsFor(range).slice().reverse();
-                document.getElementById(c.chart).innerHTML = lineSVG(series, c.color, c.style, labels.length === series.length ? labels : null);
+                const chartEl = document.getElementById(c.chart);
+                chartEl.innerHTML = lineSVG(series, c.color, c.style, labels.length === series.length ? labels : null);
+                chartEl.classList.remove('range-swap'); void chartEl.offsetWidth; chartEl.classList.add('range-swap');
                 document.getElementById(c.x).innerHTML = labels.map(l => '<span>' + l + '</span>').join('');
                 const tp = document.getElementById(c.trend); if (tp) { tp.className = 'trend-pill'; trendPill(tp, series[series.length - 1], series[series.length - 2]); }
             }
@@ -1349,7 +1364,7 @@ h3, h4, h5, h6, p,
             const label = { strong: 'Strong', mid: 'Medium', weak: 'Weak' };
             const tabsEl = document.getElementById('shTabs');
             const postH = () => { try { parent.postMessage({ type: 'vero-embed-height', page: 'seller-dashboard', h: document.body.scrollHeight }, '*'); } catch (e) {} };
-            const WIN = { week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5, all: Infinity };
+            const WIN = { day: 864e5, week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5, all: Infinity };
 
             // A single day row; colour reflects revenue relative to the best day in view.
             function rowHTML(d, maxRev) {
@@ -1909,6 +1924,20 @@ h3, h4, h5, h6, p,
             // Never fewer than 7 days: on a Sunday, the 1st or 1 January the range was a
             // single day — one point, a flat line and a lone axis letter.
             function build(kind) {
+                // Day = today hour by hour, from 00:00 up to the current hour.
+                if (kind === 'Day') {
+                    var today = sod(now), hv = [], h, H = Math.max(2, now.getHours() + 1);
+                    var hh = function (x) { return (x < 10 ? '0' : '') + x + ':00'; };
+                    for (h = 0; h < H; h++) {
+                        hv.push(sold.reduce(function (s, p) {
+                            var t = new Date(tsOf(p));
+                            return sod(t) === today && t.getHours() === h ? s + priceOf(p.price) : s;
+                        }, 0));
+                    }
+                    var hl = [];
+                    [0, 0.33, 0.66, 1].forEach(function (f) { var l = hh(Math.round((H - 1) * f)); if (hl.indexOf(l) < 0) hl.push(l); });
+                    return { vals: hv, labels: hl, n: H, hours: true };
+                }
                 // The week is the last 7 days; month and year start on the 1st / 1 January — up to today.
                 var N = kind === 'Week' ? 7
                       : kind === 'Year' ? Math.round((sod(now) - new Date(now.getFullYear(), 0, 1).getTime()) / DAY) + 1
@@ -1931,24 +1960,32 @@ h3, h4, h5, h6, p,
                 }
                 return { vals: vals, labels: labels, n: N };
             }
-            var kinds = ['Week', 'Month', 'Year'], idx = 0;
+            var kinds = ['Day', 'Week', 'Month', 'Year'], idx = 1;
             var plot = document.getElementById('hcPlot'), xEl = document.getElementById('hcX');
             var rangeEl = document.getElementById('hcRange'), totalEl = document.getElementById('hcTotal'), subEl = document.getElementById('hcSub');
             var dots = host.querySelectorAll('#hcDots span');
             function render() {
                 var kind = kinds[idx], data = build(kind);
                 // Demo series so the graph always reads, even with no sales yet.
-                if (data.vals.every(function (v) { return v === 0; })) {
+                if (data.vals.every(function (v) { return v === 0; }) && data.hours) {
+                    // A quiet demo day: a few sales at believable hours, the rest of the day empty.
+                    data.vals = data.vals.map(function (_, h) {
+                        return h > now.getHours() ? 0 : ([10, 13, 17, 20].indexOf(h) > -1 ? Math.round(150 + 450 * seed(h + 5)) : 0);
+                    });
+                    if (data.vals.every(function (v) { return v === 0; })) data.vals[now.getHours()] = Math.round(150 + 450 * seed(9));
+                } else if (data.vals.every(function (v) { return v === 0; })) {
                     data.vals = data.vals.map(function (_, i) {
                         var t = i / (data.n - 1 || 1);
                         return Math.round(180 + 220 * Math.abs(Math.sin(t * Math.PI * 3)) + 160 * seed(i + 1) + t * 120);
                     });
                 }
-                plot.innerHTML = fineLine(data.vals, kind === 'Week' ? data.vals.map(function (_, i) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(now.getTime() - (data.n - 1 - i) * DAY).getDay()]; }) : null);   // day names for the pie view
+                plot.innerHTML = fineLine(data.vals, kind === 'Week' ? data.vals.map(function (_, i) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(now.getTime() - (data.n - 1 - i) * DAY).getDay()]; })
+                    : data.hours ? data.vals.map(function (_, h) { return (h < 10 ? '0' : '') + h + ':00'; }) : null);   // day names / hours for the pie view
+                plot.classList.remove('range-swap'); void plot.offsetWidth; plot.classList.add('range-swap');
                 xEl.innerHTML = data.labels.map(function (l) { return '<span>' + l + '</span>'; }).join('');
                 rangeEl.textContent = kind;
                 totalEl.textContent = nis(data.vals.reduce(function (s, v) { return s + v; }, 0));
-                subEl.textContent = 'Total revenue · ' + kind.toLowerCase();
+                subEl.textContent = 'Total revenue · ' + (kind === 'Day' ? 'today' : kind.toLowerCase());
                 for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === idx);
             }
             function go(dir) { idx = (idx + dir + kinds.length) % kinds.length; render(); }
