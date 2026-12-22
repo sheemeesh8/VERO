@@ -549,7 +549,9 @@ h3, h4, h5, h6, p,
         document.getElementById('puClose').addEventListener('click', function () {
             // Back to where this account keeps its pieces: the store, or the personal My Products.
             var biz = false; try { biz = localStorage.getItem('vero_active_account') === 'seller'; } catch (e) {}
-            location.href = biz ? 'seller-area.html' : 'my-products.html';
+            // Inside the personal area's My Products frame, stay in that frame.
+            var embedded = window.self !== window.top && window.name !== 'vero-phone';
+            location.href = biz ? 'seller-area.html' : (embedded ? 'my-products.html?embed=1' : 'profile.html?tab=products');
         });
 
         // ---- Text / number fields ----
@@ -788,8 +790,12 @@ h3, h4, h5, h6, p,
         // account lists for itself (My Products in the personal area).
         function isBizAcct() { try { return localStorage.getItem('vero_active_account') === 'seller'; } catch (e) { return false; } }
         function uploadOwner() {
+            if (data && data.owner) return data.owner;          // editing a draft keeps its owner
+            var acct = null; try { acct = localStorage.getItem('vero_active_account'); } catch (e) {}
+            if (acct === 'seller') return 'store';
+            if (acct === 'buyer') return 'personal';
             var own = ''; try { own = sessionStorage.getItem('vero_upload_owner') || ''; } catch (e) {}
-            return (data && data.owner) || own || (isBizAcct() ? 'store' : 'personal');
+            return own || 'personal';
         }
         function personalName() {
             try { var pr = JSON.parse(localStorage.getItem('vero_profile')) || {}; return pr.name || pr.username || ''; } catch (e) { return ''; }
