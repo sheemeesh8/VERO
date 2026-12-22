@@ -164,6 +164,12 @@
         };
         // A deletion can come from anywhere a product is deleted (assets/go-deleted.js):
         // what was deleted, its name, and the page to go back to.
+        // Where this account keeps its pieces: the business account's store, or the
+        // personal account's own My Products (a personal account can list too).
+        var BIZ = (function () { try { return localStorage.getItem('vero_active_account') === 'seller'; } catch (e) { return false; } })();
+        var MINE = BIZ ? 'my-products.html?from=seller' : 'my-products.html';
+        var HOME = BIZ ? ['Back to my store', 'seller-area.html'] : ['Back to my profile', 'profile.html'];
+        (function () { var x = document.querySelector('.page-header .ph-back'); if (x) x.setAttribute('href', HOME[1]); })();
         var qp = new URLSearchParams(location.search);
         var what = qp.get('what') || 'upload', pname = (qp.get('name') || '').trim();
         var back = qp.get('back') || '';
@@ -172,16 +178,16 @@
         var DELETED = {
             upload:  { eyebrow: 'Listing deleted', title: 'Your listing was deleted',
                        text: 'Everything you entered for it \u2014 photos, details and price \u2014 has been removed. Nothing was published.',
-                       primary: ['List another item', 'upload-start.html'], secondary: ['Back to my store', 'seller-area.html'] },
+                       primary: ['List another item', 'upload-start.html'], secondary: HOME },
             draft:   { eyebrow: 'Draft deleted', title: 'The draft was deleted',
                        text: (pname ? quoted + ' was' : 'The draft was') + ' deleted from your drafts, with its photos and details.',
                        primary: ['Back to my drafts', back || 'drafts.html'], secondary: ['List another item', 'upload-start.html'] },
             listing: { eyebrow: 'Listing deleted', title: 'The listing was deleted',
                        text: (pname ? quoted + ' was' : 'The listing was') + ' deleted for good \u2014 it\u2019s no longer on moravchick.',
-                       primary: ['Back to my listings', back || 'my-products.html?from=seller'], secondary: ['List another item', 'upload-start.html'] },
+                       primary: ['Back to my listings', back || MINE], secondary: ['List another item', 'upload-start.html'] },
             removed: { eyebrow: 'Listing removed', title: 'The listing was removed',
                        text: (pname ? quoted + ' is' : 'It is') + ' off the feed now. You\u2019ll find it in your history, and you can relist it any time.',
-                       primary: ['Back to my listings', back || 'my-products.html?from=seller'], secondary: ['List another item', 'upload-start.html'] }
+                       primary: ['Back to my listings', back || MINE], secondary: ['List another item', 'upload-start.html'] }
         };
         // Sold: from the chat, the product editor or the listings page (sold-celebration.js /
         // veroGoSold). The amount is what it sold for; "Back" returns where the seller was.
@@ -190,7 +196,7 @@
             eyebrow: 'Congratulations',
             title: 'Sold!',
             text: (pname ? quoted + ' has' : 'Your piece has') + ' found a new home. It\u2019s moved to your sales history \u2014 nice work.',
-            primary: ['View my sales', 'my-products.html?from=seller'],
+            primary: ['View my sales', MINE],
             secondary: back ? ['Back', back] : ['List another item', 'upload-start.html']
         };
         var MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -211,7 +217,7 @@
             eyebrow: 'Listing live',
             title: 'Your item is live',
             text: 'Buyers can now find it on moravchick. We’ll let you know as soon as someone sends an offer or a message.',
-            primary: ['View my listings', 'my-products.html?from=seller']
+            primary: ['View my listings', MINE + (MINE.indexOf('?') > -1 ? '&' : '?') + 'new=1']
         };
 
         document.getElementById('ldMark').innerHTML = MARKS[state];

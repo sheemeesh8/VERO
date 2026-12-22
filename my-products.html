@@ -173,6 +173,14 @@
             margin-top: 16px; padding: 34px; border: 1px dashed #cfcfca; text-align: center;
             color: #41403c; font-size: 9.78px; letter-spacing: 0.3px; border-radius: 12px;
         }
+        /* A piece just published rises into the list, with a soft ring that fades. */
+        .mp-new { animation: mpNewIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @keyframes mpNewIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); box-shadow: 0 0 0 0 rgba(17,17,17,0.18); }
+            60%  { opacity: 1; box-shadow: 0 0 0 6px rgba(17,17,17,0.06); }
+            to   { opacity: 1; transform: none; box-shadow: 0 0 0 0 rgba(17,17,17,0); }
+        }
+        @media (prefers-reduced-motion: reduce) { .mp-new { animation: none; } }
     </style>
     <link rel="stylesheet" href="assets/page-header.css?v=20261221a">
     <script src="assets/page-header.js?v=20261221a"></script>
@@ -332,6 +340,7 @@
         };
         const TITLE = { recent: 'Recently listed', live: 'Live', drafts: 'Drafts', sold: 'Sold' };
         const when = p => p.listedAt || p.createdAt || 0;
+        let justListed = new URLSearchParams(location.search).get('new') === '1';
         function render() {
             let listings = readJSON('vero_listings', []); if (!Array.isArray(listings)) listings = [];
             let drafts = readJSON('vero_drafts', []); if (!Array.isArray(drafts)) drafts = [];
@@ -351,6 +360,12 @@
                 html = items.map(p => productCard(p, listings.indexOf(p))).join(''); n = items.length;
             }
             document.getElementById('listGrid').innerHTML = html;
+            // Just published (listing-done → ?new=1): the newest piece rises in once.
+            if (justListed && view === 'recent' && n) {
+                const first = document.getElementById('listGrid').firstElementChild;
+                if (first) first.classList.add('mp-new');
+                justListed = false;
+            }
             document.getElementById('listTitle').textContent = TITLE[view];
             document.getElementById('listAll').hidden = view === 'recent';
             const empty = document.getElementById('listEmpty');
