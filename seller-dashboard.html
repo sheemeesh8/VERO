@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
     <script src="assets/product-link.js"></script>
+    <script src="assets/biz-account.js?v=1"></script>
     <meta charset="UTF-8">
 <script src="assets/motion.js?v=7"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -467,6 +468,10 @@
         }
         .dash-toggle button.on { background: #fff; color: #111; }
         .view[hidden] { display: none; }
+        /* Art mode: the medium breakdown titles settle in softly when they swap in. */
+        .art-swap { animation: artSwapIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @keyframes artSwapIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .art-swap { animation: none; } }
     </style>
 <style id="vero-global-type">
 /* VERO global typography: main titles in Bodoni, sub-headings + descriptions in serif.
@@ -755,15 +760,15 @@ h3, h4, h5, h6, p,
         </div>
 
         <!-- Share: items sold by brand (ranked rows) and stock sold vs available (half ring). -->
-        <div class="sec-title">Items sold by brand</div>
-        <div class="na-sub">Your brands ranked by how many pieces sold</div>
+        <div class="sec-title" data-art="Works sold by medium">Items sold by brand</div>
+        <div class="na-sub" data-art="Your mediums ranked by how many works sold">Your brands ranked by how many pieces sold</div>
         <div class="list" id="brandSold"></div>
         <div class="sec-title">Your stock</div>
         <div class="na-sub">How much of what you listed has sold</div>
         <div class="list" id="stockHalf"></div>
 
         <!-- Revenue by brand. -->
-        <div class="sec-title">Revenue by brand</div>
+        <div class="sec-title" data-art="Revenue by medium">Revenue by brand</div>
         <div class="list" id="brandRev"></div>
       </div><!-- /business -->
 
@@ -884,7 +889,7 @@ h3, h4, h5, h6, p,
         <div class="list" id="reachPie"></div>
 
         <!-- Views by brand. -->
-        <div class="sec-title">Views by brand</div>
+        <div class="sec-title" data-art="Views by medium">Views by brand</div>
         <div class="list" id="gBrandViews"></div>
 
         <!-- Conversion over time. -->
@@ -986,16 +991,30 @@ h3, h4, h5, h6, p,
 
         // ---- Live data (seed a rich demo catalogue only when genuinely empty, so
         //      every chart and column shows something to preview the design). ----
+        // Art mode is the site default (feed.html sets vero_category='art'); only an
+        // explicit Clothing choice switches the breakdowns back to brands.
+        const isArt = (() => { try { return localStorage.getItem('vero_category') !== 'clothing'; } catch (e) { return true; } })();
+        const groupOf = p => isArt ? (p.itemType || p.medium || 'Other') : (p.brand || p.seller || 'Other');
+        if (isArt) document.querySelectorAll('[data-art]').forEach((el, i) => {
+            el.textContent = el.dataset.art;
+            el.classList.add('art-swap'); el.style.animationDelay = (i * 60) + 'ms';
+        });
         let listings = arr(readJSON('vero_listings', []));
         const demoMode = true;   // TEMP: always show the demo catalogue for now.
         if (demoMode) {
             const now = Date.now(), DAY = 864e5;
-            const brands = ['Studio Noir', 'Atelier V', 'Vintage Vault', 'Knit & Co', 'Sole Society', 'Bloom & Co'];
-            const names = ['Oversized coat', 'Evening dress', 'Leather jacket', 'Pleated skirt', 'Cashmere sweater',
-                'Suit trousers', 'Side bag', 'Suede boots', 'Wool scarf', 'Denim jacket', 'Silk blouse', 'Linen shirt'];
+            // Art mode: demo works grouped by medium; Clothing mode keeps the fashion brands.
+            const brands = isArt
+                ? ['Oil painting', 'Acrylic painting', 'Watercolor', 'Photography', 'Sculpture', 'Printmaking']
+                : ['Studio Noir', 'Atelier V', 'Vintage Vault', 'Knit & Co', 'Sole Society', 'Bloom & Co'];
+            const names = isArt
+                ? ['Untitled (Blue)', 'Morning in Jaffa', 'Still life with lemons', 'Desert study', 'Portrait of N.',
+                   'Sea at dusk', 'Olive grove', 'City lines', 'Quiet room', 'Red horizon', 'Paper boats', 'Night garden']
+                : ['Oversized coat', 'Evening dress', 'Leather jacket', 'Pleated skirt', 'Cashmere sweater',
+                   'Suit trousers', 'Side bag', 'Suede boots', 'Wool scarf', 'Denim jacket', 'Silk blouse', 'Linen shirt'];
             listings = [];
             let si = 0;
-            const pushSold = ts => listings.push({ title: names[si % names.length], brand: brands[si % brands.length],
+            const pushSold = ts => listings.push({ title: names[si % names.length], brand: brands[si % brands.length], itemType: isArt ? brands[si % brands.length] : undefined,
                 price: 120 + Math.round(rnd(si + 11) * 560), status: 'sold',
                 views: 80 + Math.round(rnd(si + 13) * 500), stock: 0, createdAt: ts, soldAt: ts, si: si++ });
             // Dense recent sales (1–3 per day for the last 35 days) so every day, week
@@ -1009,13 +1028,13 @@ h3, h4, h5, h6, p,
             for (let i = 0; i < 95; i++) pushSold(now - (40 + Math.floor(rnd(i + 51) * 320)) * DAY);
             // Active items on the shelf, some sitting a long time (needs attention).
             for (let i = 0; i < 14; i++) {
-                listings.push({ title: names[(i + 3) % names.length], brand: brands[(i + 2) % brands.length],
+                listings.push({ title: names[(i + 3) % names.length], brand: brands[(i + 2) % brands.length], itemType: isArt ? brands[(i + 2) % brands.length] : undefined,
                     price: 150 + Math.round(rnd(i + 21) * 500), status: 'active',
                     views: 60 + Math.round(rnd(i + 23) * 400), stock: i % 4, createdAt: now - (18 + i * 9) * DAY });
             }
             // A few reserved.
             for (let i = 0; i < 5; i++) {
-                listings.push({ title: names[(i + 6) % names.length], brand: brands[(i + 4) % brands.length],
+                listings.push({ title: names[(i + 6) % names.length], brand: brands[(i + 4) % brands.length], itemType: isArt ? brands[(i + 4) % brands.length] : undefined,
                     price: 200 + Math.round(rnd(i + 31) * 400), status: 'reserved',
                     views: 120 + Math.round(rnd(i + 33) * 300), stock: 1, createdAt: now - (5 + i * 3) * DAY });
             }
@@ -1789,7 +1808,7 @@ h3, h4, h5, h6, p,
             gset('wdayStats', [[DAYS[hi], 'Best day'], [fmtN(byDay[hi]), 'Sales that day'], [DAYS[lo], 'Quietest day'], [fmtN(byDay[lo]), 'Sales that day']]);
 
             const byBrand = {};
-            sold.forEach(p => { const b = p.brand || p.seller || 'Other'; byBrand[b] = (byBrand[b] || 0) + priceOf(p.price); });
+            sold.forEach(p => { const b = groupOf(p); byBrand[b] = (byBrand[b] || 0) + priceOf(p.price); });
             const rows = Object.entries(byBrand).sort((a, b) => b[1] - a[1]).slice(0, 5);
             const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const rest = revenue - rows.reduce((t, r) => t + r[1], 0);
@@ -1798,7 +1817,7 @@ h3, h4, h5, h6, p,
 
             // More share charts: pieces sold per brand (ranked), stock sold vs still available (half ring).
             const soldBy = {};
-            sold.forEach(p => { const b = p.brand || p.seller || 'Other'; soldBy[b] = (soldBy[b] || 0) + 1; });
+            sold.forEach(p => { const b = groupOf(p); soldBy[b] = (soldBy[b] || 0) + 1; });
             document.getElementById('brandSold').innerHTML = veroDonut(Object.entries(soldBy).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([b, n]) => ({ label: b, value: n })),
                 { format: fmtN, style: 'ranked' });
             document.getElementById('stockHalf').innerHTML = veroDonut([{ label: 'Sold', value: sold.length }, { label: 'Still available', value: Math.max(0, listings.length - sold.length) }],
@@ -1844,7 +1863,7 @@ h3, h4, h5, h6, p,
 
             // Which brands draw the eye.
             const byBrand = {};
-            listings.forEach((p, i) => { const b = p.brand || p.seller || 'Other'; byBrand[b] = (byBrand[b] || 0) + viewsOf(p, i); });
+            listings.forEach((p, i) => { const b = groupOf(p); byBrand[b] = (byBrand[b] || 0) + viewsOf(p, i); });
             const rows = Object.entries(byBrand).sort((a, b) => b[1] - a[1]).slice(0, 5);
             const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
             const rest = productViews - rows.reduce((t, r) => t + r[1], 0);

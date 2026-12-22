@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
     <script src="assets/product-link.js"></script>
+    <script src="assets/biz-account.js?v=1"></script>
     <meta charset="UTF-8">
 <script src="assets/motion.js?v=7"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -228,7 +229,11 @@
         @media (min-width: 1001px) { body.is-embed .wrap { padding-left: 0; } }
             /* No guide lines on any slider (dots, progress lines, position marks) — removed site-wide. */
         .exp-dots, .spend-dots { display: none !important; }
-    </style>
+            /* Art mode: the medium / artist titles settle in softly when they swap in. */
+        .art-swap { animation: artSwapIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        @keyframes artSwapIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .art-swap { animation: none; } }
+</style>
     <link rel="stylesheet" href="assets/fonts/aharoni.css">
     <script src="assets/back-button.js"></script>
     <script src="assets/footer.js"></script>
@@ -358,11 +363,11 @@ h3, h4, h5, h6, p,
                 </div>
                 <div class="pref-charts">
                     <div class="pref-chart">
-                        <div class="pref-chart-title">By style</div>
+                        <div class="pref-chart-title" data-art="By medium">By style</div>
                         <div id="styleChart"></div>
                     </div>
                     <div class="pref-chart">
-                        <div class="pref-chart-title">By brand</div>
+                        <div class="pref-chart-title" data-art="By artist">By brand</div>
                         <div id="brandChart"></div>
                     </div>
                 </div>
@@ -558,7 +563,13 @@ h3, h4, h5, h6, p,
                 }));
             }
             // "Style" ≈ the item category; "brand" ≈ the seller. Top six each.
-            draw('styleChart', agg(it => it.category).slice(0, 6));
+            // Art mode (the site default) reads them as medium and artist instead.
+            const isArt = (() => { try { return localStorage.getItem('vero_category') !== 'clothing'; } catch (e) { return true; } })();
+            if (isArt) document.querySelectorAll('[data-art]').forEach((el, i) => {
+                el.textContent = el.dataset.art;
+                el.classList.add('art-swap'); el.style.animationDelay = (i * 60) + 'ms';
+            });
+            draw('styleChart', agg(it => isArt ? (it.itemType || it.medium || it.category) : it.category).slice(0, 6));
             draw('brandChart', agg(it => it.seller).slice(0, 6));
         })();
 
