@@ -3,6 +3,7 @@
 <head>
     <script src="assets/product-link.js"></script>
     <script src="assets/biz-account.js?v=1"></script>
+    <script src="assets/sells.js?v=1"></script>
     <meta charset="UTF-8">
 <script src="assets/motion.js?v=7"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -667,7 +668,10 @@ h3, h4, h5, h6, p,
             // never drops back down when scrolling back toward the hero.
             var navPinned = false;
             // Header title for each tab (shown once you scroll down from the hero).
-            var TAB_TITLES = { stats: 'Statistics', growth: 'Growth', products: 'Products',
+            // The products tab carries the store's choice: Art Pieces / Clothing / Products.
+            var PROD_NAME = window.veroSells ? veroSells.title(veroSells.get('seller'), true) : 'Products';
+            (function () { var t = document.querySelector('.sa-tab[data-id="products"]'); if (t) t.textContent = PROD_NAME; })();
+            var TAB_TITLES = { stats: 'Statistics', growth: 'Growth', products: PROD_NAME,
                                chats: 'Chat', offers: 'Offers', settings: 'Settings', shop: 'My Store' };
             function activate(id, opts) {
                 opts = opts || {};
@@ -817,7 +821,7 @@ h3, h4, h5, h6, p,
               field('Shop name', 'data-k', 'name', { ph: 'Your shop name' }) +
               field('Username', 'data-k', 'handle', { prefix: '@', ph: 'yourshop' }) +
               field('About', 'data-k', 'bio', { textarea: true, ph: 'Tell buyers about your shop', toggle: 'bio' }) +
-              segment('What you sell', 'category', [{ v: 'fashion', t: 'Fashion' }, { v: 'art', t: 'Art' }, { v: 'both', t: 'Both' }]) +
+              segment('What you sell', 'category', [{ v: 'art', t: 'Art' }, { v: 'fashion', t: 'Clothing' }, { v: 'both', t: 'Both' }]) +
               field('Style tags', 'data-k', 'tags', { ph: 'vintage, streetwear, designer' }) +
             '</div>' +
             // ---------- Social links (the shop's own networks) ----------
@@ -927,6 +931,13 @@ h3, h4, h5, h6, p,
             seg.querySelectorAll('button').forEach(function (b) {
                 b.addEventListener('click', function () {
                     data[key] = b.getAttribute('data-val'); save(); flagSaved(); paint();
+                    // What you sell → the products tab takes the new name and reloads.
+                    if (key === 'category' && window.veroSells) {
+                        var nm = veroSells.title(data[key], true);
+                        var t = document.querySelector('.sa-tab[data-id="products"]'); if (t) t.textContent = nm;
+                        var pf = document.querySelector('.sa-panel[data-id="products"] iframe');
+                        if (pf && pf.src) pf.src = pf.dataset.src || pf.src;
+                    }
                 });
             });
         });

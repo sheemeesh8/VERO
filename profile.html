@@ -4,6 +4,7 @@
     <script src="assets/media-fallback.js?v=1"></script>
     <script src="assets/product-link.js"></script>
     <script src="assets/biz-account.js?v=1"></script>
+    <script src="assets/sells.js?v=1"></script>
     <meta charset="UTF-8">
 <script src="assets/motion.js?v=7"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -4456,7 +4457,7 @@ h3, h4, h5, h6, p,
             { id: 'profile',     label: 'My Profile',  section: 'slideProfile' },
             { id: 'statistics',  label: 'Statistics',  section: 'slideStats' },
             { id: 'sizes',       label: 'My Sizes',    section: 'slideSizes' },
-            { id: 'products',    label: 'My Products', section: 'slideProducts' },
+            { id: 'products',    label: (window.veroSells ? veroSells.title(veroSells.get('buyer')) : 'My Products'), section: 'slideProducts' },
             { id: 'chats',       label: 'My Chats',    section: 'slideChats' },
             { id: 'negotiation', label: 'Negotiation', section: 'slideNegotiation' },
             { id: 'events',      label: 'My Events',   section: 'slideEvents' },
@@ -4736,6 +4737,17 @@ h3, h4, h5, h6, p,
             if (fr && !fr.src) fr.src = fr.dataset.src;
             slideIn(overlay.querySelector('.area-panel.is-active'), dir);
         }
+        // Settings changes what you sell → the tab's name follows, and My Products reloads.
+        if (!seller) addEventListener('storage', function (e) {
+            if (e.key !== 'vero_profile' || !window.veroSells) return;
+            const name = veroSells.title(veroSells.get('buyer'));
+            const a = AREAS.find(x => x.id === 'products'); if (!a || a.label === name) return;
+            a.label = name;
+            const t = bar.querySelector('.area-tab[data-id="products"]');
+            if (t && t.firstChild && t.firstChild.nodeType === 3) t.firstChild.nodeValue = name;   // keep its dot
+            if (currentId === 'products') setHeroTitle('products');
+            const f = document.querySelector('#slideProducts iframe'); if (f) f.src = 'my-products.html?embed=1';
+        });
         // The personal area opens on My Profile — or on the section named in ?tab=
         // (listing a piece ends on ?tab=products&new=1, where the new piece rises in).
         if (!seller) {

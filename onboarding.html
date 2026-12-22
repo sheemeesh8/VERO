@@ -297,6 +297,17 @@ h3, h4, h5, h6, p,
                     </div>
                 </section>
 
+                <!-- STEP 6 · What you sell (only for Sell / Buy and sell) -->
+                <section class="step" data-step="sells">
+                    <h2>What do you sell?</h2>
+                    <p class="sub">Your products page shows what you sell. You can change this anytime in settings.</p>
+                    <div class="cards" id="sellsCards">
+                        <button type="button" class="card" data-val="art"><b>Art</b><span>Paintings, prints, sculpture</span></button>
+                        <button type="button" class="card" data-val="fashion"><b>Clothing</b><span>Fashion &amp; pre-owned</span></button>
+                        <button type="button" class="card" data-val="both"><b>Both</b><span>Art and clothing</span></button>
+                    </div>
+                </section>
+
             </div>
         </div>
 
@@ -345,7 +356,8 @@ h3, h4, h5, h6, p,
             artCategories: [],
             sizes: { shirt:'', pants:'', jacket:'', coat:'', hat:'', glasses:'', gloves:'' },
             avatar: '', cover: '',
-            intent: ''                       // buy | sell | both | explore
+            intent: '',                      // buy | sell | both | explore
+            sells: ''                        // art | fashion | both — only asked when selling
         };
 
         var currentUser = VeroAuth.currentUser();
@@ -425,12 +437,13 @@ h3, h4, h5, h6, p,
                     box.querySelectorAll('.card').forEach(function (x) { x.classList.toggle('on', x === c); });
                     answers[key] = c.dataset.val;
                     document.getElementById('note').textContent = '';
-                    if (key === 'scope') recomputeFlow();
+                    if (key === 'scope' || key === 'intent') recomputeFlow();
                 });
             });
         }
         wireCards('scopeCards', 'scope');
         wireCards('intentCards', 'intent');
+        wireCards('sellsCards', 'sells');
 
         // ---- Username step ----
         answers.username = '';
@@ -490,7 +503,7 @@ h3, h4, h5, h6, p,
         // The DOM holds all 5 steps; the active FLOW is a subset depending on
         // the chosen scope. Fashion steps show for fashion|both; art step for
         // art|both. Steps are re-flowed whenever scope changes.
-        var ALL = ['profile', 'username', 'scope', 'fashion', 'art', 'sizes', 'intent'];
+        var ALL = ['profile', 'username', 'scope', 'fashion', 'art', 'sizes', 'intent', 'sells'];
         var flow = ['profile', 'username', 'scope', 'intent'];
         var pos = 0;
 
@@ -500,6 +513,7 @@ h3, h4, h5, h6, p,
             flow = ALL.filter(function (s) {
                 if (s === 'fashion' || s === 'sizes') return wantsFashion;
                 if (s === 'art') return wantsArt;
+                if (s === 'sells') return answers.intent === 'sell' || answers.intent === 'both';
                 return true; // profile + username + scope + intent always
             });
             if (pos >= flow.length) pos = flow.length - 1;
@@ -545,6 +559,7 @@ h3, h4, h5, h6, p,
             }
             if (step === 'scope' && !answers.scope) { note.textContent = 'Choose an interest to continue.'; return false; }
             if (step === 'intent' && !answers.intent) { note.textContent = 'Choose a goal to finish.'; return false; }
+            if (step === 'sells' && !answers.sells) { note.textContent = 'Choose what you sell to finish.'; return false; }
             return true; // style / art / sizes are optional
         }
 
@@ -573,6 +588,7 @@ h3, h4, h5, h6, p,
                 fashionStyles: answers.fashionStyles,
                 artCategories: answers.artCategories,
                 intent: answers.intent || null,
+                sells: answers.sells || null,
                 skipped: !!skipped,
                 updatedAt: Date.now()
             };
@@ -603,6 +619,16 @@ h3, h4, h5, h6, p,
                 var users = readJSON('vero_users', []);
                 users.forEach(function (u) { if (u.id === uid && answers.avatar) u.avatar = answers.avatar; });
                 localStorage.setItem('vero_users', JSON.stringify(users));
+            }
+
+            // What you sell → the personal account (Settings shows and changes it), and
+            // the store's "What you sell" too, unless the store already has one.
+            if (answers.sells) {
+                var pf = readJSON('vero_profile', {}) || {};
+                pf.sells = answers.sells;
+                localStorage.setItem('vero_profile', JSON.stringify(pf));
+                var sp = readJSON('vero_seller_profile', {}) || {};
+                if (!sp.category) { sp.category = answers.sells; localStorage.setItem('vero_seller_profile', JSON.stringify(sp)); }
             }
 
             // Persist the chosen username (Instagram-style handle).
