@@ -192,9 +192,9 @@
 
     /* Foot */
     .mg-foot { margin-top: clamp(50px, 8vw, 110px); border-top: 1px solid var(--ink); padding: 34px var(--gut) 60px; text-align: center; }
-    .mg-foot .mg-mark { display: block; width: 64px; height: 80px; margin: 0 auto; background-color: #000;
-        -webkit-mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat;
-                mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat; }
+    .mg-foot .mg-mark { display: block; width: 92px; height: 70px; margin: 0 auto; background-color: #000;
+        -webkit-mask: url('assets/brand/swan-mark.png?v=1') center / contain no-repeat;
+                mask: url('assets/brand/swan-mark.png?v=1') center / contain no-repeat; }
     .mg-foot p { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
     .mg-empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--muted); font-size: 13px; }
 

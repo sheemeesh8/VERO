@@ -1135,10 +1135,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
         .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif !important; font-weight: 500 !important; letter-spacing: 0.4em !important; text-transform: uppercase !important; }
         .vd-e .vd-logo { font-size: 14px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
-        /* The menu's logo is the peacock (no lettering), in black. */
-        .vd-e .vd-logo.vd-logo-mark { display: block; width: 36px; height: 45px; font-size: 0; padding: 0; background-color: #000;
-            -webkit-mask: url('assets/brand/peacock-mark.png?v=1') left center / contain no-repeat;
-                    mask: url('assets/brand/peacock-mark.png?v=1') left center / contain no-repeat; }
+        /* The menu's logo is the swan (no lettering), in black. */
+        .vd-e .vd-logo.vd-logo-mark { display: block; width: 50px; height: 38px; font-size: 0; padding: 0; background-color: #000;
+            -webkit-mask: url('assets/brand/swan-mark.png?v=1') left center / contain no-repeat;
+                    mask: url('assets/brand/swan-mark.png?v=1') left center / contain no-repeat; }
         .vd-e .vero-drawer-close { margin: 0 -4px 0 0; }
         .vd-e .vero-drawer-close svg { width: 20px; height: 20px; }
         .vd-e .vero-drawer-close:hover { transform: none; }
@@ -1624,13 +1624,16 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
            stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 15.75px !important; font-weight: 500 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-        /* The logo is the engraved peacock (assets/brand/peacock-mark.png), drawn as a mask
+        /* The logo is the engraved swan (assets/brand/swan-mark.png), drawn as a mask
            filled with currentColor, so it takes the wordmark's colour wherever the
            header changes it (dark on light, white over a photo). */
-        #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { display: block; width: 34px; height: 42px; font-size: 0 !important;
+        #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { display: block; width: 46px; height: 35px; font-size: 0 !important;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);   /* the swan glides a touch forward under the finger */
             --oak: #000; background-color: currentColor; text-decoration: none !important;   /* black on light pages (not the oak green); white over photos as before */
-            -webkit-mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat;
-                    mask: url('assets/brand/peacock-mark.png?v=1') center / contain no-repeat; }
+            -webkit-mask: url('assets/brand/swan-mark.png?v=1') center / contain no-repeat;
+                    mask: url('assets/brand/swan-mark.png?v=1') center / contain no-repeat; }
+        #siteHeader .logo:hover .logo-mark:not(#z):not(#z):not(#z):not(#z) { transform: translateX(3px); }
+        @media (prefers-reduced-motion: reduce) { #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { transition: none; } }
         /* The header logo is the Moravchick script signature, black on light pages
            (white over photos, as set above). */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) { --oak: #000; }
