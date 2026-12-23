@@ -29,7 +29,7 @@
         { id: 'luxury', name: 'Luxury', month: 89, year: 890, data: [], tools: [
             ['The full set of DME tools', 'Everything open, on top of all the data'],
             ['5 product promotions a month', 'Included at no extra cost'],
-            ['Your area in black', 'Every page but Products and Offers, while you are on Luxury']
+            ['Statistics in black', 'The page turns black while you are on Luxury']
         ] }
     ];
     window.veroSellerPlans = { list: LIST, get: function (id) { return LIST.filter(function (p) { return p.id === id; })[0] || LIST[0]; } };

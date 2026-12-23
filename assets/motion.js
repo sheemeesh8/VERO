@@ -41,8 +41,8 @@
     (document.head || root).appendChild(css);
     var mq = null;
     try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
-    // Luxury: pages marked data-lux-black (the personal areas, all but products and
-    // negotiation) are black while that plan is on.
+    // Luxury: pages marked data-lux-black (Statistics, in both
+    // personal areas) are black while that plan is on.
     function luxBlack() {
         try { return root.hasAttribute('data-lux-black') && localStorage.getItem('vero_tier') === 'luxury'; } catch (e) { return false; }
     }
