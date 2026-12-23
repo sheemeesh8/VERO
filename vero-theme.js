@@ -103,6 +103,8 @@
         var existing = document.getElementById('veroPreviewBar');
         if (tier === 'free') { if (existing) existing.remove(); return; }
         if (!document.body) return;
+        // A page shown inside another page of the site: that one already carries the bar.
+        try { if (window.parent !== window && window.parent !== window.top) return; } catch (e) {}
         var bar = existing || document.createElement('div');
         bar.id = 'veroPreviewBar';
         bar.setAttribute('dir', 'rtl');

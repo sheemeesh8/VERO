@@ -28,7 +28,7 @@
     <meta property="og:image" content="https://sheemeesh8.github.io/VERO/clothing-hero.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#ffffff">
-    <script src="vero-theme.js?v=20261223a"></script>
+    <script src="vero-theme.js?v=20261223b"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Lexend+Giga:wght@300;400;500;600;700&family=Poppins:wght@200;300;400;500;600&display=swap" rel="stylesheet">
@@ -564,6 +564,7 @@ h3, h4, h5, h6, p,
         .area-fade:not(#zz) { display: none !important; }
     </style>
     <!-- Big images (the store's cover) live in IndexedDB; localStorage keeps a pointer. -->
+    <script src="assets/tab-slide.js?v=1"></script>
     <script src="media-store.js"></script>
     <script src="assets/area-peek.js?v=20261115b"></script>
     <script>
@@ -680,6 +681,14 @@ h3, h4, h5, h6, p,
             (function () { var t = document.querySelector('.sa-tab[data-id="products"]'); if (t) t.textContent = PROD_NAME; })();
             var TAB_TITLES = { stats: 'Statistics', growth: 'Growth', products: PROD_NAME,
                                chats: 'Chat', offers: 'Offers', plans: 'Plans', settings: 'Settings', shop: 'My Store' };
+            // A tap on another tab: the page slides sideways (assets/tab-slide.js).
+            function slideTo(id) {
+                var at = tabs.findIndex(function (t) { return t.classList.contains('is-active'); });
+                var to = tabs.findIndex(function (t) { return t.dataset.id === id; });
+                var dir = to === at ? 0 : to > at ? 1 : -1;
+                if (window.veroTabSlide) veroTabSlide(dir, function (slid) { activate(id, { pin: true, instant: slid }); });
+                else activate(id, { pin: true });
+            }
             function activate(id, opts) {
                 opts = opts || {};
                 if (opts.pin) navPinned = true;
@@ -689,7 +698,7 @@ h3, h4, h5, h6, p,
                 if (at) {
                     var l = at.offsetLeft, r = l + at.offsetWidth;
                     if (l < nav.scrollLeft || r > nav.scrollLeft + nav.clientWidth)
-                        nav.scrollTo({ left: Math.max(0, l - (nav.clientWidth - at.offsetWidth) / 2), behavior: 'smooth' });
+                        nav.scrollTo({ left: Math.max(0, l - (nav.clientWidth - at.offsetWidth) / 2), behavior: opts.instant ? 'instant' : 'smooth' });
                 }
                 // On Luxury, Statistics and Growth are black, the bars above them too (assets/motion.js).
                 document.documentElement.toggleAttribute('data-lux-black', id === 'stats' || id === 'growth');
@@ -719,12 +728,12 @@ h3, h4, h5, h6, p,
                 // seller starts on the hero with the bar hidden until they cross it.
                 if (sc && opts.scroll !== false) {
                     var target = (id === 'shop') ? settings : overlay;
-                    if (target) sc.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
+                    if (target) sc.scrollTo({ top: target.offsetTop, behavior: opts.instant ? 'instant' : 'smooth' });
                 }
                 if (typeof updateReveal === 'function') updateReveal();
             }
 
-            tabs.forEach(function (t) { t.addEventListener('click', function () { activate(t.dataset.id, { pin: true }); }); });
+            tabs.forEach(function (t) { t.addEventListener('click', function () { slideTo(t.dataset.id); }); });
             moveInd(false);
             window.addEventListener('resize', function () { moveInd(false); });
             window.addEventListener('load', function () { moveInd(false); });
