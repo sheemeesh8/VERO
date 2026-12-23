@@ -25,7 +25,7 @@
     <meta property="og:image" content="https://sheemeesh8.github.io/VERO/clothing-hero.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="theme-color" content="#ffffff">
-<script src="vero-theme.js?v=20261213c"></script>
+<script src="vero-theme.js?v=20261223a"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;700&display=swap" rel="stylesheet">
@@ -89,6 +89,23 @@
   .seg button + button { border-left: 1px solid rgba(17,17,17,0.3); }
   .seg button.on { background: var(--ink); color: #fff; }
 
+  /* My plan */
+  .pl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0 6px; }
+  .pl-name { font-size: 30px; font-weight: 200; line-height: 1.15; }
+  .pl-price { font-size: 13.5px; text-align: right; }
+  .pl-note { font-size: 11px; color: var(--muted); padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .pl-list { list-style: none; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .pl-list li { display: flex; align-items: center; gap: 12px; min-height: 38px; font-size: 13px; }
+  .pl-list svg { flex: none; width: 15px; height: 15px; fill: none; stroke: #6e1f2a; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .pl-list path { stroke-dasharray: 24; }
+  .pl-acts { display: flex; flex-wrap: wrap; gap: 14px 28px; padding-top: 20px; }
+  .pl-acts button { cursor: pointer; }
+  .acc.is-open .pl-in { animation: plIn .5s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(var(--i, 0) * 55ms); }
+  .acc.is-open .pl-list path { animation: plTick .45s ease both; animation-delay: calc(var(--i, 0) * 55ms + .2s); }
+  @keyframes plIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes plTick { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+  @media (prefers-reduced-motion: reduce) { .acc.is-open .pl-in, .acc.is-open .pl-list path { animation: none; } }
+
   /* Account actions */
   .act { width: 100%; display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 12px 0;
          background: none; border: none; border-bottom: 1px solid var(--line); cursor: pointer; text-align: left; font-size: 13.5px; }
@@ -133,6 +150,11 @@
       <h2 class="grp-h">Selling</h2>
       <div class="row"><div class="row-t"><b>What you sell</b><span>What your products page shows</span></div>
         <div class="seg" data-sells><button type="button" data-v="art">Art</button><button type="button" data-v="fashion">Clothing</button><button type="button" data-v="both">Both</button></div></div>
+    </section>
+
+    <section class="grp" data-tab="plan">
+      <h2 class="grp-h">My plan</h2>
+      <div id="planBox"></div>
     </section>
 
     <section class="grp" data-tab="notifications">
@@ -257,7 +279,7 @@
     }
 
     // ---- Sections: one row per area, opened in place (one at a time) ----
-    var AREAS = [['general', 'General'], ['notifications', 'Notifications'], ['privacy', 'Privacy'], ['display', 'Display'], ['account', 'Account']];
+    var AREAS = [['general', 'General'], ['plan', 'My plan'], ['notifications', 'Notifications'], ['privacy', 'Privacy'], ['display', 'Display'], ['account', 'Account']];
     var main = document.querySelector('.wrap'), firstGrp = main.querySelector('.grp[data-tab]');
     var TKEY = 'vero_settings_tab';
     var CHEV = '<svg class="acc-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -296,10 +318,39 @@
       setOpen(sec, open, true);
       try { sessionStorage.setItem(TKEY, open ? sec.dataset.area : ''); } catch (e) {}
     }
-    var startArea = (location.hash.match(/^#(general|notifications|privacy|display|account)$/) || [])[1];
+    var startArea = (location.hash.match(/^#(general|plan|notifications|privacy|display|account)$/) || [])[1];
     try { if (!startArea) startArea = sessionStorage.getItem(TKEY); } catch (e) {}
     if (startArea === null || startArea === undefined) startArea = 'general';   // like Statistics: the first row opens on arrival
     accs.forEach(function (sec) { if (sec.dataset.area === startArea) setOpen(sec, true, false); });
+
+    // ---- My plan: the account's current tier (vero-theme.js). Names, prices and what
+    // each includes follow plans.html; only the current plan's own list is shown. ----
+    var PLANS = {
+      free: { name: 'Free', month: 0, year: 0, has: ['Discover pieces and stores', 'Basic deals diary', 'Alerts and activity centre'] },
+      premium: { name: 'Premium', month: 39, year: 390, has: ['Everything in Free', 'Full DME matching', 'Picks made for you in the feed', 'Negotiation coach and smart cart', 'Analytics and discovery map with filters'] },
+      luxury: { name: 'Luxury', month: 89, year: 890, has: ['Everything in Premium', 'Personal curation and Concierge Hunt', 'Rare finds and early access', 'Richer charts and insights', '5 product promotions a month'] }
+    };
+    function openPlans() {
+      if (window.top !== window) { try { window.top.location.hash = '#page=plans.html'; return; } catch (e) {} }
+      location.href = 'plans.html';
+    }
+    function renderPlan() {
+      var box = document.getElementById('planBox'), p = PLANS[window.veroTier ? veroTier() : 'free'] || PLANS.free, n = 0;
+      var inn = function () { return ' style="--i:' + (n++) + '"'; };
+      box.innerHTML =
+        '<div class="pl-top pl-in"' + inn() + '><span class="pl-name">' + p.name + '</span><span class="pl-price">' + (p.month ? '\u20aa' + p.month + ' / month' : 'No charge') + '</span></div>' +
+        '<p class="pl-note pl-in"' + inn() + '>' + (p.month ? 'Or \u20aa' + p.year + ' a year. You are previewing this plan, no payment is taken.' : 'Your current plan') + '</p>' +
+        '<ul class="pl-list">' + p.has.map(function (t) {
+          return '<li class="pl-in"' + inn() + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' + t + '</li>';
+        }).join('') + '</ul>' +
+        '<div class="pl-acts pl-in"' + inn() + '><button type="button" class="btn" data-pl="change">' + (p.month ? 'Change plan' : 'See the plans') + '</button>' +
+        (p.month ? '<button type="button" class="btn quiet" data-pl="free">Back to Free</button>' : '') + '</div>';
+      box.querySelector('[data-pl="change"]').addEventListener('click', openPlans);
+      var fr = box.querySelector('[data-pl="free"]');
+      if (fr) fr.addEventListener('click', function () { veroSetTier('free'); toast('You are on Free'); });
+    }
+    renderPlan();
+    document.addEventListener('vero:tier', renderPlan);
 
     // ---- Blocked accounts (vero_blocked: [{ id, name }]) ----
     function renderBlocked() {

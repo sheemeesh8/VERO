@@ -135,6 +135,27 @@
         writeJSON('vero_offers', offs);
     }
 
+    // The sample pieces are art. Samples saved on a device before that (clothes, no
+    // pictures) take the art piece in their place, with their prices and thread kept.
+    var ART = {
+        'Wool coat':      { name: 'Blue Twist',          cover: 'assets/hero/art-sculpture.jpg' },
+        'Raw denim':      { name: 'Red Sun, Sea',        cover: 'assets/hero/art-canvas.jpg' },
+        'Silk scarf':     { name: 'Swans at Dusk',       cover: 'assets/hero/hero-art-poster.jpg' },
+        'Leather tote':   { name: 'Console with Figure', cover: 'assets/hero/home-art.jpg' },
+        'Linen shirt':    { name: 'Blue Vase',           cover: 'assets/hero/art-home.jpg' },
+        'Vintage blazer': { name: 'Twist, Light Study',  cover: 'assets/hero/art-sculpture-light.jpg' },
+        'Ceramic vase':   { name: 'Glass Vase',          cover: 'assets/hero/art-home-light.jpg' },
+        'Suede boots':    { name: 'Sun over Water',      cover: 'assets/hero/art-canvas-light.jpg' }
+    };
+    function artSamples() {
+        var hit = false;
+        list.forEach(function (n) {
+            var a = n.demo && n.item && !n.item.cover && ART.hasOwnProperty(n.item.name) && ART[n.item.name];
+            if (a) { n.item.name = a.name; n.item.cover = a.cover; n.item.icon = '🖼️'; hit = true; }
+        });
+        return hit;
+    }
+
     function seed(side) {
         var now = Date.now(), mk = function (party, name, icon, ask, steps, ago, closing) {
             var n = make(side, party, { name: name, icon: icon, ask: ask }, now - ago); n.demo = true;
@@ -169,6 +190,7 @@
         ['selling', 'buying'].forEach(function (side) {
             if (fresh && !list.some(function (n) { return n.side === side; })) { list = list.concat(seed(side)); changed = true; }
         });
+        if (artSamples()) changed = true;
         if (expire()) changed = true;
         if (changed || fresh) persist();
         return list;

@@ -157,7 +157,7 @@
     var SEL = 'button, input[type="button"], input[type="submit"], [role="button"], a[class*="btn"], a[class*="cta"], a[class*="button"], .view-front, .profile-edit';
     var SKIP_SELF = '[aria-pressed], [aria-selected], [role="tab"], [role="switch"], [role="menuitem"], [class*="chip"], [class*="pill"], [class*="tab"], [class*="switch"], [class*="toggle"], ' +
         '.ev-cb, .ng-btn, .pfx-round, .vs-opt, .vs-nav, .mode-btn, .seg-btn, .set-nav-btn, .icon-btn, .tb-ico, .ph-back, .ph-name, .day, .product-card, .sw, [class*="close"], [class*="back"], [class*="icon"], [class*="heart"], [class*="star"], [class*="size"], [class*="color"], [class*="swatch"], [class*="qty"], [class*="step"], [class*="tile"], [class*="card"], [class*="stat"]';
-    var SKIP_IN = '.page-header, header, nav, [role="tablist"], [role="radiogroup"], .area-tabs, .pf-tabs, .stf-tabs, .ev-pick, .toggle-category, .switch, .chips, .tabs, .seg, .filters, .calendar, .cal, .product-card, .hm-dk, .hm-dkh';
+    var SKIP_IN = '.page-header, header, nav, [role="tablist"], [role="radiogroup"], .area-tabs, .pf-tabs, .stf-tabs, .ev-pick, .toggle-category, .switch, .chips, .tabs, .seg, .sss-seg, .sss-chips, .ps-genders, .goal-range, .filters, .calendar, .cal, .product-card, .hm-dk, .hm-dkh';
 
     function css() {
         if (document.getElementById('veroBtnCSS')) return;
