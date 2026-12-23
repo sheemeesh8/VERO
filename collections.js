@@ -236,6 +236,8 @@
                     // plain photo when no cut-out was produced.
                     cover: firstPhoto(p) || p.processed_cover || p.cover || '',   // the seller's first photo, always first
                     collection: collectionOf(p),
+                    // Art or clothing: the art pages (Wall Art, Sculpture…) pick their pieces by it.
+                    type: p.type || (collectionOf(p) === 'interiors' ? 'art' : 'clothing'),
                     // Promoted pieces get the wide slide on the home feed: the cut-out,
                     // then the piece's other photos (everything but the cover).
                     promoted: !!p.promoted,
