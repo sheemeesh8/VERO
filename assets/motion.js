@@ -41,11 +41,34 @@
     (document.head || root).appendChild(css);
     var mq = null;
     try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
+    // Luxury: pages marked data-lux-black (the personal areas, all but products and
+    // negotiation) are black while that plan is on.
+    function luxBlack() {
+        try { return root.hasAttribute('data-lux-black') && localStorage.getItem('vero_tier') === 'luxury'; } catch (e) { return false; }
+    }
+    // There the site's burgundy is gold. Its rules are rewritten in place, and put back
+    // when the page is white again; #7b560e is what reads as #c9a45c once the page is turned.
+    var gilded = [], isGold = false;
+    function gild(on) {
+        if (!on) { gilded.forEach(function (g) { g[0].style.cssText = g[1]; }); gilded = []; isGold = false; return; }
+        isGold = true;
+        var walk = function (rules) {
+            for (var i = 0; i < rules.length; i++) {
+                var r = rules[i];
+                if (r.style && /110, 31, 42|#6e1f2a/i.test(r.style.cssText)) {
+                    gilded.push([r, r.style.cssText]);
+                    r.style.cssText = r.style.cssText.replace(/110, 31, 42/g, '123, 86, 14').replace(/#6e1f2a/gi, '#7b560e');
+                }
+                if (r.cssRules && r.cssRules.length) walk(r.cssRules);
+            }
+        };
+        [].forEach.call(document.styleSheets, function (s) { try { walk(s.cssRules); } catch (e) {} });
+    }
+    ['DOMContentLoaded', 'load'].forEach(function (t) { window.addEventListener(t, function () { if (isGold) gild(true); }); });   // sheets that came later
     function wanted() {
         var t = 'light';
         try { t = (JSON.parse(localStorage.getItem('vero_settings')) || {}).theme || 'light'; } catch (e) {}
-        // Luxury: pages marked data-lux-black (a store's Statistics and Growth) are black while that plan is on.
-        try { if (root.hasAttribute('data-lux-black') && localStorage.getItem('vero_tier') === 'luxury') return true; } catch (e) {}
+        if (luxBlack()) return true;
         return t === 'dark' || (t === 'system' && !!(mq && mq.matches));
     }
     // Photos set as a CSS background (covers, avatars) are found by their
@@ -67,7 +90,7 @@
             if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
         } else if (!on && obs) { obs.disconnect(); obs = null; }
     }
-    function apply() { var on = wanted(); root.classList.toggle('vero-night', on); watch(on); }
+    function apply() { var on = wanted(), gold = luxBlack(); root.classList.toggle('vero-night', on); if (gold !== isGold) gild(gold); watch(on); }
     window.veroApplyNight = apply;
     apply();
     window.addEventListener('storage', function (e) { if (!e.key || e.key === 'vero_settings' || e.key === 'vero_tier') apply(); });
