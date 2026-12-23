@@ -33,7 +33,7 @@
     css.id = 'vero-night-css';
     // Media are turned back once; anything inside something already turned back
     // is left alone (two turns would make it a negative again).
-    var M = 'img,video,canvas,iframe,.vn-bg';
+    var M = 'img,video,canvas,iframe,.vn-bg,#veroPreviewBar';
     css.textContent =
         'html.vero-night{filter:invert(1) hue-rotate(180deg);background:#fff}' +
         M.split(',').map(function (m) { return 'html.vero-night ' + m; }).join(',') + '{filter:invert(1) hue-rotate(180deg)}' +
@@ -44,6 +44,8 @@
     function wanted() {
         var t = 'light';
         try { t = (JSON.parse(localStorage.getItem('vero_settings')) || {}).theme || 'light'; } catch (e) {}
+        // Luxury: pages marked data-lux-black (a store's Statistics and Growth) are black while that plan is on.
+        try { if (root.hasAttribute('data-lux-black') && localStorage.getItem('vero_tier') === 'luxury') return true; } catch (e) {}
         return t === 'dark' || (t === 'system' && !!(mq && mq.matches));
     }
     // Photos set as a CSS background (covers, avatars) are found by their
@@ -68,7 +70,8 @@
     function apply() { var on = wanted(); root.classList.toggle('vero-night', on); watch(on); }
     window.veroApplyNight = apply;
     apply();
-    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'vero_settings') apply(); });
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'vero_settings' || e.key === 'vero_tier') apply(); });
+    document.addEventListener('vero:tier', apply);
     if (mq && mq.addEventListener) mq.addEventListener('change', apply);
 })();
 
