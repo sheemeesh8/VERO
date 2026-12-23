@@ -159,7 +159,7 @@
         opts = opts || {};
         var color = opts.color || '#16150f';
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); };
-        var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.style === 'range' || opts.style === 'delta' ? 16 : 28);
+        var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.cap || (opts.style === 'range' || opts.style === 'delta' ? 16 : 28));
         var lbl = opts.labels && opts.labels.length === v.length ? opts.labels : null;
         var n = v.length;
         if (!n) return '<div class="vlc"></div>';
@@ -684,4 +684,56 @@
         if (e.relatedTarget && row.contains(e.relatedTarget)) return;
         var vdn = row.closest('.vdn'); if (vdn) focus(vdn, null);
     });
+})();
+
+/* ------------------------------------------------------------------
+   Pick a column. veroPick(chartEl, { n, at, draw }) makes a chart choosable:
+   tapping a column (or the arrow keys) marks it and calls draw(index), so the
+   figures under the chart can be that column's own. It opens on `at`
+   (the newest one by default). Call it again after redrawing the chart.
+------------------------------------------------------------------ */
+(function () {
+    'use strict';
+    window.veroPick = function (host, o) {
+        if (!host || !o.n) return;
+        var st = host._pick = { n: o.n, i: Math.max(0, Math.min(o.n - 1, o.at == null ? o.n - 1 : o.at)), draw: o.draw };
+        host.setAttribute('data-pick', '');
+        host.tabIndex = 0; host.setAttribute('aria-label', 'Chart. Choose a column to see its figures.'); host.setAttribute('role', 'group');
+        if (!host._pickOn) {
+            host._pickOn = true;
+            host.addEventListener('click', function (e) {
+                var c = e.target.closest('.vlc, .vbr'); if (!c || !host.contains(c)) return;
+                var i = -1, x = e.clientX;
+                if (c.classList.contains('vbr')) {
+                    var best = 1e9;
+                    [].forEach.call(c.querySelectorAll('.vbr-col'), function (k, j) { var r = k.getBoundingClientRect(), d = Math.abs((r.left + r.right) / 2 - x); if (d < best) { best = d; i = j; } });
+                } else i = nearest(c, x);
+                if (i >= 0) set(host, i);
+            });
+            host.addEventListener('keydown', function (e) {
+                var d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d) return;
+                e.preventDefault(); set(host, host._pick.i + d);
+            });
+        }
+        set(host, st.i);
+    };
+    window.veroPickAgain = function (host) { if (host && host._pick) set(host, host._pick.i); };   // same column, fresh figures
+    function xsOf(c) { try { var d = JSON.parse(c.getAttribute('data-vlc')); return d.x || d.y.map(function (_, k) { return d.y.length < 2 ? 50 : k / (d.y.length - 1) * 100; }); } catch (e) { return []; } }
+    function nearest(c, clientX) {
+        var r = c.getBoundingClientRect(), f = (clientX - r.left) / r.width * 100, best = 1e9, i = -1;
+        xsOf(c).forEach(function (x, k) { var d = Math.abs(x - f); if (d < best) { best = d; i = k; } });
+        return i;
+    }
+    function set(host, i) {
+        var st = host._pick; i = Math.max(0, Math.min(st.n - 1, i)); st.i = i;
+        [].forEach.call(host.querySelectorAll('.is-pick'), function (x) { x.classList.remove('is-pick'); });
+        var c = host.querySelector('.vlc'), b = host.querySelectorAll('.vbr-col'), d = host.querySelectorAll('.dmc'), k = host.querySelectorAll('.vlc-cap');
+        var col = b.length ? b[i] : d.length ? d[i] : k.length ? k[i - 1] : null;   // the first period has no change bar
+        if (col) col.classList.add('is-pick');
+        if (c) {
+            var m = c.querySelector('.vlc-pick'); if (!m) { m = document.createElement('i'); m.className = 'vlc-pick'; c.appendChild(m); }
+            m.style.left = xsOf(c)[i] + '%';
+        }
+        st.draw(i);
+    }
 })();

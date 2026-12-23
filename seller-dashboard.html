@@ -480,8 +480,8 @@ h3, h4, h5, h6, p,
     <link rel="stylesheet" href="assets/page-header.css?v=20261221a">
     <script src="assets/page-header.js?v=20261221a"></script>
     <!-- Every time-series graph: one edge-to-edge line chart (assets/line-chart.*). -->
-    <link rel="stylesheet" href="assets/line-chart.css?v=20261211s">
-    <script src="assets/line-chart.js?v=20261211s"></script>
+    <link rel="stylesheet" href="assets/line-chart.css?v=20261223b">
+    <script src="assets/line-chart.js?v=20261223b"></script>
     <style id="dash-rhythm">
         /* One even gap between every section of the dashboard, and no pager dots. */
         :root { --dash-gap: 44px; }
@@ -583,8 +583,8 @@ h3, h4, h5, h6, p,
                 <div class="po-tabs gr-tabs" id="revRange" role="group" aria-label="Time range">
                     <button type="button" class="po-tab" data-r="day">Day</button>
                     <button type="button" class="po-tab" data-r="week">Week</button>
-                    <button type="button" class="po-tab" data-r="month">Month</button>
-                    <button type="button" class="po-tab on" data-r="year">Year</button>
+                    <button type="button" class="po-tab on" data-r="month">Month</button>
+                    <button type="button" class="po-tab" data-r="year">Year</button>
                 </div>
                 <div class="gstats" id="revStats"></div>
             </div>
@@ -933,7 +933,7 @@ h3, h4, h5, h6, p,
         // Growth line (oldest → newest, left → right): a line that rises and falls
         // with the monthly trend, with a soft area fill underneath.
         function growthLine(vals, names) {
-            return veroLineChart(vals, { format: nis, style: 'delta', labels: names });
+            return veroLineChart(vals, { format: nis, style: 'delta', labels: names, say: false });
         }
         // Monthly series as a line, oldest → newest (left → right).
         const fineCols = (vals, color, fmt) => veroLineChart(vals, { color: color, format: fmt, style: 'barcode' });
@@ -1025,6 +1025,33 @@ h3, h4, h5, h6, p,
         // Months run from 1 January to the current month (year to date).
         const NM = now.getMonth() + 1, L = NM - 1;
         const soldTs = p => Number(p.soldAt || p.createdAt) || Date.now();   // when a piece was sold
+        const DOWL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const MONL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        // One column of a chart as a stretch of time; `back` columns before the current one.
+        // unit: 'hour' | 'day' | 'month'. Gives its start, end and how it reads.
+        const span = (unit, back) => {
+            const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), H = now.getHours();
+            const at = k => (unit === 'hour' ? new Date(Y, M, D, H - k) : unit === 'day' ? new Date(Y, M, D - k) : new Date(Y, M - k, 1));
+            const a = at(back), hh = d => (d.getHours() < 10 ? '0' : '') + d.getHours() + ':00';
+            const name = unit === 'hour' ? (back ? hh(a) + ' to ' + hh(at(back - 1)) : 'This hour, since ' + hh(a))
+                       : unit === 'day' ? (back === 0 ? 'Today, ' : back === 1 ? 'Yesterday, ' : '') + DOWL[a.getDay()] + ' ' + a.getDate() + ' ' + MONL[a.getMonth()]
+                       : MONL[a.getMonth()] + (back ? '' : ', so far');
+            return { a: a.getTime(), b: at(back - 1).getTime(), name: name };
+        };
+        const change = (cur, prev) => prev > 0 ? (cur >= prev ? '+' : '−') + Math.abs(Math.round((cur - prev) / prev * 100)) + '%' : '—';
+        // The figures under a chart are the chosen column's own (tap a column); it opens on the current one.
+        const pickFigures = (chartId, statsId, n, unit, figs) => {
+            const st = document.getElementById(statsId); let cap = st.previousElementSibling;
+            if (!cap || !cap.classList.contains('pick-cap')) { cap = document.createElement('p'); cap.className = 'pick-cap'; cap.setAttribute('aria-live', 'polite'); st.parentNode.insertBefore(cap, st); }
+            veroPick(document.getElementById(chartId), { n: n, draw: i => {
+                const s = span(unit, n - 1 - i);
+                cap.textContent = s.name;
+                st.classList.remove('pick-in'); void st.offsetWidth; st.classList.add('pick-in');
+                st.innerHTML = figs(i, s).map(f => '<div class="gstat"><div class="gstat-num">' + f[0] + '</div><div class="gstat-lbl">' + f[1] + '</div></div>').join('');
+            } });
+        };
+        const soldIn = (a, b) => sold.filter(p => { const t = soldTs(p); return t >= a && t < b; });
+        const sumOf = l => l.reduce((t, p) => t + priceOf(p.price), 0);
         const buckets = [];
         for (let i = now.getMonth(); i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -1043,52 +1070,37 @@ h3, h4, h5, h6, p,
         // ---- Sales: revenue over the chosen time (today by the hour, the last 7 days, this
         //      month by the day, this year by the month) against the same time before it. ----
         (function salesRange() {
-            const DAYMS = 864e5, tabs = document.getElementById('revRange'), chart = document.getElementById('revSlider');
-            const at = (y, m, d, h) => new Date(y, m, d, h || 0).getTime();
+            const tabs = document.getElementById('revRange'), chart = document.getElementById('revSlider');
             const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), H = now.getHours();
-            const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-            const within = (a, b) => sold.filter(p => { const t = soldTs(p); return t >= a && t < b; });
-            const sum = l => l.reduce((t, p) => t + priceOf(p.price), 0);
+            const at = (m, d) => new Date(Y, m, d).getTime(), end = Date.now() + 1;
             const some = (names, n) => names.length <= n ? names : Array.from(new Set(Array.from({ length: n }, (_, i) => names[Math.round(i * (names.length - 1) / (n - 1))])));
+            // unit and number of columns (the last one is now), how a column is labelled, the total and what it is held against.
             const VIEW = {
-                day: () => { const s0 = at(Y, M, D), hh = i => (i < 10 ? '0' : '') + i + ':00'; return {
-                    steps: Array.from({ length: Math.max(2, H + 1) }, (_, i) => [at(Y, M, D, i), at(Y, M, D, i + 1), hh(i)]), ticks: 4,
-                    cur: [s0, Date.now() + 1], prev: [at(Y, M, D - 1), at(Y, M, D - 1) + (Date.now() - s0)], name: 'today', before: 'Yesterday by now' }; },
-                week: () => ({
-                    steps: Array.from({ length: 7 }, (_, i) => { const a = at(Y, M, D - 6 + i); return [a, at(Y, M, D - 5 + i), DOW[new Date(a).getDay()]]; }), ticks: 7,
-                    cur: [at(Y, M, D - 6), Date.now() + 1], prev: [at(Y, M, D - 13), at(Y, M, D - 6)], name: 'in the last 7 days', before: '7 days before' }),
-                month: () => { const last = new Date(Y, M, 0).getDate(); return {
-                    steps: Array.from({ length: Math.max(2, D) }, (_, i) => [at(Y, M, i + 1), at(Y, M, i + 2), (i + 1) + ' ' + MONTHS[M]]), ticks: 4,
-                    cur: [at(Y, M, 1), Date.now() + 1], prev: [at(Y, M - 1, 1), at(Y, M - 1, Math.min(D, last) + 1)], name: 'this month', before: 'Last month by now' }; }
+                day:   { unit: 'hour',  n: Math.max(2, H + 1), ticks: 4,  tick: d => (d.getHours() < 10 ? '0' : '') + d.getHours() + ':00', from: at(M, D), prev: [at(M, D - 1), at(M, D - 1) + (Date.now() - at(M, D))], name: 'today' },
+                week:  { unit: 'day',   n: 7,                  ticks: 7,  tick: d => DOWL[d.getDay()].slice(0, 3), from: at(M, D - 6), prev: [at(M, D - 13), at(M, D - 6)], name: 'in the last 7 days' },
+                month: { unit: 'day',   n: Math.max(2, D),     ticks: 4,  tick: d => d.getDate() + ' ' + MONTHS[d.getMonth()], from: at(M, 1), prev: [at(M - 1, 1), at(M - 1, Math.min(D, new Date(Y, M, 0).getDate()) + 1)], name: 'this month' },
+                year:  { unit: 'month', n: NM,                 ticks: 12, tick: d => MONTHS[d.getMonth()], from: at(0, 1), name: 'this year' }
             };
             function render(range) {
-                let vals, names, ticks, cur, prev, stats, head;
-                if (range === 'year') {
-                    vals = buckets.map(b => b.sum); names = buckets.map(b => b.label); ticks = names;
-                    cur = vals[L]; prev = vals[L - 1] || 0;
-                    const total = vals.reduce((a, b) => a + b, 0);
-                    const mine = sold.filter(p => soldTs(p) >= at(Y, 0, 1));
-                    head = [total, 'Revenue this year'];
-                    stats = [[nis(cur), 'This month'], [nis(prev), 'Last month'], [String(mine.length), mine.length === 1 ? 'Item sold' : 'Items sold'], [nis(mine.length ? total / mine.length : 0), 'Average sale'],
-                             [nis(total / NM), 'Monthly average'], [nis(Math.max(...vals)), 'Best month']];
-                } else {
-                    const v = VIEW[range](), mine = within(v.cur[0], v.cur[1]);
-                    vals = v.steps.map(s => sum(within(s[0], s[1]))); names = v.steps.map(s => s[2]); ticks = some(names, v.ticks);
-                    cur = sum(mine); prev = sum(within(v.prev[0], v.prev[1]));
-                    head = [cur, 'Revenue ' + v.name];
-                    stats = [[nis(prev), v.before], [nis(Math.max(...vals)), range === 'day' ? 'Best hour' : 'Best day'], [String(mine.length), mine.length === 1 ? 'Item sold' : 'Items sold'], [nis(mine.length ? cur / mine.length : 0), 'Average sale']];
-                }
+                const v = VIEW[range], year = range === 'year', steps = Array.from({ length: v.n }, (_, i) => span(v.unit, v.n - 1 - i));
+                const vals = year ? buckets.map(b => b.sum) : steps.map(s => sumOf(soldIn(s.a, s.b)));
+                const names = steps.map(s => v.tick(new Date(s.a)));
+                const total = year ? vals.reduce((a, b) => a + b, 0) : sumOf(soldIn(v.from, end));
                 // The year shows the change from month to month; the shorter ranges show each hour's or day's own total.
-                chart.innerHTML = range === 'year' ? growthLine(vals, names) : veroLineChart(vals, { format: nis, style: 'dotmatrix', labels: names });
+                chart.innerHTML = year ? growthLine(vals, names) : veroLineChart(vals, { format: nis, style: 'dotmatrix', labels: names, cap: 31, say: false });
                 chart.classList.remove('range-swap'); void chart.offsetWidth; chart.classList.add('range-swap');
-                document.getElementById('revTotal').textContent = nis(head[0]); document.getElementById('revTotalLbl').textContent = head[1];
-                document.getElementById('revX').innerHTML = xLabels(ticks);
-                const pill = document.getElementById('revGrowthTrend'); pill.className = 'trend-pill'; trendPill(pill, cur, prev);
-                document.getElementById('revStats').innerHTML = stats.map(s => '<div class="gstat"><div class="gstat-num">' + s[0] + '</div><div class="gstat-lbl">' + s[1] + '</div></div>').join('');
+                document.getElementById('revTotal').textContent = nis(total); document.getElementById('revTotalLbl').textContent = 'Revenue ' + v.name;
+                document.getElementById('revX').innerHTML = xLabels(some(names, v.ticks));
+                const pill = document.getElementById('revGrowthTrend'); pill.className = 'trend-pill';
+                trendPill(pill, year ? vals[L] : total, year ? (vals[L - 1] || 0) : sumOf(soldIn(v.prev[0], v.prev[1])));
+                pickFigures('revSlider', 'revStats', v.n, v.unit, (i, s) => {
+                    const l = soldIn(s.a, s.b), b = span(v.unit, v.n - i), was = i ? vals[i - 1] : sumOf(soldIn(b.a, b.b));
+                    return [[nis(vals[i]), 'Revenue'], [String(l.length), l.length === 1 ? 'Item sold' : 'Items sold'], [nis(l.length ? vals[i] / l.length : 0), 'Average sale'], [change(vals[i], was), 'vs the ' + v.unit + ' before']];
+                });
                 tabs.querySelectorAll('.po-tab').forEach(b => { const on = b.dataset.r === range; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
             }
             tabs.addEventListener('click', e => { const b = e.target.closest('.po-tab'); if (b) render(b.dataset.r); });
-            render('year');
+            render('month');   // opens on today
         })();
 
         // ---- Revenue goal: per-range target (weekly / monthly / yearly) with an
@@ -1184,49 +1196,23 @@ h3, h4, h5, h6, p,
         // Goal is editable (tap the goal slide); fall back to the next milestone.
         let folGoal = readNum('vero_followers_goal', 0) || nextMilestone(folBase, [25, 50, 100, 250, 500, 1000, 2500, 5000, 10000]);
 
-        // ---- Four figures beneath every graph (two rows, two per row). ----
-        (function graphStats() {
-            const set = (id, items) => {
-                const el = document.getElementById(id); if (!el) return;
-                el.innerHTML = items.map(it => '<div class="gstat"><div class="gstat-num">' + it[0] +
-                    '</div><div class="gstat-lbl">' + it[1] + '</div></div>').join('');
-            };
-            const num = n => Math.round(n).toLocaleString('en-US');
-            const signed = n => (n >= 0 ? '+' : '−') + num(Math.abs(n));
-            set('storeStats', [
-                [num(folBase), 'Followers'],
-                [signed(followerSeries[L] - (followerSeries[L - 1] || 0)), 'This month'],
-                [num(Math.max(0, folGoal - folBase)), 'To next goal'],
-                [num(folGoal), 'Goal'],
-            ]);
-            set('viewsStats', [
-                [num(storeViews), 'Store views'],
-                [signed(viewsSeries[L] - (viewsSeries[L - 1] || 0)), 'This month'],
-                [num(Math.max(0, viewsGoal - storeViews)), 'To next goal'],
-                [conv.toFixed(1) + '%', 'Conversion'],
-            ]);
-        })();
-
         // ---- Editable follower / views goals: tap the goal slide to set a target,
         //      just like the Revenue goal. Saved per store; updates the meter + figures. ----
         (function editableGrowthGoals() {
             const emitH = () => { try { parent.postMessage({ type: 'vero-embed-height', page: 'seller-dashboard', h: document.body.scrollHeight }, '*'); } catch (e) {} };
-            const gnum = n => Math.round(n).toLocaleString('en-US');
-            const gsigned = n => (n >= 0 ? '+' : '−') + gnum(Math.abs(n));
-            const gset = (id, items) => { const el = document.getElementById(id); if (el) el.innerHTML = items.map(it => '<div class="gstat"><div class="gstat-num">' + it[0] + '</div><div class="gstat-lbl">' + it[1] + '</div></div>').join(''); };
             function renderStore() {
                 const pctv = Math.min(100, Math.round(folBase / folGoal * 100));
                 document.getElementById('storeGoalCap').textContent = 'Goal ' + folGoal.toLocaleString('en-US') + ' Followers';
                 document.getElementById('storeGoalLeft').textContent = 'remaining ' + Math.max(0, folGoal - folBase).toLocaleString('en-US');
                 requestAnimationFrame(() => { document.getElementById('storeGoalBar').style.width = pctv + '%'; });
-                gset('storeStats', [[gnum(folBase), 'Followers'], [gsigned(followerSeries[L] - (followerSeries[L - 1] || 0)), 'This month'], [gnum(Math.max(0, folGoal - folBase)), 'To next goal'], [gnum(folGoal), 'Goal']]);
+                veroPickAgain(document.getElementById('storeChart'));   // the goal is one of its figures
             }
             function renderViews() {
                 const pctv = Math.min(100, Math.round(storeViews / viewsGoal * 100));
                 document.getElementById('viewsGoalCap').textContent = 'Goal ' + viewsGoal.toLocaleString('en-US') + ' Views';
                 document.getElementById('viewsGoalLeft').textContent = 'remaining ' + Math.max(0, viewsGoal - storeViews).toLocaleString('en-US');
                 requestAnimationFrame(() => { document.getElementById('viewsGoalBar').style.width = pctv + '%'; });
-                gset('viewsStats', [[gnum(storeViews), 'Store views'], [gsigned(viewsSeries[L] - (viewsSeries[L - 1] || 0)), 'This month'], [gnum(Math.max(0, viewsGoal - storeViews)), 'To next goal'], [conv.toFixed(1) + '%', 'Conversion']]);
+                veroPickAgain(document.getElementById('viewsChart'));
             }
             function wire(cardId, editId, inputId, saveId, key, getGoal, setGoal, rerender) {
                 const card = document.getElementById(cardId), edit = document.getElementById(editId), input = document.getElementById(inputId), save = document.getElementById(saveId);
@@ -1254,7 +1240,7 @@ h3, h4, h5, h6, p,
             };
             // A rising line (oldest → newest, left → right) with a soft area fill.
             // Followers / views are levels: a grouped point shows the value at its end.
-            const lineSVG = (vals, color, style, names) => veroLineChart(vals, { color: color, group: 'last', style: style, labels: names });
+            const lineSVG = (vals, color, style, names) => veroLineChart(vals, { color: color, group: 'last', style: style, labels: names, cap: 31, say: false });
             // The week is the last 7 days; month and year start on the 1st / 1 January — up to today.
             // Day = today hour by hour, up to the current hour (at least two points).
             const nFor = r => { const t = new Date(); return r === 'day' ? Math.max(2, t.getHours() + 1) : r === 'week' ? t.getDay() + 1 : r === 'year' ? t.getMonth() + 1 : t.getDate(); };
@@ -1276,6 +1262,11 @@ h3, h4, h5, h6, p,
                 chartEl.innerHTML = lineSVG(series, c.color, c.style, labels.length === series.length ? labels : null);
                 chartEl.classList.remove('range-swap'); void chartEl.offsetWidth; chartEl.classList.add('range-swap');
                 document.getElementById(c.x).innerHTML = labels.map(l => '<span>' + l + '</span>').join('');
+                const unit = range === 'day' ? 'hour' : range === 'year' ? 'month' : 'day', num = v => Math.round(v).toLocaleString('en-US');
+                pickFigures(c.chart, which + 'Stats', series.length, unit, i => {
+                    const d = i ? series[i] - series[i - 1] : 0, goal = which === 'store' ? folGoal : viewsGoal;
+                    return [[num(series[i]), which === 'store' ? 'Followers' : 'Store views'], [(d >= 0 ? '+' : '−') + num(Math.abs(d)), 'That ' + unit], [num(Math.max(0, goal - series[i])), 'To next goal'], [num(goal), 'Goal']];
+                });
                 const tp = document.getElementById(c.trend); if (tp) { tp.className = 'trend-pill'; trendPill(tp, series[series.length - 1], series[series.length - 2]); }
             }
             document.querySelectorAll('.gr-tabs[data-chart]').forEach(tabs => {
@@ -1734,34 +1725,35 @@ h3, h4, h5, h6, p,
 
         // ---- Business view: items sold and average sale over time, revenue by brand. ----
         (function businessExtras() {
-            const gset = (id, items) => { const el = document.getElementById(id); if (el) el.innerHTML = items.map(it => '<div class="gstat"><div class="gstat-num">' + it[0] + '</div><div class="gstat-lbl">' + it[1] + '</div></div>').join(''); };
             const inMonth = i => {
                 const a = new Date(now.getFullYear(), i, 1).getTime();
                 const b = new Date(now.getFullYear(), i + 1, 1).getTime();
-                return sold.filter(p => { const t = Number(p.createdAt) || 0; return t >= a && t < b; });
+                return soldIn(a, b);
             };
             const cnt = buckets.map((_, i) => inMonth(i).length);
             const fmtN = v => Math.round(v).toLocaleString('en-US');
             document.getElementById('soldChart').innerHTML = veroBars(cnt, { format: fmtN, labels: labels });
             trendPill(document.getElementById('soldTrend'), cnt[L], (cnt[L - 1] || 0));
-            gset('soldStats', [[fmtN(cnt[L]), 'This month'], [fmtN((cnt[L - 1] || 0)), 'Last month'],
-                               [fmtN(Math.max(...cnt)), 'Best month'], [fmtN(cnt.reduce((x, y) => x + y, 0) / NM), 'Monthly average']]);
+            const best = Math.max(...cnt);
+            pickFigures('soldChart', 'soldStats', NM, 'month', i => [[fmtN(cnt[i]), cnt[i] === 1 ? 'Item sold' : 'Items sold'], [change(cnt[i], cnt[i - 1] || 0), 'vs the month before'],
+                               [nis(buckets[i].sum), 'Revenue'], [Math.round(best ? cnt[i] / best * 100 : 0) + '%', 'Of the best month']]);
 
             const avg = buckets.map((b, i) => cnt[i] ? b.sum / cnt[i] : 0);
             document.getElementById('avgSaleChart').innerHTML = veroLineChart(avg, { format: nis, labels: labels, style: 'range' });
             document.getElementById('avgSaleX').innerHTML = xLabels(labels);
             trendPill(document.getElementById('avgSaleTrend'), avg[L], (avg[L - 1] || 0));
-            const prices = sold.map(p => priceOf(p.price)).filter(v => v > 0);
-            gset('avgSaleStats', [[nis(sold.length ? revenue / sold.length : 0), 'Overall'], [nis(avg[L]), 'This month'],
-                                  [nis(prices.length ? Math.max(...prices) : 0), 'Top sale'], [nis(prices.length ? Math.min(...prices) : 0), 'Lowest sale']]);
+            pickFigures('avgSaleChart', 'avgSaleStats', NM, 'month', (i, s) => {
+                const pr = soldIn(s.a, s.b).map(p => priceOf(p.price)).filter(v => v > 0);
+                return [[nis(avg[i]), 'Average sale'], [change(avg[i], avg[i - 1] || 0), 'vs the month before'], [nis(pr.length ? Math.max(...pr) : 0), 'Top sale'], [nis(pr.length ? Math.min(...pr) : 0), 'Lowest sale']];
+            });
 
             // Added: the running revenue total, and sales by weekday.
             const cum = buckets.reduce((acc, b) => { acc.push((acc[acc.length - 1] || 0) + b.sum); return acc; }, []);
             document.getElementById('runRevChart').innerHTML = veroLineChart(cum, { format: nis, labels: labels, style: 'step', level: true });
             document.getElementById('runRevX').innerHTML = xLabels(labels);
             trendPill(document.getElementById('runRevTrend'), buckets[L].sum, (buckets[L - 1] || {}).sum || 0);
-            gset('runRevStats', [[nis(cum[L]), 'Year to date'], [nis(cum[L] / NM), 'Per month'],
-                                 [nis(buckets[L].sum), 'Added this month'], [nis(cum[L] / NM * 12), 'On pace for the year']]);
+            pickFigures('runRevChart', 'runRevStats', NM, 'month', i => [[nis(cum[i]), 'Total by then'], [nis(buckets[i].sum), 'Added that month'],
+                                 [nis(cum[i] / (i + 1)), 'Per month so far'], [Math.round(cum[L] ? cum[i] / cum[L] * 100 : 0) + '%', 'Of the year to date']]);
             // Share chart: stock sold vs still available (half ring).
             document.getElementById('stockHalf').innerHTML = veroDonut([{ label: 'Sold', value: sold.length }, { label: 'Still available', value: Math.max(0, listings.length - sold.length) }],
                 { format: n => fmtN(n) + ' items', center: fmtN(listings.length), centerLabel: 'Listed', style: 'half' });
@@ -1769,7 +1761,6 @@ h3, h4, h5, h6, p,
 
         // ---- Growth view: product views and conversion over time, views by brand. ----
         (function growthExtras() {
-            const gset = (id, items) => { const el = document.getElementById(id); if (el) el.innerHTML = items.map(it => '<div class="gstat"><div class="gstat-num">' + it[0] + '</div><div class="gstat-lbl">' + it[1] + '</div></div>').join(''); };
             const fmtN = v => Math.round(v).toLocaleString('en-US');
             // Added: followers gained each month (the change in the follower line).
             document.getElementById('newFolChart').innerHTML = veroLineChart(followerSeries, { format: fmtN, labels: labels, style: 'delta', level: true });
@@ -1777,23 +1768,22 @@ h3, h4, h5, h6, p,
             const gains = followerSeries.map((v, i) => i ? v - followerSeries[i - 1] : 0).slice(1);
             trendPill(document.getElementById('newFolTrend'), gains[gains.length - 1], gains[gains.length - 2] || 0);
             const sg = n => (n >= 0 ? '+' : '−') + fmtN(Math.abs(n));
-            gset('newFolStats', [[sg(gains[gains.length - 1] || 0), 'This month'], [sg(Math.max(...gains)), 'Best month'],
-                                 [sg(gains.reduce((a, b) => a + b, 0) / (gains.length || 1)), 'Monthly average'], [fmtN(followerSeries[followerSeries.length - 1]), 'Followers now']]);
+            pickFigures('newFolChart', 'newFolStats', NM, 'month', i => { const g = i ? gains[i - 1] : 0, was = i > 1 ? gains[i - 2] : 0; return [[sg(g), 'New followers'], [fmtN(followerSeries[i]), 'Followers by then'],
+                                 [sg(g - was), 'vs the month before'], [change(followerSeries[i], followerSeries[i - 1] || 0), 'Growth']]; });
 
             // Product views: a level series that ends on today's total.
             const pv = growthSeries(productViews, NM, 13);
             document.getElementById('pvChart').innerHTML = veroLineChart(pv, { group: 'last', format: fmtN, labels: labels, style: 'dotmatrix' });
             document.getElementById('pvX').innerHTML = xLabels(labels);
             trendPill(document.getElementById('pvTrend'), pv[L], (pv[L - 1] || 0));
-            const topV = listings.reduce((m, p, i) => Math.max(m, viewsOf(p, i)), 0);
-            gset('pvStats', [[fmtN(productViews), 'Total views'], [(pv[L] - (pv[L - 1] || 0) >= 0 ? '+' : '−') + fmtN(Math.abs(pv[L] - (pv[L - 1] || 0))), 'This month'],
-                             [fmtN(avgViews), 'Avg per item'], [fmtN(topV), 'Top item']]);
+            pickFigures('pvChart', 'pvStats', NM, 'month', i => { const d = i ? pv[i] - pv[i - 1] : 0; return [[fmtN(pv[i]), 'Views by then'], [(d >= 0 ? '+' : '−') + fmtN(Math.abs(d)), 'That month'],
+                             [fmtN(listings.length ? pv[i] / listings.length : 0), 'Avg per item'], [change(pv[i], pv[i - 1] || 0), 'vs the month before']]; });
 
             // Conversion: each month's sales against the overall rate.
             const monthSold = buckets.map((b, i) => {
                 const d = new Date(now.getFullYear(), i, 1).getTime();
                 const e = new Date(now.getFullYear(), i + 1, 1).getTime();
-                return sold.filter(p => { const t = Number(p.createdAt) || 0; return t >= d && t < e; }).length;
+                return soldIn(d, e).length;
             });
             const mean = monthSold.reduce((a, b) => a + b, 0) / NM || 1;
             const cv = monthSold.map((n, i) => +(conv * (n ? n / mean : 0.4 + rnd(i + 61) * 0.8)).toFixed(2));
@@ -1801,8 +1791,8 @@ h3, h4, h5, h6, p,
             document.getElementById('convChart').innerHTML = veroLineChart(cv, { group: 'last', format: pct, labels: labels, style: 'lollipop', level: false });
             document.getElementById('convX').innerHTML = xLabels(labels);
             trendPill(document.getElementById('convTrend'), cv[L], (cv[L - 1] || 0));
-            gset('convStats', [[pct(conv), 'Overall'], [pct(cv[L]), 'This month'],
-                               [pct(Math.max(...cv)), 'Best month'], [String(sold.length), 'Sales']]);
+            pickFigures('convChart', 'convStats', NM, 'month', i => [[pct(cv[i]), 'Conversion'], [String(monthSold[i]), monthSold[i] === 1 ? 'Sale' : 'Sales'],
+                               [(cv[i] - (cv[i - 1] || 0) >= 0 ? '+' : '−') + Math.abs(cv[i] - (cv[i - 1] || 0)).toFixed(1), 'Points vs month before'], [pct(conv), 'Overall']]);
 
             // Which brands draw the eye.
             const byBrand = {};
