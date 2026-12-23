@@ -622,10 +622,15 @@ h3, h4, h5, h6, p,
         <div class="grid g1">
             <div class="card">
                 <div class="card-h">
-                    <div class="card-t">Monthly growth</div>
+                    <div class="card-t">Revenue</div>
                     <span class="trend-pill" id="revGrowthTrend"></span>
                 </div>
-                <div class="card-d" id="revGrowthSub">Revenue trend</div>
+                <div class="po-tabs gr-tabs" id="revRange" role="group" aria-label="Time range">
+                    <button type="button" class="po-tab" data-r="day">Day</button>
+                    <button type="button" class="po-tab" data-r="week">Week</button>
+                    <button type="button" class="po-tab" data-r="month">Month</button>
+                    <button type="button" class="po-tab on" data-r="year">Year</button>
+                </div>
                 <div id="revSlider"></div>
                 <div class="lc-x" id="revX"></div>
                 <div class="gslider">
@@ -756,16 +761,6 @@ h3, h4, h5, h6, p,
             <div id="avgSaleChart"></div>
             <div class="lc-x" id="avgSaleX"></div>
             <div class="gstats" id="avgSaleStats"></div>
-        </div>
-
-        <!-- Sales by weekday. -->
-        <div class="card">
-            <div class="card-h">
-                <div class="card-t">Sales by weekday</div>
-            </div>
-            <div class="card-d">Which days your items sell on</div>
-            <div id="wdayChart"></div>
-            <div class="gstats" id="wdayStats"></div>
         </div>
 
         <!-- Share: stock sold vs available (half ring). -->
@@ -1067,12 +1062,13 @@ h3, h4, h5, h6, p,
         const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         // Months run from 1 January to the current month (year to date).
         const NM = now.getMonth() + 1, L = NM - 1;
+        const soldTs = p => Number(p.soldAt || p.createdAt) || Date.now();   // when a piece was sold
         const buckets = [];
         for (let i = now.getMonth(); i >= 0; i--) {
             const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
             const start = d.getTime();
             const end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-            let sum = sold.filter(p => { const t = Number(p.createdAt) || Date.now(); return t >= start && t < end; })
+            let sum = sold.filter(p => { const t = soldTs(p); return t >= start && t < end; })
                           .reduce((s, p) => s + priceOf(p.price), 0);
             buckets.push({ label: MONTHS[d.getMonth()], sum });
         }
@@ -1083,16 +1079,50 @@ h3, h4, h5, h6, p,
             buckets.forEach((b, i) => b.sum = Math.round(revenue * ws[i] / wsum));
         }
         const maxB = Math.max(1, ...buckets.map(b => b.sum));
-        // ---- Monthly growth: a rising/falling line + month-over-month %. ----
-        (function monthlyGrowth() {
-            const vals = buckets.map(b => b.sum);
-            document.getElementById('revSlider').innerHTML = growthLine(vals, buckets.map(b => b.label));
-            document.getElementById('revX').innerHTML = buckets.map(b => `<span>${b.label}</span>`).join('');
-            const cur = vals[vals.length - 1], prev = vals[vals.length - 2] || 0;
-            trendPill(document.getElementById('revGrowthTrend'), cur, prev);
-            const diff = prev > 0 ? Math.round((cur - prev) / prev * 100) : (cur > 0 ? 100 : 0);
-            document.getElementById('revGrowthSub').textContent =
-                (diff >= 0 ? 'Up ' : 'Down ') + Math.abs(diff) + '% vs last month · ' + nis(cur);
+        // ---- Sales: revenue over the chosen time (today by the hour, the last 7 days, this
+        //      month by the day, this year by the month) against the same time before it. ----
+        (function salesRange() {
+            const DAYMS = 864e5, tabs = document.getElementById('revRange'), chart = document.getElementById('revSlider');
+            const at = (y, m, d, h) => new Date(y, m, d, h || 0).getTime();
+            const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), H = now.getHours();
+            const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const within = (a, b) => sold.filter(p => { const t = soldTs(p); return t >= a && t < b; });
+            const sum = l => l.reduce((t, p) => t + priceOf(p.price), 0);
+            const some = (names, n) => names.length <= n ? names : Array.from(new Set(Array.from({ length: n }, (_, i) => names[Math.round(i * (names.length - 1) / (n - 1))])));
+            const VIEW = {
+                day: () => { const s0 = at(Y, M, D), hh = i => (i < 10 ? '0' : '') + i + ':00'; return {
+                    steps: Array.from({ length: Math.max(2, H + 1) }, (_, i) => [at(Y, M, D, i), at(Y, M, D, i + 1), hh(i)]), ticks: 4,
+                    cur: [s0, Date.now() + 1], prev: [at(Y, M, D - 1), at(Y, M, D - 1) + (Date.now() - s0)], name: 'Today', before: 'Yesterday by now' }; },
+                week: () => ({
+                    steps: Array.from({ length: 7 }, (_, i) => { const a = at(Y, M, D - 6 + i); return [a, at(Y, M, D - 5 + i), DOW[new Date(a).getDay()]]; }), ticks: 7,
+                    cur: [at(Y, M, D - 6), Date.now() + 1], prev: [at(Y, M, D - 13), at(Y, M, D - 6)], name: 'Last 7 days', before: '7 days before' }),
+                month: () => { const last = new Date(Y, M, 0).getDate(); return {
+                    steps: Array.from({ length: Math.max(2, D) }, (_, i) => [at(Y, M, i + 1), at(Y, M, i + 2), (i + 1) + ' ' + MONTHS[M]]), ticks: 4,
+                    cur: [at(Y, M, 1), Date.now() + 1], prev: [at(Y, M - 1, 1), at(Y, M - 1, Math.min(D, last) + 1)], name: 'This month', before: 'Last month by now' }; }
+            };
+            function render(range) {
+                let vals, names, ticks, cur, prev, stats;
+                if (range === 'year') {
+                    vals = buckets.map(b => b.sum); names = buckets.map(b => b.label); ticks = names;
+                    cur = vals[L]; prev = vals[L - 1] || 0;
+                    const total = vals.reduce((a, b) => a + b, 0);
+                    stats = [[nis(cur), 'This month'], [nis(prev), 'Last month'], [nis(total), 'Year to date'], [nis(total / NM), 'Monthly average']];
+                } else {
+                    const v = VIEW[range](), mine = within(v.cur[0], v.cur[1]);
+                    vals = v.steps.map(s => sum(within(s[0], s[1]))); names = v.steps.map(s => s[2]); ticks = some(names, v.ticks);
+                    cur = sum(mine); prev = sum(within(v.prev[0], v.prev[1]));
+                    stats = [[nis(cur), v.name], [nis(prev), v.before], [String(mine.length), mine.length === 1 ? 'Item sold' : 'Items sold'], [nis(mine.length ? cur / mine.length : 0), 'Average sale']];
+                }
+                // The year shows the change from month to month; the shorter ranges show each hour's or day's own total.
+                chart.innerHTML = range === 'year' ? growthLine(vals, names) : veroLineChart(vals, { format: nis, style: 'dotmatrix', labels: names });
+                chart.classList.remove('range-swap'); void chart.offsetWidth; chart.classList.add('range-swap');
+                document.getElementById('revX').innerHTML = xLabels(ticks);
+                const pill = document.getElementById('revGrowthTrend'); pill.className = 'trend-pill'; trendPill(pill, cur, prev);
+                document.getElementById('revStats').innerHTML = stats.map(s => '<div class="gstat"><div class="gstat-num">' + s[0] + '</div><div class="gstat-lbl">' + s[1] + '</div></div>').join('');
+                tabs.querySelectorAll('.po-tab').forEach(b => { const on = b.dataset.r === range; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+            }
+            tabs.addEventListener('click', e => { const b = e.target.closest('.po-tab'); if (b) render(b.dataset.r); });
+            render('year');
         })();
 
         // ---- Revenue goal: per-range target (weekly / monthly / yearly) with an
@@ -1106,7 +1136,7 @@ h3, h4, h5, h6, p,
                 if (range === 'month') return buckets[buckets.length - 1].sum;
                 const from = range === 'day' ? new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
                            : range === 'week' ? weekStart : yearStart;
-                return sold.filter(p => (Number(p.createdAt) || Date.now()) >= from).reduce((s, p) => s + priceOf(p.price), 0);
+                return sold.filter(p => soldTs(p) >= from).reduce((s, p) => s + priceOf(p.price), 0);
             };
             const defaultGoal = (range, spent) => {
                 const floor = range === 'day' ? 100 : range === 'week' ? 300 : range === 'year' ? 6000 : 1000;
@@ -1197,8 +1227,6 @@ h3, h4, h5, h6, p,
             };
             const num = n => Math.round(n).toLocaleString('en-US');
             const signed = n => (n >= 0 ? '+' : '−') + num(Math.abs(n));
-            const curM = buckets[buckets.length - 1].sum, prevM = buckets[buckets.length - 2].sum || 0;
-            const total6 = buckets.reduce((s, b) => s + b.sum, 0);
             const avgSale = sold.length ? revenue / sold.length : 0;
 
             set('hcStats', [
@@ -1210,12 +1238,6 @@ h3, h4, h5, h6, p,
             // H · a tiny revenue line in the headline tile.
             const headTile = document.querySelector('#hcStats .gstat');
             if (headTile && window.veroSpark) headTile.insertAdjacentHTML('beforeend', '<span class="tile-spark">' + veroSpark(buckets.map(b => b.sum)) + '</span>');
-            set('revStats', [
-                [nis(curM),  'This month'],
-                [nis(prevM), 'Last month'],
-                [nis(total6), 'Year to date'],
-                [nis(total6 / NM), 'Monthly average'],
-            ]);
             set('storeStats', [
                 [num(folBase), 'Followers'],
                 [signed(followerSeries[L] - (followerSeries[L - 1] || 0)), 'This month'],
@@ -1301,7 +1323,7 @@ h3, h4, h5, h6, p,
                 document.getElementById(c.x).innerHTML = labels.map(l => '<span>' + l + '</span>').join('');
                 const tp = document.getElementById(c.trend); if (tp) { tp.className = 'trend-pill'; trendPill(tp, series[series.length - 1], series[series.length - 2]); }
             }
-            document.querySelectorAll('.gr-tabs').forEach(tabs => {
+            document.querySelectorAll('.gr-tabs[data-chart]').forEach(tabs => {
                 const which = tabs.dataset.chart;
                 render(which, 'month');
                 tabs.addEventListener('click', e => {
@@ -1811,12 +1833,6 @@ h3, h4, h5, h6, p,
             trendPill(document.getElementById('runRevTrend'), buckets[L].sum, (buckets[L - 1] || {}).sum || 0);
             gset('runRevStats', [[nis(cum[L]), 'Year to date'], [nis(cum[L] / NM), 'Per month'],
                                  [nis(buckets[L].sum), 'Added this month'], [nis(cum[L] / NM * 12), 'On pace for the year']]);
-            const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], byDay = [0, 0, 0, 0, 0, 0, 0];
-            sold.forEach(p => { byDay[new Date(Number(p.soldAt || p.createdAt) || Date.now()).getDay()]++; });
-            document.getElementById('wdayChart').innerHTML = veroBars(byDay, { format: fmtN, labels: DAYS, horizontal: true });
-            const hi = byDay.indexOf(Math.max(...byDay)), lo = byDay.indexOf(Math.min(...byDay));
-            gset('wdayStats', [[DAYS[hi], 'Best day'], [fmtN(byDay[hi]), 'Sales that day'], [DAYS[lo], 'Quietest day'], [fmtN(byDay[lo]), 'Sales that day']]);
-
             // Share chart: stock sold vs still available (half ring).
             document.getElementById('stockHalf').innerHTML = veroDonut([{ label: 'Sold', value: sold.length }, { label: 'Still available', value: Math.max(0, listings.length - sold.length) }],
                 { format: n => fmtN(n) + ' items', center: fmtN(listings.length), centerLabel: 'Listed', style: 'half' });
