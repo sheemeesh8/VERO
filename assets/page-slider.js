@@ -14,15 +14,17 @@
         { t: 'Winter', e: 'The season', img: 'assets/hero/slider-autumn.jpg?v=1', url: 'category.html?cat=autumn', h: .85 },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slider-magazine.jpg?v=1', url: 'category.html?cat=magazine', h: .85 },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/slider-events.jpg?v=1', url: 'events.html', h: 1 },
+        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/hero-rack.jpg', url: 'donations.html?side=fashion', h: .85 },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slider-plans.jpg?v=1', url: 'plans.html', h: .85, dme: true }
     ];
-    // Art & Home shows its own pages in the same six cards (same order of roles: new, sale, then the shop's rooms, last the plans).
+    // Art & Home shows its own pages in the same cards (same order of roles: new, sale, then the shop's rooms, last the plans).
     var PAGES_ART = [
         { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/art-sale-poster.jpg', url: 'category.html?cat=art-new', h: .85 },
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slider-art-sale.jpg?v=1', url: 'category.html?cat=art-sale', h: .85 },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slider-interiors.jpg?v=1', url: 'category.html?cat=interiors', h: .85 },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slider-sculpture.jpg?v=1', url: 'category.html?cat=sculpture', h: .85 },
         { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slider-wall-art.jpg?v=1', url: 'category.html?cat=wall-art', h: .85 },
+        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/hero-table.jpg', url: 'donations.html?side=art', h: .85 },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slider-plans.jpg?v=1', url: 'plans.html', h: .85, dme: true }
     ];
     var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
