@@ -109,7 +109,7 @@
         }
         .draft-card .pe-edit {
             position: absolute; top: 10px; inset-inline-end: 10px; z-index: 4;
-            width: 32px; height: 32px; border-radius: 999px; cursor: pointer; display: grid; place-items: center; padding: 0;
+            width: 32px; height: 32px; border-radius: 999px !important; cursor: pointer; display: grid; place-items: center; padding: 0;
             border: none; background: rgba(255,255,255,0.92); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
             box-shadow: 0 2px 8px rgba(0,0,0,0.15); transition: transform 0.15s, background 0.2s;
         }
@@ -161,6 +161,11 @@
         .mp-acts { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; padding: 0 2px; }
         .mp-act, .mp-disc { font-size: 8.5px; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(17,17,17,0.6);
             text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+        .mp-give:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):not(#mb7):not(#mb8):not(#mb9):not(#mb10):not(#mb11):not(#mb12):not(#mb13) { display: inline-block; margin: 6px 2px 0; padding: 8px 0; border: 0; background: none; text-align: left; font-family: inherit; cursor: pointer; transition: color .3s; }
+        .mp-give.on:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):not(#mb7):not(#mb8):not(#mb9):not(#mb10):not(#mb11):not(#mb12):not(#mb13) { color: #6e1f2a !important; }
+        .mp-basket:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):not(#mb7):not(#mb8):not(#mb9):not(#mb10):not(#mb11):not(#mb12):not(#mb13) { position: fixed; z-index: 60; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 8px 0 20px; border-radius: 999px !important; background: #16150f; color: #fff !important; text-decoration: none; white-space: nowrap; box-shadow: 0 10px 30px rgba(20,18,14,.22); font: 500 10px/1 Raleway,Inter,'Segoe UI','Helvetica Neue',Arial,sans-serif !important; letter-spacing: .18em; text-transform: uppercase; transform: translate(-50%, 100px); visibility: hidden; transition: transform .6s cubic-bezier(.22,1,.36,1), visibility 0s .6s; }
+        .mp-basket.on:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):not(#mb7):not(#mb8):not(#mb9):not(#mb10):not(#mb11):not(#mb12):not(#mb13) { transform: translate(-50%, 0); visibility: visible; transition: transform .6s cubic-bezier(.22,1,.36,1); }
+        .mp-basket b:not(#mb0):not(#mb1):not(#mb2):not(#mb3):not(#mb4):not(#mb5):not(#mb6):not(#mb7):not(#mb8):not(#mb9):not(#mb10):not(#mb11):not(#mb12):not(#mb13) { display: flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; border-radius: 999px !important; background: #fff; color: #16150f !important; font: 500 12.5px/1 Inter,sans-serif !important; letter-spacing: 0; }
         .mp-disc { position: relative; }
         .mp-disc.on { color: #6e1f2a; }
         .mp-disc select { position: absolute; inset: -8px 0; width: 100%; height: calc(100% + 16px); opacity: 0; cursor: pointer;
@@ -237,7 +242,10 @@
         </section>
     </main>
 
+    <a class="mp-basket" id="mpBasket" href="donations.html?basket=1">Donation basket<b>0</b></a>
     <script src="assets/footer.js"></script>
+    <script src="assets/giveaways.js?v=2"></script>
+    <script>veroGiveaways.shop();   /* every piece gets an id to be known by */</script>
     <script>
     (function myProducts() {
         const readJSON = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) ?? fb; } catch (e) { return fb; } };
@@ -302,6 +310,8 @@
             if (d && price) { data.price = Math.round(price * (1 - d / 100)); data.onSale = true; data.originalPrice = price; }
             return 'product-showcase.html?product=' + encodeURIComponent(JSON.stringify(data));
         }
+        // Donate: the piece goes into the donation basket (assets/giveaways.js, donations.html).
+        const inBasket = p => !!window.veroGiveaways && veroGiveaways.basket().some(x => x.listingId === String(p.id));
         function productCard(p, idx) {
             const src = imgOf(p);
             const fig = src ? `<img class="pc-photo" src="${esc(src)}" alt="${esc(p.name || '')}" draggable="false">` : esc(p.icon || '🛍️');
@@ -325,7 +335,7 @@
                             <div class="product-rating">${esc(p.category || '')}</div>
                         </div>
                     </div>
-                </a>${live ? `<div class="mp-acts"><a class="mp-act" href="${href}"${EMBEDDED ? ' target="_parent"' : ''}>Edit</a>${discountPicker(p, idx)}</div>` : ''}
+                </a>${live ? `<div class="mp-acts"><a class="mp-act" href="${href}"${EMBEDDED ? ' target="_parent"' : ''}>Edit</a>${discountPicker(p, idx)}</div><button type="button" class="mp-act mp-give${inBasket(p) ? ' on' : ''}" data-give="${esc(p.id)}" aria-pressed="${inBasket(p)}">${inBasket(p) ? 'In the donation basket' : 'Donate'}</button>` : ''}
                 </div>`;
         }
         // ---------- DRAFTS (vero_drafts) ----------
@@ -465,6 +475,17 @@
         requestAnimationFrame(() => { wheelTo(wItems[0], false); wheelPaint(); });
         addEventListener('resize', wheelPaint);
         document.getElementById('listAll').addEventListener('click', () => { view = 'recent'; render(); wheelSync(); });
+        // ---------- Donate, under a card: in the basket or out of it ----------
+        const bar = document.getElementById('mpBasket');
+        function basketBar() { const n = veroGiveaways.basket().length; bar.classList.toggle('on', n > 0); bar.querySelector('b').textContent = n; bar.tabIndex = n ? 0 : -1; }
+        document.getElementById('listGrid').addEventListener('click', (e) => {
+            const b = e.target.closest('[data-give]'); if (!b) return;
+            if (!veroGiveaways.toggle(b.dataset.give)) return;
+            const on = b.classList.toggle('on'); b.setAttribute('aria-pressed', on); b.textContent = on ? 'In the donation basket' : 'Donate';
+            basketBar();
+        });
+        if (EMBEDDED) bar.target = '_parent';
+        basketBar();
         // ---------- Discount picked under a card ----------
         document.getElementById('listGrid').addEventListener('change', (e) => {
             const sel = e.target.closest('select[data-disc]'); if (!sel) return;

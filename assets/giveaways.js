@@ -9,7 +9,42 @@
     var KEY = 'vero_giveaways', ASK = 'vero_giveaway_asks', D = 864e5;
     function read(k, fb) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? fb : v; } catch (e) { return fb; } }
     function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
-    function mine() { var l = read(KEY, []); return Array.isArray(l) ? l : []; }
+    function raw() { var l = read(KEY, []); return Array.isArray(l) ? l : []; }
+
+    /* ---- the shop's own pieces (vero_listings) ----
+       A donated listing keeps its place there under status "donated", which takes it off sale;
+       the free piece only points at it, so its photos are never kept twice. */
+    var SHOP = 'vero_listings', BASKET = 'vero_giveaway_basket';
+    function shop() { var l = read(SHOP, []); return Array.isArray(l) ? l.filter(Boolean) : []; }
+    function shots(p) {
+        var ph = p.photos || {}, out = Array.isArray(ph) ? ph.slice() : ['cover', 'detail', 'label', 'angle'].map(function (k) { return ph[k]; });
+        out = out.filter(Boolean);
+        if (!out.length) out = [p.processed_cover || p.image || p.cover].filter(Boolean);
+        return out;
+    }
+    function text(v) { return Array.isArray(v) ? v.join(', ') : v && typeof v === 'object' ? '' : String(v == null ? '' : v); }
+    function fromListing(p) {
+        var art = p.category === 'art' || p.type === 'art' || p.collection === 'interiors';
+        return { listingId: String(p.id), side: art ? 'art' : 'fashion', name: p.name || p.title || 'Untitled', type: text(p.itemType) || (/^(art|clothing)$/i.test(text(p.category)) ? '' : text(p.category)),
+            size: text(p.size), condition: text(p.condition), note: text(p.description), icon: p.icon || p.emoji || '', photos: shots(p) };
+    }
+    function fill(g) {
+        if (!g.listingId) return g;
+        var p = shop().filter(function (x) { return String(x.id) === g.listingId; })[0];
+        return Object.assign({}, g, { photos: p ? shots(p) : [] });
+    }
+    function setStatus(ids, from, to) {
+        var l = read(SHOP, []); if (!Array.isArray(l)) return true;
+        l.forEach(function (p) { if (p && ids.indexOf(String(p.id)) >= 0 && (p.status || 'active') === from) p.status = to; });
+        return write(SHOP, l);
+    }
+    function mine() { return raw().map(fill); }
+    function basket() {                                                    // what is still for sale, and the new pieces
+        var b = read(BASKET, []), live = {};
+        shop().forEach(function (p) { if ((p.status || 'active') === 'active') live[String(p.id)] = p; });
+        return (Array.isArray(b) ? b : []).map(function (x) { return x.listingId ? (live[x.listingId] ? Object.assign(fromListing(live[x.listingId]), { id: x.id }) : null) : x; }).filter(Boolean);
+    }
+    function keep(l) { return write(BASKET, l.map(function (x) { return x.listingId ? { id: x.id, listingId: x.listingId } : x; })); }
 
     // A few examples, in memory only, so the page is never empty (as in collections.js).
     var DEMO = [
@@ -53,10 +88,52 @@
         add: function (g) {
             g.id = 'g' + Date.now().toString(36); g.at = Date.now(); g.status = 'free'; g.giver = me();
             var off = window.veroMediaOffload ? veroMediaOffload.offloadItem(g, g.id) : Promise.resolve(g);
-            return off.then(function (x) { if (!write(KEY, [x].concat(mine()))) throw new Error('full'); return x; });
+            return off.then(function (x) { if (!write(KEY, [x].concat(raw()))) throw new Error('full'); return x; });
         },
-        setGiven: function (id, on) { return write(KEY, mine().map(function (g) { if (g.id === id) g.status = on ? 'given' : 'free'; return g; })); },
-        remove: function (id) { return write(KEY, mine().filter(function (g) { return g.id !== id; })); },
+        setGiven: function (id, on) { return write(KEY, raw().map(function (g) { if (g.id === id) g.status = on ? 'given' : 'free'; return g; })); },
+        // A piece that came from the shop goes back on sale.
+        remove: function (id) {
+            var g = raw().filter(function (x) { return x.id === id; })[0];
+            if (!write(KEY, raw().filter(function (x) { return x.id !== id; }))) return false;
+            if (g && g.listingId) setStatus([g.listingId], 'donated', 'active');
+            return true;
+        },
+        /* ---- the donation basket ---- */
+        basket: basket,
+        // What the shop has for sale, each marked if it is already in the basket.
+        shop: function () {
+            var l = read(SHOP, []), dirty = false; if (!Array.isArray(l)) return [];
+            l.forEach(function (p, i) { if (p && p.id == null) { p.id = 'l' + Date.now().toString(36) + i; dirty = true; } });
+            if (dirty) write(SHOP, l);
+            var b = {}; basket().forEach(function (x) { if (x.listingId) b[x.listingId] = 1; });
+            return l.filter(function (p) { return p && (p.status || 'active') === 'active'; }).map(function (p) { return Object.assign(fromListing(p), { on: !!b[String(p.id)] }); });
+        },
+        toggle: function (listingId) {
+            listingId = String(listingId);
+            var b = basket(), had = b.some(function (x) { return x.listingId === listingId; });
+            return keep(had ? b.filter(function (x) { return x.listingId !== listingId; }) : b.concat({ id: 'b' + listingId, listingId: listingId }));
+        },
+        put: function (g) {
+            g.id = 'n' + Date.now().toString(36);
+            var off = window.veroMediaOffload ? veroMediaOffload.offloadItem(g, g.id) : Promise.resolve(g);
+            return off.then(function (x) { if (!keep(basket().concat(x))) throw new Error('full'); return x; });
+        },
+        take: function (id) { return keep(basket().filter(function (x) { return x.id !== id; })); },
+        // Everything in the basket becomes a free piece, and the shop's own come off sale.
+        donate: function (city, how) {
+            var t = Date.now(), who = me(), b = basket(), old = raw();
+            var out = b.map(function (x, i) {
+                var g = Object.assign({}, x, { id: 'g' + t.toString(36) + i, at: t - i, status: 'free', giver: who, city: city, how: how });
+                if (g.listingId) delete g.photos;
+                return g;
+            });
+            // Emptied first: its photos and the donated ones never need room at the same time.
+            var was = read(BASKET, []);
+            write(BASKET, []);
+            if (!write(KEY, out.concat(old))) { write(BASKET, was); return 0; }
+            if (!setStatus(b.map(function (x) { return x.listingId; }).filter(Boolean), 'active', 'donated')) { write(KEY, old); write(BASKET, was); return 0; }
+            return out.length;
+        },
         asked: function (id) { return !!(read(ASK, {}) || {})[id]; },
         // Ask for a piece: a message in the giver's conversation (chats.html).
         ask: function (g) {

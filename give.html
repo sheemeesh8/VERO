@@ -105,11 +105,12 @@
     </section>
 
     <script src="media-offload.js?v=1"></script>
-    <script src="assets/giveaways.js?v=1"></script>
+    <script src="assets/giveaways.js?v=2"></script>
     <script>
     (function () {
         'use strict';
         var $ = function (id) { return document.getElementById(id); };
+        var BASKET = new URLSearchParams(location.search).get('basket') === '1';   // city and handover are asked once, in the basket
         var TYPES = { fashion: ['Tops', 'Shirts', 'Knitwear', 'Outerwear', 'Dresses', 'Trousers', 'Shoes', 'Bags', 'Accessories', 'Kids'],
                       art: ['Paintings', 'Prints', 'Sculpture', 'Ceramics', 'Photography', 'Home'] };
         var d = { side: '', type: '', condition: '', how: [], photos: [null, null, null] };
@@ -163,17 +164,19 @@
         $('gvForm').addEventListener('submit', function (e) {
             e.preventDefault();
             var ph = d.photos.filter(Boolean), name = $('gvName').value.trim(), city = $('gvCity').value.trim();
-            var miss = [['rPhoto', !ph.length, 'Add at least one photo.'], ['rName', !name, 'Write what the piece is.'], ['rCond', !d.condition, 'Choose its condition.'], ['rCity', !city, 'Write the city it is in.'], ['rHow', !d.how.length, 'Choose at least one way.']];
+            var bk = BASKET, miss = [['rPhoto', !ph.length, 'Add at least one photo.'], ['rName', !name, 'Write what the piece is.'], ['rCond', !d.condition, 'Choose its condition.'], ['rCity', !bk && !city, 'Write the city it is in.'], ['rHow', !bk && !d.how.length, 'Choose at least one way.']];
             miss.forEach(function (m) { err(m[0], m[1] ? m[2] : ''); });
             var first = miss.filter(function (m) { return m[1]; })[0];
             if (first) { $(first[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
             var go = $('gvGo'); go.disabled = true; $('gvErr').textContent = '';
-            veroGiveaways.add({ side: d.side, name: name, type: d.type, size: $('gvSize').value.trim(), condition: d.condition, city: city, how: ['Pick-up', 'Post'].filter(function (h) { return d.how.indexOf(h) >= 0; }), note: $('gvNote').value.trim(), photos: ph }).then(function () {
+            veroGiveaways[bk ? 'put' : 'add']({ side: d.side, name: name, type: d.type, size: $('gvSize').value.trim(), condition: d.condition, city: city, how: ['Pick-up', 'Post'].filter(function (h) { return d.how.indexOf(h) >= 0; }), note: $('gvNote').value.trim(), photos: ph }).then(function () {
+                if (bk) { location.replace('donations.html?basket=1&side=' + d.side); return; }
                 $('gvSaid').textContent = '“' + name + '” is now in Donations, free to a good home.';
                 $('gvSee').href = 'donations.html?side=' + d.side;
                 $('gvForm').hidden = true; $('gvDone').hidden = false; window.scrollTo(0, 0); $('gvDone').focus({ preventScroll: true });
             }).catch(function () { go.disabled = false; $('gvErr').textContent = 'There is no room left for photos on this device. Use fewer photos, or remove an old piece.'; });
         });
+        if (BASKET) { $('rCity').hidden = $('rHow').hidden = true; $('gvGo').textContent = 'Add to the basket'; document.querySelector('.ph-back').href = 'donations.html?basket=1'; }
         var s0 = new URLSearchParams(location.search).get('side'); side(s0 === 'art' ? 'art' : 'fashion');
     })();
     </script>
