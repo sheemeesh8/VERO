@@ -1,0 +1,96 @@
+/* The personal areas' own copy, in their own design. The other pages use assets/page-header.css. */
+/* ------------------------------------------------------------------
+   moravchick — one page header for the whole site (every page except
+   the home feed). Markup, the same on every page:
+
+     <header class="page-header">
+         <div class="ph-name" role="heading" aria-level="1">Page title</div>
+         <div class="ph-actions">…optional icons…</div>
+         <a class="ph-back" href="fallback.html" aria-label="Back">…arrow…</a>
+     </header>
+
+   Title on the left, back arrow on the right, page content below.
+   Height, padding and icon sizes match the product page's top bar
+   (product.html .topbar): 64px tall, 16px top / 14px side inset,
+   42px icon buttons with 24px line icons.
+   Pages that open on a hero image / video add data-hero="<selector>" and
+   the ph-overlay (+ ph-float) classes — see the overlay block below.
+   Behaviour (history back, delegating to a page's own exit control, the
+   overlay → sticky switch) lives in page-header.js.
+------------------------------------------------------------------ */
+@import url('../fonts/aharoni.css');
+
+.page-header {
+    position: sticky; top: 0; z-index: 200;
+    display: flex; align-items: center; gap: 2px;
+    width: 100%; box-sizing: border-box; margin: 0;
+    height: calc(env(safe-area-inset-top, 0px) + 72px);
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) 15px 14px;   /* the same as the home header (header.js #siteHeader): 72px, icons centred on the same line */
+    background: rgba(255,255,255,0.94);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    color: #1b1916; text-align: left;
+}
+.page-header .ph-name {
+    flex: 1 1 auto; min-width: 0; margin: 0; padding-left: 9px;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-size: 15.75px; font-weight: 300; letter-spacing: .01em; line-height: 1.2;
+    text-transform: none; color: #1b1916;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.page-header .ph-actions { flex: none; display: flex; align-items: center; gap: 2px; }
+/* Icon buttons — same as the product page's .tb-ico. */
+.page-header .ph-actions .tb-ico,
+.page-header .ph-back {
+    flex: none; width: 38px; height: 38px; box-sizing: border-box; padding: 0;
+    border: none; border-radius: 0; background: none;
+    display: flex; align-items: center; justify-content: center;
+    color: #16150f; cursor: pointer; text-decoration: none; transition: opacity 0.2s;
+}
+.page-header .ph-actions .tb-ico:hover, .page-header .ph-back:hover { opacity: 0.6; }
+.page-header .ph-actions .tb-ico:active, .page-header .ph-back:active { opacity: 0.5; }
+.page-header .ph-actions .tb-ico.on { color: #6e1f2a; }
+.page-header .ph-actions .tb-ico svg,
+.page-header .ph-back svg {
+    width: 20px; height: 20px; stroke: currentColor; fill: none;
+    stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* ---- Over a hero image / video (like the product page's top bar) ----
+   .ph-overlay   transparent, white title + icons, while over the media.
+   .ph-float     taken out of the flow so the media starts at the very top.
+   .ph-stuck     added by page-header.js once the media has scrolled past
+                 the header: it becomes a solid white sticky header. */
+.page-header.ph-overlay {
+    background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-bottom: 1px solid transparent;
+    transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.page-header.ph-float { position: fixed; top: 0; left: 0; right: 0; width: auto; }
+.page-header.ph-overlay .ph-name,
+.page-header.ph-overlay .ph-back,
+.page-header.ph-overlay .ph-actions .tb-ico { color: #fff; transition: color 0.3s ease; }
+.page-header.ph-overlay.ph-stuck {
+    background: rgba(255,255,255,0.86);
+    -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+    border-bottom-color: #e4e4e4; box-shadow: 0 2px 14px rgba(0,0,0,0.05);
+}
+.page-header.ph-overlay.ph-stuck .ph-name { color: #1b1916; }
+.page-header.ph-overlay.ph-stuck .ph-back,
+.page-header.ph-overlay.ph-stuck .ph-actions .tb-ico { color: #16150f; }
+
+/* header.js creates the feed's site header (logo / menu) when a page loads it
+   without a slot; a page with this header never shows that one too. */
+html:has(.page-header) #siteHeader { display: none !important; }
+
+/* Pages shown inside another page (the personal-area / seller-area panels)
+   use their host's header: ?embed=1 (both class names the pages use) or any
+   iframe that isn't the phone-frame wrapper (page-header.js). */
+html.embed .page-header, html.is-embed .page-header, html.ph-embedded .page-header { display: none !important; }
+
+/* The title in Outfit (the same face as the step headings, assets/heading-font.css); the site-wide Raleway rule (site-font.css) is !important, so this one is stronger. */
+html:not(#h0):not(#h1):not(#h2):not(#h3):not(#h4):not(#h5):not(#h6) .page-header .ph-name { font-family: Involve, GoogleSansHe, sans-serif !important; }
+
+/* The whole bar comes in with a fade as the page opens (backwards: it only holds the start). */
+@keyframes vnNavFade { from { opacity: 0; } to { opacity: 1; } }
+.page-header { animation: vnNavFade 1s cubic-bezier(.22,1,.36,1) .05s backwards; }
+@media (prefers-reduced-motion: reduce) { .page-header { animation: none; } }

@@ -66,8 +66,8 @@
         }
         #siteFooter .foot-logo .mark {
             font-family: PlayfairIt, Involve, GoogleSansHe, serif;
-            font-size: 21.67px; font-weight: 700; letter-spacing: .01em;
-            text-transform: none; color: #ffffff;
+            font-size: 21.67px; font-weight: 700; letter-spacing: 4px;
+            text-transform: uppercase; color: #ffffff;
         }
         #siteFooter .foot-social {
             display: flex;
@@ -91,11 +91,11 @@
         }
         #siteFooter .foot-col h3 {
             margin: 0 0 16px;
-            font-size: 12.5px;
+            font-size: 10.83px;
             font-weight: 700;
-            letter-spacing: .01em;
+            letter-spacing: 0.5px;
             color: #ffffff;
-            text-transform: none;
+            text-transform: uppercase;
         }
         #siteFooter .foot-col ul { list-style: none; margin: 0; padding: 0; }
         #siteFooter .foot-col li { margin-bottom: 12px; }
@@ -114,7 +114,7 @@
             flex-direction: column;
             align-items: center;
             gap: 12px;
-            font-size: 11.5px;
+            font-size: 10.00px;
             color: rgba(255,255,255,0.6);
         }
         #siteFooter .foot-legal {
@@ -233,7 +233,7 @@
                 #veroCookie p { flex:1 1 240px; margin:0; font-size:12.5px; line-height:1.5; color:rgba(255,255,255,0.82); }
                 #veroCookie a { color:#fff; text-decoration:underline; }
                 #veroCookie button { flex:none; border:none; cursor:pointer; border-radius:999px;
-                    padding:10px 20px; font-family:inherit; font-size:12.5px; letter-spacing:.01em; text-transform:none;
+                    padding:10px 20px; font-family:inherit; font-size:11px; letter-spacing:1px; text-transform:uppercase;
                     font-weight:600; background:#fff; color:#111; transition:opacity 0.2s; }
                 #veroCookie button:hover { opacity:0.85; }`;
             document.head.appendChild(st);

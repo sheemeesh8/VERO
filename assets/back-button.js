@@ -9,7 +9,7 @@
 ------------------------------------------------------------------ */
 (function () {
     var css =
-        '.back{gap:9px !important; text-transform:none; letter-spacing:.01em !important; font-weight:400;}' +
+        '.back{gap:9px !important; text-transform:uppercase; letter-spacing:2px !important; font-weight:400;}' +
         '.back .bk-ico{width:26px; height:16px; flex:none; display:block; fill:none;' +
         ' stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;}' +
         '.back .bk-txt{line-height:1;}';
