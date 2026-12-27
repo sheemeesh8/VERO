@@ -357,7 +357,18 @@
             if (from.lq) fc.el.style.setProperty('--ph', 'url(' + from.lq + ')');
             fc.img.decoding = 'sync'; fc.img.src = PAGES[at].img; fc.el.classList.add('has', 'now');
             warmUp(); jump(at);
-        } else frame();
+        } else {
+            frame();
+            if (!reduce && !window.__pgsHome && !window.__veroReturn && 'IntersectionObserver' in window) {      // the first time they are seen, the cards come in from the side
+                rail.classList.add('lv-wait');
+                var seen = new IntersectionObserver(function (en) {
+                    if (!en[en.length - 1].isIntersecting) return;
+                    seen.disconnect(); rail.classList.remove('lv-wait'); rail.classList.add('lv-go');
+                    setTimeout(function () { rail.classList.remove('lv-go'); }, 900);
+                }, { threshold: .35 });
+                seen.observe(rail);
+            }
+        }
         if (window.__pgsHome) {
             var hl = window.__pgsHome, bk = FLY.get('pgs_back'); window.__pgsHome = null;
             var go = function () { if (from && from.y != null && Math.abs(scrollY - from.y) > 2) scrollTo({ top: from.y, behavior: 'instant' }); flyHome(bk, hl); };
