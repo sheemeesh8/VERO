@@ -383,45 +383,45 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-preview-seller {
             font-family: PlayfairIt, Involve, GoogleSansHe, serif;
             display: block; white-space: nowrap;
-            font-size: 38.33px; font-weight: 400; letter-spacing: 0.5px;
-            text-transform: uppercase; line-height: 1.15; color: #111;
+            font-size: 38.33px; font-weight: 400; letter-spacing: .01em;
+            text-transform: none; line-height: 1.15; color: #111;
         }
         #siteHeader .hdr-preview-seller > span { white-space: nowrap; }
         #siteHeader .hdr-preview-seller.one-word { font-size: 38.33px; }
         /* The piece's own name — smaller than the company name, and bold. */
         #siteHeader .hdr-preview-name {
             font-family: PlayfairIt, Involve, GoogleSansHe, serif;
-            font-size: 21.67px; font-weight: 700; text-transform: uppercase;
-            line-height: 1.25; letter-spacing: 0.5px; color: #111;
+            font-size: 21.67px; font-weight: 700; text-transform: none;
+            line-height: 1.25; letter-spacing: .01em; color: #111;
             overflow-wrap: anywhere; margin: 0;
         }
         #siteHeader .hdr-preview-desc {
             font-size: 12.50px; line-height: 1.7; color: #6b665e; max-width: 460px; margin: 0;
         }
         #siteHeader .hdr-preview-price {
-            font-size: 25.00px; font-weight: 600; letter-spacing: 0.5px; color: #111; margin: 2px 0;
+            font-size: 25.00px; font-weight: 600; letter-spacing: .01em; color: #111; margin: 2px 0;
         }
         #siteHeader .hdr-preview-buy {
             display: inline-flex; align-items: center; gap: 12px;
             background: #22372B; border: 1px solid #22372B; cursor: pointer;
             font-family: Involve, GoogleSansHe, sans-serif;
-            font-size: 10.83px; font-weight: 700; letter-spacing: 2px;
-            text-transform: uppercase; color: #fff; padding: 14px 26px;
+            font-size: 12.5px; font-weight: 700; letter-spacing: .01em;
+            text-transform: none; color: #fff; padding: 14px 26px;
             transition: gap 0.3s, background 0.25s;
         }
         #siteHeader .hdr-preview-buy:hover { gap: 16px; background: #2E4A3A; border-color: #2E4A3A; }
         #siteHeader .hdr-preview-empty {
             grid-column: 1 / -1;
             display: flex; align-items: center; justify-content: center; text-align: center;
-            color: #b3b3b3; font-size: 11.67px; letter-spacing: 1.5px; text-transform: uppercase; padding: 60px 40px;
+            color: #b3b3b3; font-size: 12.5px; letter-spacing: .01em; text-transform: none; padding: 60px 40px;
         }
         #siteHeader .hdr-preview-kicker {
-            font-size: 7.92px; letter-spacing: 1.6px; text-transform: uppercase; color: #9a9a9a; font-weight: 700;
+            font-size: 11.5px; letter-spacing: .01em; text-transform: none; color: #9a9a9a; font-weight: 700;
         }
         #siteHeader .hdr-results {
             width: 100%; background: #22372B; color: #fff; border: none; cursor: pointer;
-            padding: 16px 24px; font-family: inherit; font-size: 10.00px; font-weight: 700;
-            letter-spacing: 1.6px; text-transform: uppercase;
+            padding: 16px 24px; font-family: inherit; font-size: 12px; font-weight: 700;
+            letter-spacing: .01em; text-transform: none;
             display: flex; align-items: center; justify-content: center; gap: 10px;
             transition: background 0.2s;
         }
@@ -437,14 +437,14 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         }
         #siteHeader .hdr-filters .hf-field { display: flex; flex-direction: column; gap: 6px; }
         #siteHeader .hdr-filters .hf-label {
-            font-size: 7.92px; letter-spacing: 1.6px; text-transform: uppercase;
+            font-size: 11.5px; letter-spacing: .01em; text-transform: none;
             color: #9a9a9a; font-weight: 700;
         }
         #siteHeader .hdr-filters select {
             appearance: none; -webkit-appearance: none;
             border: none; border-bottom: 1px solid #e2e2e2; background: none;
             padding: 4px 18px 6px 0;
-            font-family: inherit; font-size: 10.42px; font-weight: 600; color: #111;
+            font-family: inherit; font-size: 11.5px; font-weight: 600; color: #111;
             cursor: pointer;
             background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'><polyline points='6 9 12 15 18 9'/></svg>");
             background-repeat: no-repeat; background-position: right center; background-size: 12px;
@@ -463,7 +463,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-acts { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 24px; }
         #siteHeader .hdr-acts button {
             border: none; background: none; cursor: pointer; font-family: inherit;
-            font-size: 9.17px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase;
+            font-size: 12px; font-weight: 700; letter-spacing: .01em; text-transform: none;
         }
         #siteHeader .hdr-clear { color: #9a9a9a; padding: 6px 0; }
         #siteHeader .hdr-clear:hover { color: #111; }
@@ -476,8 +476,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
            (Pages that sit on a dark hero keep their own overrides.) */
         #siteHeader .header-left > a {
             color: #111; text-decoration: none; font-size: 13.33px; font-weight: 600;
-            letter-spacing: 1.3px; cursor: pointer; transition: color 0.25s ease;
-            text-transform: uppercase; position: relative; display: flex;
+            letter-spacing: .01em; cursor: pointer; transition: color 0.25s ease;
+            text-transform: none; position: relative; display: flex;
             align-items: center; gap: 5px;
         }
         #siteHeader .header-left > a:hover { opacity: 1; color: rgba(0, 0, 0, 0.55); }
@@ -492,10 +492,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-search .hdr-search-ico { width: 15px; height: 15px; color: #111; opacity: 0.55; flex: 0 0 auto; }
         #siteHeader .hdr-search input {
             border: none; background: transparent; outline: none; width: 110px;
-            font-family: inherit; font-size: 10.83px; letter-spacing: 0.5px; color: #111;
+            font-family: inherit; font-size: 11.5px; letter-spacing: .01em; color: #111;
         }
         #siteHeader .hdr-search input::placeholder {
-            color: rgba(0, 0, 0, 0.45); text-transform: uppercase; letter-spacing: 1.2px; font-size: 10.00px;
+            color: rgba(0, 0, 0, 0.45); text-transform: none; letter-spacing: .01em; font-size: 12px;
         }
         #siteHeader .hdr-social { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
         #siteHeader .hdr-soc { color: #111; display: flex; opacity: 0.72; transition: opacity 0.2s ease; }
@@ -504,8 +504,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-addproduct {
             height: 34px; padding: 0 18px; border-radius: 999px;
             background: #111; color: #fff; border: none; cursor: pointer;
-            font-family: inherit; font-size: 10.00px; font-weight: 700; letter-spacing: 1.5px;
-            text-transform: uppercase; white-space: nowrap; flex: 0 0 auto;
+            font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: .01em;
+            text-transform: none; white-space: nowrap; flex: 0 0 auto;
             transition: background 0.2s ease, transform 0.2s ease;
         }
         #siteHeader .hdr-addproduct:hover { background: #333; transform: translateY(-1px); }
@@ -530,8 +530,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader.sticky-look:not(.scrolled) .hdr-addproduct { background: #fff; color: #111; }
         #siteHeader .logo {
             font-family: PlayfairIt, Involve, GoogleSansHe, serif;
-            font-size: 35.00px; font-weight: 700; letter-spacing: 5px; color: #111;
-            font-style: normal; text-transform: uppercase; min-width: 80px;
+            font-size: 35.00px; font-weight: 700; letter-spacing: .01em; color: #111;
+            font-style: normal; text-transform: none; min-width: 80px;
             flex: 0 0 auto; text-align: center; transition: all 0.3s ease;
             cursor: pointer; padding-left: 5px;
         }
@@ -547,7 +547,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         /* Script wordmark logo (moravchick) — oak on a light bar, white over the dark hero. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) {
             font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 500 !important;
-            font-size: 12.5px; line-height: 1; letter-spacing: 0.4em !important; text-transform: uppercase !important;
+            font-size: 12.5px; line-height: 1; letter-spacing: .01em !important; text-transform: none !important;
             color: var(--oak, #2A331B); white-space: nowrap; display: block;
             transition: color 0.25s ease; -webkit-font-smoothing: antialiased;
         }
@@ -603,8 +603,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-avatar {
             width: 20px; height: 20px; border-radius: 50%; overflow: hidden;
             border: 1.5px solid currentColor; background: #e3e3e3 center / cover no-repeat;
-            display: grid; place-items: center; font-size: 10.50px; font-weight: 500;
-            color: currentColor; text-transform: uppercase; line-height: 1;
+            display: grid; place-items: center; font-size: 12px; font-weight: 500;
+            color: currentColor; text-transform: none; line-height: 1;
         }
         #siteHeader .hdr-avatar.has-img { border-color: rgba(0,0,0,0.15); }
         /* Seller account: a green ring around the profile picture so you can tell
@@ -635,7 +635,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-acct-switcher.open .vas-pick > :nth-child(1) { transition-delay: .08s; }
         .vero-acct-switcher.open .vas-pick > :nth-child(2) { transition-delay: .16s; }
         .vero-acct-switcher.open .vas-add { transition-delay: .24s; }
-        .vero-acct-switcher .vas-eb:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { display: block; font-size: 9.5px; letter-spacing: 3.2px; text-transform: uppercase; color: #8a847a; font-weight: 500; }
+        .vero-acct-switcher .vas-eb:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { display: block; font-size: 12px; letter-spacing: .01em; text-transform: none; color: #8a847a; font-weight: 500; }
         .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { margin: 12px 0 0; font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important;
             font-size: clamp(34px, 10vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-transform: none !important; color: #1b1916; }
         .vero-acct-switcher .vas-title em:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-style: italic; font-weight: 400 !important; }
@@ -653,8 +653,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-acct-switcher .vas-acct:focus-visible { outline: none; }
         .vero-acct-switcher .vas-acct:focus-visible .vas-av { outline-color: #1b1916; }
         .vero-acct-switcher .vas-name { font-size: 14px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .vero-acct-switcher .vas-kind { margin-top: -4px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #8a847a; }
-        .vero-acct-switcher .vas-add { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a847a; text-decoration: none;
+        .vero-acct-switcher .vas-kind { margin-top: -4px; font-size: 12px; letter-spacing: .01em; text-transform: none; color: #8a847a; }
+        .vero-acct-switcher .vas-add { font-size: 12px; letter-spacing: .01em; text-transform: none; color: #8a847a; text-decoration: none;
             border-bottom: 1px solid currentColor; padding-bottom: 4px; }
         .vero-acct-switcher .vas-add:hover { color: #1b1916; }
 
@@ -693,7 +693,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-switch-splash.leaving .vss-welcome { opacity: 0; transform: translateY(-10px); transition-delay: 0.25s; }
         .vero-switch-splash .vss-welcome {
             font-family: Involve, GoogleSansHe, sans-serif !important;
-            font-size: 12px; font-weight: 300; letter-spacing: 9px; text-transform: uppercase;
+            font-size: 12.5px; font-weight: 300; letter-spacing: .01em; text-transform: none;
             color: rgba(22,21,15,0.5); margin-bottom: 24px;
         }
         /* A hairline rule under the overline, like the sign-up screen. */
@@ -703,7 +703,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         }
         .vero-switch-splash .vss-name {
             font-family: Involve, GoogleSansHe, sans-serif !important;
-            font-size: clamp(52px, 13vw, 116px); font-weight: 400; letter-spacing: 1.5px;
+            font-size: clamp(52px, 13vw, 116px); font-weight: 400; letter-spacing: .01em;
             line-height: 1.02; color: #16150f;
             font-optical-sizing: none; font-variation-settings: 'opsz' 48;
         }
@@ -990,8 +990,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-drawer-nav a {
             position: relative; display: flex; align-items: baseline; gap: 14px;
             font-family: Involve, GoogleSansHe, sans-serif;
-            font-size: 17px; font-weight: 400; letter-spacing: 1.5px; color: #000;
-            text-transform: uppercase;
+            font-size: 17px; font-weight: 400; letter-spacing: .01em; color: #000;
+            text-transform: none;
             text-decoration: none; padding: 13px 0; cursor: pointer;
             transition: color 0.25s ease, transform 0.35s cubic-bezier(0.16,1,0.3,1);
         }
@@ -999,13 +999,13 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
 
         /* Secondary section — personal area, quieter and smaller */
         .vero-drawer-nav .vero-drawer-heading {
-            font-size: 8.5px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase;
+            font-size: 12px; font-weight: 500; letter-spacing: .01em; text-transform: none;
             color: #000; padding: 15px 0 5px; margin-top: 8px;
             border-top: 1px solid #e7e2d8;
         }
         .vero-drawer-nav a.secondary {
-            font-size: 13.5px; font-weight: 400; letter-spacing: 1.5px; color: #000;
-            padding: 13px 0; text-transform: uppercase;
+            font-size: 13.5px; font-weight: 400; letter-spacing: .01em; color: #000;
+            padding: 13px 0; text-transform: none;
         }
         .vero-drawer-nav a.secondary:hover { color: #000; transform: translateX(6px); }
         .vero-drawer-nav a.secondary.action { align-items: center; gap: 9px; color: #000; }
@@ -1130,7 +1130,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-drawer.vd-e { width: 340px; max-width: 86vw; padding: calc(22px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));
             border-radius: 0; font-family: Involve, GoogleSansHe, sans-serif; overflow-y: auto; }
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
-        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 500 !important; letter-spacing: 0.4em !important; text-transform: uppercase !important; }
+        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 500 !important; letter-spacing: .01em !important; text-transform: none !important; }
         .vd-e .vd-logo { font-size: 14px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
         /* The menu's logo is the swan (no lettering), in black. */
         .vd-e .vd-logo.vd-logo-mark { display: block; width: 50px; height: 38px; font-size: 0; padding: 0; background-color: #000;
@@ -1148,10 +1148,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vero-drawer-nav a.vd-me .vd-me-t small { color: rgba(255,255,255,0.62); }
         .vd-e .vero-drawer-nav a.vd-me .vd-ch { color: rgba(255,255,255,0.7); }
         .vd-e .vd-av { flex: none; width: 42px; height: 42px; border-radius: 50% !important; overflow: hidden; background: #ddd6cb center / cover no-repeat;
-            display: grid; place-items: center; font-size: 13px; font-weight: 600; letter-spacing: .5px; color: #1b1916; }
+            display: grid; place-items: center; font-size: 13px; font-weight: 600; letter-spacing: .01em; color: #1b1916; }
         .vd-e .vd-me-t { display: grid; gap: 3px; min-width: 0; }
         .vd-e .vd-me-t b { font-weight: 500; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .vd-e .vd-me-t small { font-size: 9.5px; font-weight: 500; letter-spacing: 1.6px; text-transform: uppercase; color: #6e1f2a; }
+        .vd-e .vd-me-t small { font-size: 12px; font-weight: 500; letter-spacing: .01em; text-transform: none; color: #6e1f2a; }
         /* The account block: a round profile picture, the numbers on a slider beside it,
            and the Change profile button under them. */
         .vd-e .vd-acct { display: grid; gap: 14px; padding: 2px 0 4px; }
@@ -1159,20 +1159,20 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vd-acct-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
         .vd-e .vd-acct-side .vd-stats { flex: none; width: 100%; }
         .vd-e .vero-drawer-nav a.vd-av { flex: none; width: 72px; height: 72px; padding: 0; border-radius: 50% !important; font-size: 22px;
-            font-weight: 500; letter-spacing: .5px; color: #1b1916; cursor: pointer; justify-content: center; }
+            font-weight: 500; letter-spacing: .01em; color: #1b1916; cursor: pointer; justify-content: center; }
         .vd-e .vd-av #veroMeAv { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: center / cover no-repeat; }   /* a fixed size: in the drawer's grid link a % width collapsed to 0, so the picture never showed */
         .vd-e .vd-stats { position: relative; flex: 1; min-width: 0; height: 58px; overflow: hidden; }
         .vd-e .vd-stat { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start;
             opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease; pointer-events: none; }
         .vd-e .vd-stat.is-active { opacity: 1; transform: none; }
-        .vd-e .vd-stat b { font-size: 28.9px; font-weight: 400; letter-spacing: 2px; line-height: 40px; color: #171717; font-variant-numeric: tabular-nums; }
-        .vd-e .vd-stat small { margin-top: 2px; font-size: 9.35px; font-weight: 400; letter-spacing: 3px; text-transform: uppercase; color: #41403c; }
+        .vd-e .vd-stat b { font-size: 28.9px; font-weight: 400; letter-spacing: .01em; line-height: 40px; color: #171717; font-variant-numeric: tabular-nums; }
+        .vd-e .vd-stat small { margin-top: 2px; font-size: 12px; font-weight: 400; letter-spacing: .01em; text-transform: none; color: #41403c; }
         @media (prefers-reduced-motion: reduce) { .vd-e .vd-stat { transition: none; } }
         /* Change profile: a small text button under the numbers — no frame, no fill. */
         .vd-e .vd-switch { display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; min-height: 0 !important; height: auto !important;
             padding: 4px 0 !important; margin: 0 !important; background: none !important; color: #1b1916 !important; border: none !important;
-            border-radius: 0 !important; box-shadow: none !important; font-size: 9.5px !important; font-weight: 500; letter-spacing: 1.8px !important;
-            text-transform: uppercase; cursor: pointer; }
+            border-radius: 0 !important; box-shadow: none !important; font-size: 12px !important; font-weight: 500; letter-spacing: .01em !important;
+            text-transform: none; cursor: pointer; }
         .vd-e .vd-switch svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
         .vd-e .vd-switch:hover { opacity: 0.6; }
         .vd-e .vd-switch:focus-visible, .vd-e .vero-drawer-nav a.vd-av:focus-visible { outline: 1px solid #1b1916; outline-offset: 3px; }
@@ -1180,8 +1180,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         /* The four genders in one row */
         .vd-e .vd-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; margin: 14px 0 6px; padding: 4px; height: 46px; box-sizing: border-box; border: 0; border-radius: 999px;
             background: #fff; box-shadow: 0 8px 24px -8px rgba(0,0,0,.14), 0 0 0 1px rgba(22,21,15,.1); }
-        .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; align-items: center; padding: 0; height: 38px; border: 0 !important; border-radius: 999px !important; font-size: 9.5px; font-weight: 600; letter-spacing: 1.4px;
-            text-transform: uppercase; color: rgba(22,21,15,.65); transition: background .35s ease, color .3s ease; }
+        .vd-e .vero-drawer-nav .vd-seg a { justify-content: center; align-items: center; padding: 0; height: 38px; border: 0 !important; border-radius: 999px !important; font-size: 12px; font-weight: 600; letter-spacing: .01em;
+            text-transform: none; color: rgba(22,21,15,.65); transition: background .35s ease, color .3s ease; }
         .vd-e .vero-drawer-nav .vd-seg a + a { border-left: 0; }
         .vd-e .vero-drawer-nav .vd-seg a:hover { background: rgba(22,21,15,.06); }
         /* The shop the feed is on now: a light chip. */
@@ -1213,8 +1213,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vd-ic { flex: none; width: 19px; height: 19px; }
         /* Foot */
         .vd-e .vero-drawer-social { padding-top: 22px; }
-        .vd-e .vero-drawer-social a.vd-out { display: inline-flex; align-items: center; gap: 10px; font-size: 10.5px; font-weight: 500;
-            letter-spacing: 2px; text-transform: uppercase; color: #8a847a; cursor: pointer; }
+        .vd-e .vero-drawer-social a.vd-out { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 500;
+            letter-spacing: .01em; text-transform: none; color: #8a847a; cursor: pointer; }
         .vd-e .vero-drawer-social a.vd-out:hover { color: #1b1916; }
         .vd-e a:focus-visible { outline: 1px solid #1b1916; outline-offset: 2px; }
 
@@ -1337,8 +1337,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #veroSearchPageRoot .vs-hdr-name:not(#zz) {
             flex: 1 1 auto; min-width: 0; padding-left: 6px;
             font-family: Involve, GoogleSansHe, sans-serif !important;
-            font-size: 22px; font-weight: 500; letter-spacing: 2px; line-height: 1.2;
-            text-transform: uppercase; color: #1b1916;
+            font-size: 22px; font-weight: 500; letter-spacing: .01em; line-height: 1.2;
+            text-transform: none; color: #1b1916;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .vs-hdr-back {
@@ -1365,7 +1365,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             background: none; border: 0; padding: 0; margin: 0; color: #111; cursor: pointer;
         }
         .vs-clear {
-            flex: none; font-size: 10px; font-weight: 600; letter-spacing: 1.6px; text-transform: uppercase;
+            flex: none; font-size: 12px; font-weight: 600; letter-spacing: .01em; text-transform: none;
             color: #8a877f; padding: 8px 0 8px 8px; display: none;
         }
         .vsp-overlay.has-q .vs-clear { display: block; }
@@ -1373,7 +1373,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vs-tabs { display: flex; gap: 26px; margin-top: 16px; border-bottom: 1px solid #e2e2e2; }
         .vs-tab {
             position: relative; padding: 12px 0 13px;
-            font-size: 11px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #9a968d;
+            font-size: 12.5px; font-weight: 600; letter-spacing: .01em; text-transform: none; color: #9a968d;
             transition: color 0.2s ease;
         }
         .vs-tab::after {
@@ -1390,10 +1390,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vs-head {
             display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
             margin: 26px 0 6px;
-            font-size: 10px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; color: #111;
+            font-size: 12px; font-weight: 700; letter-spacing: .01em; text-transform: none; color: #111;
         }
-        .vs-head span { font-weight: 400; color: #8a877f; letter-spacing: 1.2px; }
-        .vs-link { font-size: 10px; font-weight: 500; letter-spacing: 1.4px; text-transform: uppercase; color: #8a877f; }
+        .vs-head span { font-weight: 400; color: #8a877f; letter-spacing: .01em; }
+        .vs-link { font-size: 12px; font-weight: 500; letter-spacing: .01em; text-transform: none; color: #8a877f; }
         .vs-link:hover { color: #111; }
 
         /* One shared row: recent searches, categories, products and users. */
@@ -1412,7 +1412,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vs-row-main b mark { font-weight: 700; }
         .vs-row-main small mark { color: #111; }
         .vs-row-main small {
-            font-size: 9.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #8a877f;
+            font-size: 12px; letter-spacing: .01em; text-transform: none; color: #8a877f;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .vs-row-end { flex: none; font-size: 13.5px; font-variant-numeric: tabular-nums; text-align: right; }
@@ -1435,7 +1435,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         }
         .vs-ava {
             width: 112px; height: 112px; border-radius: 50%; overflow: hidden; margin-bottom: 8px;
-            display: grid; place-items: center; font-size: 38px; font-weight: 300; text-transform: uppercase; color: #fff;
+            display: grid; place-items: center; font-size: 38px; font-weight: 300; text-transform: none; color: #fff;
             transition: transform 0.25s ease;
         }
         .vs-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -1449,7 +1449,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vs-ucard-img { display: grid; place-items: center; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 14px; background: #F2F2F2; font-size: 44px; }
         .vs-ucard-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s ease; }
         .vs-ucard:hover .vs-ucard-img img, .vs-ucard.hi .vs-ucard-img img { transform: scale(1.03); }
-        .vs-ucard-name { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vs-ucard-name { font-size: 12.5px; letter-spacing: .01em; text-transform: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .vs-ucard-price { margin-top: -3px; font-size: 12px; color: #3c3935; }
         .vs-ucard-price s { color: #9a958c; }
         .vs-ucard-price em { font-style: normal; color: #6e1f2a; }
@@ -1485,7 +1485,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vs-body.vs-out { opacity: 0; }
         .vs-step { padding-top: 14px; }
         .vs-body > .vs-step, .vs-body > .vs-foot { animation-duration: 0.42s; }
-        .vs-step-n { font-size: 10px; font-weight: 600; letter-spacing: 2.4px; text-transform: uppercase; color: #8a877f; }
+        .vs-step-n { font-size: 12px; font-weight: 600; letter-spacing: .01em; text-transform: none; color: #8a877f; }
         .vs-step-t { margin: 12px 0 0; font-size: 28px; line-height: 1.2; font-weight: 300; letter-spacing: 0.2px; color: #111; outline: none; }
         .vs-step-s { margin: 8px 0 0; font-size: 13px; color: #8a877f; }
         /* The answers are capsules, centred and wrapping onto as many lines as needed. */
@@ -1540,7 +1540,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vs-more {
             display: block; width: 100%; margin-top: 18px; padding: 15px; box-sizing: border-box;
             background: #111; color: #fff; border: 1.5px solid #111; cursor: pointer;
-            font-size: 10.5px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+            font-size: 12px; font-weight: 600; letter-spacing: .01em; text-transform: none;
             transition: background 0.2s ease, color 0.2s ease;
         }
         .vs-more:hover { background: #fff; color: #111; }
@@ -1555,13 +1555,13 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         /* ===== Shared five-star rating (outline stars, proportional fill) ===== */
         /* direction:ltr keeps the base/fill overlay aligned even on RTL pages. */
         .vero-stars { position: relative; display: inline-flex; align-items: center; line-height: 1; font-size: 12.50px; direction: ltr; }
-        .vero-stars-base, .vero-stars-fill { letter-spacing: 2px; }
+        .vero-stars-base, .vero-stars-fill { letter-spacing: .01em; }
         .vero-stars-base { color: #d9d9d4; }
         .vero-stars-fill {
             color: #111; position: absolute; top: 0; left: 0;
             width: 0; overflow: hidden; white-space: nowrap; pointer-events: none;
         }
-        .vero-stars-num { margin-left: 9px; font-size: 10.00px; color: #6b6b66; letter-spacing: 0.3px; }
+        .vero-stars-num { margin-left: 9px; font-size: 11.5px; color: #6b6b66; letter-spacing: 0.3px; }
 
         /* ===== FINAL OVERRIDE: every header icon is black in ALL states =====
            The header is now white with black content throughout (the slider and

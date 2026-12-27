@@ -183,8 +183,8 @@
                 font-family: Involve, GoogleSansHe, sans-serif; font-size: 10.83px;
             }
             #vero-ed-panel.open { display: block; }
-            #vero-ed-panel h4 { margin: 0 0 10px; font-size: 10.00px; letter-spacing: 1px;
-                text-transform: uppercase; color: #004225; }
+            #vero-ed-panel h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .01em;
+                text-transform: none; color: #004225; }
             #vero-ed-panel .vero-ed-sel {
                 direction: ltr; text-align: left; background: #f2f2f2; border-radius: 6px;
                 padding: 7px 9px; font-family: monospace; font-size: 9.17px; color: #333;

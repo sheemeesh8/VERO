@@ -11,7 +11,7 @@
         '.crm-t{margin:0 0 6px;font-size:18px;font-weight:300}' +
         '.crm-p{margin:0 0 22px;font-size:12px;line-height:1.6;color:#6f6b62}' +
         '.crm-row{display:flex;justify-content:center;gap:34px}' +
-        '.crm-row button{appearance:none;background:none;border:0;border-radius:0;padding:6px 2px;font:500 10px Involve, GoogleSansHe, sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#16150f;cursor:pointer;position:relative}' +
+        '.crm-row button{appearance:none;background:none;border:0;border-radius:0;padding:6px 2px;font:500 12px Involve, GoogleSansHe, sans-serif;letter-spacing:.01em;text-transform:none;color:#16150f;cursor:pointer;position:relative}' +
         '.crm-row button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:#16150f}' +
         '.crm-row button.go{color:#6e1f2a}.crm-row button.go::after{background:#6e1f2a}';
     document.head.appendChild(css);

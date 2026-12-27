@@ -70,7 +70,8 @@
         function css(s) {
             var sx = Math.max(s.box[2], .01) / S[2], sy = Math.max(s.box[3], .01) / S[3];
             return ['translate(' + s.box[0].toFixed(3) + 'px,' + s.box[1].toFixed(3) + 'px) scale(' + sx.toFixed(6) + ',' + sy.toFixed(6) + ')',
-                'translate(' + ((s.pic[0] - s.box[0]) / sx).toFixed(3) + 'px,' + ((s.pic[1] - s.box[1]) / sy).toFixed(3) + 'px) scale(' + (s.pic[2] / B[2] / sx).toFixed(6) + ',' + (s.pic[3] / B[3] / sy).toFixed(6) + ')'];
+                'translate(' + ((s.pic[0] - s.box[0]) / sx).toFixed(3) + 'px,' + ((s.pic[1] - s.box[1]) / sy).toFixed(3) + 'px) scale(' + (s.pic[2] / B[2] / sx).toFixed(6) + ',' + (s.pic[3] / B[3] / sy).toFixed(6) + ')',
+                ((s.r || 0) / sx).toFixed(2) + 'px / ' + ((s.r || 0) / sy).toFixed(2) + 'px'];
         }
         var L = {
             el: o, img: i, at: null, S: S,
@@ -82,23 +83,24 @@
                 o.style.width = S[2] + 'px'; o.style.height = S[3] + 'px'; i.style.width = B[2] + 'px'; i.style.height = B[3] + 'px';
                 L.set(L.full());
             },
-            set: function (s) { L.at = s; var c = css(s); o.style.transform = c[0]; i.style.transform = c[1]; return L; },
+            set: function (s) { L.at = s; var c = css(s); o.style.transform = c[0]; i.style.transform = c[1]; o.style.borderRadius = c[2]; return L; },
             // the frame on one curve, the photo in it on a slightly slower one: the frame opens onto the photo
             to: function (s, ms, ease, done) {
-                var a = L.at, A = [], C = [], N = 56, fb = bezier.apply(null, ease), fp = bezier(ease[0], ease[1], Math.max(0, ease[2] - .06), 1);
+                var a = L.at, A = [], C = [], R = [], ra = a.r || 0, rb = s.r || 0, N = 56, fb = bezier.apply(null, ease), fp = bezier(ease[0], ease[1], Math.max(0, ease[2] - .06), 1);
                 for (var k = 0; k <= N; k++) {
                     var t = k / N, p = fb(t), q = fp(t), m = function (u, v, e) { return u.map(function (n, j) { return n + (v[j] - n) * e; }); };
-                    var c = css({ box: m(a.box, s.box, p), pic: m(a.pic, s.pic, q) });
-                    A.push({ transform: c[0] }); C.push({ transform: c[1] });
+                    var c = css({ box: m(a.box, s.box, p), pic: m(a.pic, s.pic, q), r: ra + (rb - ra) * p });
+                    A.push({ transform: c[0] }); C.push({ transform: c[1] }); R.push({ borderRadius: c[2] });
                 }
-                var opt = { duration: ms, easing: 'linear', fill: 'both' }, x = o.animate(A, opt), y = i.animate(C, opt);
+                var opt = { duration: ms, easing: 'linear', fill: 'both' }, x = o.animate(A, opt), y = i.animate(C, opt),
+                    w = ra || rb ? o.animate(R, opt) : null;                       // (the corners apart, so the movement keeps to transform alone)
                 L.set(s);
-                x.onfinish = function () { x.cancel(); y.cancel(); if (done) done(); };
+                x.onfinish = function () { x.cancel(); y.cancel(); if (w) w.cancel(); if (done) done(); };
                 return x;
             },
             fade: function (ms, done, zoom) {
                 var x = o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease', fill: 'both' });
-                if (zoom) L.to({ box: L.at.box, pic: cover(L.at.pic, L.at.pic[2] / L.at.pic[3], .5, .5, zoom) }, ms, [.2, 0, .4, 1]);
+                if (zoom) L.to({ box: L.at.box, r: L.at.r, pic: cover(L.at.pic, L.at.pic[2] / L.at.pic[3], .5, .5, zoom) }, ms, [.2, 0, .4, 1]);
                 x.onfinish = function () { L.remove(); if (done) done(); };
             },
             remove: function () { if (o.parentNode) o.parentNode.removeChild(o); }

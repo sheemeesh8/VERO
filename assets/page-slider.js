@@ -220,7 +220,8 @@
         function center(i) { return CX[i] - RW / 2; }
         function flight(c, p) {                                                     // where the card and its photo are now
             var ar = c.img.naturalWidth ? c.img.naturalWidth / c.img.naturalHeight : .5625;
-            return { ar: ar, at: { box: FLY.rect(c.el), pic: FLY.picOf(c.img, ar) } };
+            var b = FLY.rect(c.el), rad = parseFloat(getComputedStyle(c.el).borderTopLeftRadius) || 0;       // (its round corners, as large as they are drawn)
+            return { ar: ar, at: { box: b, pic: FLY.picOf(c.img, ar), r: rad * b[2] / (c.el.offsetWidth || b[2]) } };
         }
         // Made on the finger's touch, so it is decoded by the time the tap lands.
         var pre = null;
