@@ -1,0 +1,964 @@
+/* The home page's own copy: its design is the one from before the site took zanzullie's look.
+   The other pages use product-card.css. */
+/* ------------------------------------------------------------------
+   VERO — the product card.
+
+   ONE definition for every product card on the site: the home feed, the
+   category grids, the cart and wishlist rows, the seller inventory and
+   the buyer area. They are the same object everywhere, so this file is
+   the only place to change them.
+
+   RULE: a change to any product card is a change to all of them. Never
+   re-declare .product-card geometry or type in a page's own <style>.
+
+   Usage:
+     <link rel="stylesheet" href="product-card.css">
+   Load it AFTER the page's own stylesheet so it wins.
+
+   ---- The card, as built in card-studio.html ----
+
+   The whole card is one flat off-white field, 3 wide to 4.5 tall, with the
+   product standing on it as a cut-out PNG (see cutout.js). Nothing else has a
+   ground of its own, so a grid of these reads as one surface with objects on
+   it rather than a wall of photographs.
+
+     top right     cart and wishlist, hollow green — the line only
+     row 1         the company on the left, the price on the right (on sale,
+                   the old price sits struck-through beside the new one)
+     rule          a hairline between the rows, full width
+     row 2         what the piece is, on the left (the rating is dropped)
+
+   The bottom is a fixed three-row template (row / rule / row), not a layout
+   that sizes itself: one line per cell, cut with an ellipsis rather than
+   wrapped. A long company name can never push its own second line down, so
+   every card in a grid puts its title on the same line as every other card's.
+
+   This is the Figma card form; earlier the second row also carried a star
+   rating on the right, before the rule was added.
+
+   The markup this expects is what the pages already emit:
+     <a class="product-card">
+       <div class="product-image">  icon/img + .product-icon buttons  </div>
+       <div class="product-info">
+         <div class="pc-left">   .product-price  (+ .pc-actions)  </div>
+         <div class="pc-right">  .product-seller / .product-name / .product-rating </div>
+       </div>
+     </a>
+------------------------------------------------------------------ */
+
+.product-card {
+    /* The whitish grey the whole card is made of. One line to re-colour every
+       card on the site. Matches the product page's section-1 ground (--sand)
+       so the card image and the product page's first image read identically. */
+    --card-ground: #F2F2F2;
+    /* The two line boxes of the bottom template. Both sides read from these, so
+       the columns can never drift apart. Sized to the feed card: short rows that
+       pull the two lines toward the hairline rule, so every page matches the feed. */
+    --row-1: 17px;
+    --row-2: 14px;
+    /* How much of the card's foot belongs to the copy — the feed value, so the
+       copy sits low, tucked near the bottom edge, on every page. */
+    --foot-h: 54px;
+
+    /* Design tokens set in Card Studio (card-studio.html). Edit here or export
+       from the studio and every product card on the site follows. */
+    --pc-radius: 0px;
+    --pc-aspect: 0.7;              /* width / height — portrait rectangle card */
+    /* Product sits centred in the card with generous breathing room around it,
+       so the piece itself reads smaller and calmer. */
+    --pc-img-pad: 8%;
+    --pc-emoji: clamp(56px, 20vw, 92px);
+    --pc-icon-color: #004225;   /* the top-right icons, in the brand green */
+    --pc-seller-size: 13px;
+    --pc-seller-color: #111;
+    --pc-name-size: 11px;
+    --pc-name-color: #111;
+    --pc-price-size: 13px;
+    --pc-price-color: #111;
+    --pc-rating-size: 12px;
+    --pc-rating-color: #111;
+    --pc-rating-opacity: 0.6;
+
+    position: relative;
+    aspect-ratio: 1 / calc(1 / var(--pc-aspect, 0.6667));
+    overflow: hidden;
+    border-radius: var(--pc-radius, 4px);
+    background: var(--card-ground);
+    border: none;
+    box-shadow: none;
+    cursor: pointer;
+    text-decoration: none;
+    color: #111;
+    /* The card is set left-to-right even on the RTL pages: the price belongs on
+       the same side of every card on the site. */
+    direction: ltr;
+    display: block;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.10);
+}
+
+/* ---- Image slider inside the card (LV-style) ----
+   Multiple product photos you can swipe between, with a thin segmented
+   progress bar at the bottom-left marking the current image. */
+.product-image .pc-slider {
+    position: absolute;
+    inset: calc(var(--pc-img-pad, 8%) * -1);
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    background: var(--card-ground);
+    z-index: 1;
+}
+.product-image .pc-slider::-webkit-scrollbar { display: none; }
+.product-image .pc-slide {
+    flex: 0 0 100%;
+    scroll-snap-align: center;
+    display: grid;
+    place-items: center;
+    padding: var(--pc-img-pad, 8%);
+    box-sizing: border-box;
+}
+.product-image .pc-slide img {
+    max-width: 80%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.12));
+}
+/* LV-style indicator: a light track with a short black mark. Every product
+   card gets the baseline mark; when a card has a slider the mark moves with
+   the current photo. */
+.product-image::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    z-index: 4;
+    background: linear-gradient(to right, #111 0 34%, rgba(0, 0, 0, 0.12) 34% 100%);
+}
+.product-image:has(.pc-bar)::after { display: none; }
+.product-image .pc-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    z-index: 5;
+    background: rgba(0, 0, 0, 0.12);
+    overflow: hidden;
+    pointer-events: none;
+}
+.product-image .pc-bar span {
+    display: block;
+    height: 100%;
+    background: #111;
+    transition: transform 0.3s ease;
+}
+
+
+/* ---- The piece ----
+   Floats in the field above the copy. contain, never cover: a cut-out must not
+   be cropped, and a photograph that is not a cut-out is still shown whole. */
+.product-image {
+    position: absolute;
+    inset: 0 0 var(--foot-h) 0;
+    width: auto;
+    aspect-ratio: auto;
+    display: grid;
+    place-items: center;
+    padding: var(--pc-img-pad, 8%);
+    background: none;
+    font-size: var(--pc-emoji, clamp(68px, 8.5vw, 119px));   /* the emoji stand-in */
+    line-height: 1;
+    /* Keep the piece inside its field so it never spills onto the copy below. */
+    overflow: hidden;
+    transform: translate(0px, -1px);
+}
+.product-image img,
+.product-image .pc-photo {
+    /* The product floats centred on the uniform card ground, with air around
+       it and a soft drop-shadow — the card is the product on a solid tone. */
+    width: auto;
+    height: auto;
+    max-width: 80%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.12));
+}
+
+/* ---- Top right: cart and wishlist ----
+   The drawing and nothing else — no disc behind them, no fill inside them. */
+.product-image .product-icon {
+    display: grid !important;
+    position: absolute;
+    top: 10px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    opacity: 1;
+    cursor: pointer;
+    z-index: 2;
+    transition: transform 0.2s;
+}
+.product-image .product-icon.cart  { right: 54px; }
+.product-image .product-icon.heart { right: 10px; }
+/* No wishlist heart on the feed cards. */
+.product-image .product-icon.heart { display: none; }
+.product-image .product-icon.remove { right: 10px; }
+.product-image .product-icon:hover { background: none; transform: scale(1.12); }
+.product-image .product-icon svg {
+    width: 24px;
+    height: 24px;
+    fill: none;                 /* hollow */
+    stroke: var(--pc-icon-color, #111);
+    stroke-width: 1.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+/* The remove control the cart and wishlist rows carry keeps its own colour. */
+.product-image .product-icon.remove svg { stroke: #6e1f2a; }
+
+/* ---- The bottom: product name over the company ----
+   The card's copy is two stacked lines at the foot: the piece's own name on
+   top (the loud line), the company beneath it (quiet). The price is lifted to
+   the card's top-right corner and the size to the top-left (see pc-social.js,
+   which moves the price node up and injects the size + the wishlist heart). */
+.product-info {
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: 2;
+    direction: ltr;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    row-gap: 2px;
+    padding: 0 46px 12px 14px;    /* right pad clears the wishlist heart */
+    background: none;
+    border: none;
+}
+.product-info::after { content: none; }   /* no hairline rule */
+/* The markup wraps the copy in .pc-right / .pc-left boxes; dissolve them so the
+   name and company stack directly in the flex column. */
+.pc-right,
+.pc-left { display: contents; }
+
+/* The piece's name — the loud line, on top. Stretches to the copy's width so a
+   long name is cut with an ellipsis (block, not flex, so the ellipsis shows)
+   rather than running under the heart. */
+.product-name {
+    order: 1;
+    display: block !important;
+    height: auto;
+    align-self: stretch;
+    min-width: 0;
+    width: 100%;
+}
+/* The company — the quiet line beneath. */
+.product-seller {
+    order: 2;
+    display: block;
+    height: auto;
+    align-self: stretch;
+    min-width: 0;
+    width: 100%;
+}
+/* The size and the price ride in the image field's top corners; the price
+   element is moved there from the copy by pc-social.js. */
+.product-image .product-price {
+    position: absolute;
+    top: 11px;
+    right: 14px;
+    z-index: 3;
+    height: auto;
+    display: block;
+    width: auto;
+    max-width: none;
+    overflow: visible;      /* defeat the ellipsis-group clipping in the corner */
+    pointer-events: none;
+}
+.pc-size {
+    position: absolute;
+    top: 13px;
+    left: 14px;
+    z-index: 3;
+    font-family: Involve, GoogleSansHe, sans-serif;
+    font-size: 7.65px;
+    font-weight: 400;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #3c3935;
+    pointer-events: none;
+    white-space: nowrap;
+}
+/* The wishlist heart — where the price used to sit. The app's own line-icon;
+   a hollow oak stroke that fills solid black once saved. */
+.pc-wish {
+    position: absolute;
+    right: 10px;
+    bottom: 9px;
+    z-index: 4;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+.pc-wish svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: var(--pc-icon-color, #2A331B);
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: fill 0.18s, stroke 0.18s, transform 0.15s;
+}
+.pc-wish:hover svg { transform: scale(1.1); }
+.pc-wish.saved svg { fill: #111; stroke: #111; }
+
+/* The cart icon is dropped from the card face — the price takes its corner. */
+.product-image .product-icon.cart { display: none !important; }
+
+/* On-sale, in the corner: show the sale price alone, in the sale red — that is
+   the sale signal now, so the struck old price, the "-%", and the dog-ear fold
+   (which sat in this same corner) are all dropped. */
+.product-image .product-price .vprice-was,
+.product-image .product-price .vprice-off { display: none !important; }
+.product-image .product-price .vprice-wrap { display: inline-flex; align-items: baseline; }
+.product-card.is-sale .product-image .product-price .vprice-sale {
+    font-size: var(--pc-price-size, 11.05px);
+    font-weight: 500;
+    color: #6e1f2a;
+}
+.product-card.is-sale::after { display: none; }
+
+/* The cart's 48-hour hold notice is not part of the template — it rides on the
+   field above the copy, so a cart card stays the same height as every other. */
+.pc-hold {
+    position: absolute;
+    left: 14px;
+    bottom: calc(100% + 10px);
+    font-family: Involve, GoogleSansHe, sans-serif;
+    font-size: 7.5px;
+    letter-spacing: 0.6px;
+    color: #333230;
+    white-space: nowrap;
+}
+
+/* One line, always — in every cell of the template. */
+.product-seller,
+.product-name,
+.product-rating,
+.product-price,
+.product-price .vprice,
+.product-price .vprice-was {
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1;
+}
+
+/* Every line on the card is set in Oswald. The pages carry a site-wide
+   `* { font-family: Involve, GoogleSansHe, sans-serif !important}`, so this has to be
+   !important to win — without it the seller, price and rating fell back to the
+   serif face and the card stopped matching the studio. */
+.product-seller,
+.product-name,
+.product-price,
+.product-rating,
+.product-price .vprice,
+.product-price .vprice-was,
+.product-price .vprice-sale,
+.vprice-off,
+.pc-hold {
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+}
+
+/* The company — the quiet line, beneath the name. Small Oswald caps, muted. */
+.product-seller {
+    display: block;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-size: 8.5px;
+    font-weight: 400;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #413e39;
+    cursor: pointer;
+    transform: none;
+}
+/* Beat the site-wide Aharoni 3-id !important override (aharoni.css) by matching
+   its 3-id specificity plus a class, so the company stays Oswald. */
+.product-seller:not(#zzzz):not(#zzzz):not(#zzzz) {
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+}
+
+/* The piece's name — the loud line, on top. Bodoni, dark. */
+.product-name {
+    display: block;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-style: normal;
+    font-size: 11.05px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: #16150f;
+    transform: none;
+}
+
+/* The price — the loud figure in the top-right corner (moved there by
+   pc-social.js). */
+.product-price {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-size: var(--pc-price-size, 17.85px);
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    color: var(--pc-price-color, #16150f);
+    text-align: left;
+    transform: none;
+}
+
+/* The star rating is dropped from the new card form — the second line is a
+   single left-aligned descriptor under the rule, as in the Figma card. */
+.product-rating { display: none; }
+
+/* The second copy of the cart / wishlist controls that used to sit in the
+   footer — the card carries them on the image now. */
+.pc-actions { display: none; }
+
+/* ---- On sale ----
+   The same card, marked. The price that was sits directly under the price that
+   is, in the rating's cell, so the template keeps its two rows either way and a
+   sale card is exactly as tall as a plain one. See product-overrides.js, which
+   is what puts .is-sale on the card and builds the price block. */
+.product-card.is-sale .product-price { height: auto; display: block; }
+.product-card.is-sale .vprice-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+}
+/* The new price first, the old one struck through beside it. */
+.product-card.is-sale .vprice-sale {
+    order: 1;
+    display: flex;
+    align-items: center;
+    font-size: 11.9px;
+    font-weight: 700;
+    color: #6e1f2a;             /* the figure being charged, in the calendar's navy */
+}
+.product-card.is-sale .vprice-was {
+    order: 2;
+    display: flex;
+    align-items: center;
+    font-size: 9.35px;
+    font-weight: 400;
+    letter-spacing: 0.4px;
+    opacity: 0.55;
+    /* The strike is the red — a line drawn through the old figure. */
+    text-decoration: line-through;
+    text-decoration-color: #6e1f2a;
+    text-decoration-thickness: 1.5px;
+}
+/* The old price takes the rating's line, so the rating steps aside. */
+.product-card.is-sale .product-rating { display: none; }
+/* The sale price block keeps the title row, beside the company. */
+.product-card.is-sale .product-price { grid-area: 1 / 2 / 2 / 3; }
+
+/* How much came off. It is emitted inside the price block (product-overrides.js
+   builds one string for card and product page alike), so it is positioned
+   against the foot rather than the card: it sits just above the copy, on the
+   left. To put it in the card's own top corner it would have to be emitted
+   outside .product-info, in every renderer. */
+.vprice-off {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 0;
+    z-index: 3;
+    font-family: Involve, GoogleSansHe, sans-serif;
+    font-size: 7.79px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    color: #6e1f2a;
+}
+
+/* The percent badge is dropped from the cards — the struck-through old price
+   already carries the sale. (Scoped to the card, so the product page keeps it.) */
+.product-card .vprice-off { display: none; }
+
+/* Sale cards no longer carry a frame — the red folded-page corner below is the
+   only on-sale marker, so the oak card frame and the inner image frame are gone. */
+
+/* ---- Discount "page fold" (dog-ear) ----
+   Every on-sale card wears a folded-page corner in the sale red at the top-right,
+   so a discount reads at a glance. Clipped to the card's own rounded corner. */
+.product-card.is-sale::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: clamp(20px, 12%, 30px);
+    height: clamp(20px, 12%, 30px);
+    z-index: 6;
+    pointer-events: none;
+    /* Red fold — lighter at the lifted outer corner, deeper toward the crease. */
+    background: linear-gradient(225deg, #6e1f2a 0%, #6e1f2a 55%, #6e1f2a 100%);
+    /* Top-right corner triangle; the hypotenuse is the fold crease. */
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    /* The crease lifts off the card with a soft shadow. */
+    filter: drop-shadow(-1px 1px 1.5px rgba(0, 0, 0, 0.28));
+}
+
+/* ---- Sale card: a light travelling around the edge ----
+   Ported from the AnimatedBorder component. One hairline ring in the sale red, around the card's coloured field (.product-image) only, not the copy below,
+   with a single short arc of light that goes round the card once every 6s.
+   The ring is a masked conic gradient on ::before (::after is the fold above);
+   the angle itself is the animated value, so nothing else on the card moves.
+   It pauses off screen (vero-animations.js sets .pc-border-off) and holds still
+   with prefers-reduced-motion. */
+@property --pc-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+.product-card.is-sale .product-image::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(from var(--pc-angle),
+        rgba(110, 31, 42, .3) 0 55%, #6e1f2a 82%, rgba(110, 31, 42, .3) 96%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    animation: pc-border-spin 6s linear infinite;
+}
+.product-card.is-sale.pc-border-off .product-image::before { animation-play-state: paused; }
+@keyframes pc-border-spin { to { --pc-angle: 360deg; } }
+@media (prefers-reduced-motion: reduce) {
+    .product-card.is-sale .product-image::before { animation: none; }
+}
+
+/* ---- Narrow screens ----
+   The feed card keeps the same compact type at every width (its .products-grid
+   rules carry no mobile shrink), so the card holds these sizes on phones too —
+   that is what keeps every page identical to the feed on a phone. */
+
+/* The social-proof row (saves · offers · views) is styled by pc-social.js
+   itself, so it can never appear unstyled next to a stale copy of this file. */
+
+/* The product name is the loud top line now. !important because several pages
+   still size it in their own <style> (and the card RULE is that they should not). */
+.product-card .product-name {
+    font-size: 11.05px !important;
+    color: #16150f !important;
+}
+
+/* ---- Controls inside the card: minimal, never a bubble ----
+   Every button, badge and picker that rides on a card is drawn as the line or
+   the word alone — no pill, no disc, no fill, no shadow. Icons are thin deep-oak
+   strokes; labels are small Oswald caps. The doubled class outranks the pages' own rules (products,
+   my-products, drafts, list-page.css, the feed's hold overlay), which still
+   carry the old pill styling. */
+.product-card.product-card .status-badge,
+.product-card.product-card .draft-badge,
+.product-card.product-card .disc-badge {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    /* Pushed below the SIZE mark in the top-left corner so the two don't collide. */
+    top: 34px;
+    left: 14px;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-size: 7.5px;
+    font-weight: 400;
+    letter-spacing: 1.6px;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--oak, #2A331B);
+}
+/* Status reads as a word with a small dot: green while live, oak once sold,
+   grey once removed. Drafts get a hollow dot. */
+.product-card.product-card .status-badge::before,
+.product-card.product-card .draft-badge::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #4f7a2a;
+    flex: none;
+}
+.product-card.product-card .status-badge.sold::before { background: var(--oak, #2A331B); }
+.product-card.product-card .status-badge.deleted { color: #3c3b37; }
+.product-card.product-card .status-badge.deleted::before { background: #b9b8b2; }
+.product-card.product-card .draft-badge { color: #3c3b37; }
+.product-card.product-card .draft-badge::before { background: none; border: 1px solid #8a8a85; }
+.product-card.product-card .disc-badge { color: #6e1f2a; font-weight: 500; }
+
+/* Icon buttons: edit, select, remove, and the wishlist / cart on the hold
+   overlay — the stroke only. */
+.product-card.product-card .pe-edit,
+.product-card.product-card .pc-check,
+.product-card.product-card .pc-check.on,
+.product-card.product-card .product-icon.remove,
+.product-card.product-card .pc-back .product-icon {
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+.product-card.product-card .pe-edit { width: 28px; height: 28px; }
+.product-card.product-card .pe-edit svg,
+.product-card.product-card .product-icon.remove svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke-width: 1.3 !important;
+}
+.product-card.product-card .pe-edit svg { stroke: var(--oak, #2A331B); }
+.product-card.product-card .product-icon.remove svg { stroke: #6e1f2a; }
+.product-card.product-card .pe-edit:hover,
+.product-card.product-card .pc-check:hover { background: none; transform: none; opacity: 0.7; }
+.product-card.product-card .pc-back .product-icon svg {
+    stroke: var(--oak, #2A331B);
+    stroke-width: 1.2 !important;
+}
+.product-card.product-card .pc-back .product-icon.wish-on svg { fill: var(--oak, #2A331B); }
+/* Held, the overlay's icons show at once — not only under a mouse hover. */
+.product-card.showback .pc-back .product-icon { opacity: 1; }
+
+/* Select: a fine square outline; ticked, the square fills deep oak with a
+   white tick. Smaller and squarer than before — a checkbox, not a button. */
+.product-card.product-card .pc-check {
+    width: 28px;
+    height: 28px;
+}
+.product-card.product-card .pc-check::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--oak, #2A331B);
+    background: transparent;
+    transition: background 0.15s;
+}
+.product-card.product-card .pc-check.on::before { background: var(--oak, #2A331B); }
+.product-card.product-card .pc-check .pc-x { display: none; }
+.product-card.product-card .pc-check svg { width: 12px; height: 12px; stroke-width: 2 !important; position: relative; }
+.product-card.product-card .pc-check.on .pc-v { display: block; stroke: #fff; }
+
+
+/* Status and edit share one top row: same top, same height, the word
+   centred on the pencil's line. Both a size up so they read at a glance. */
+.product-card.product-card .status-badge,
+.product-card.product-card .draft-badge,
+.product-card.product-card .pe-edit {
+    top: 10px;
+    height: 36px;
+}
+.product-card.product-card .status-badge,
+.product-card.product-card .draft-badge {
+    font-size: 9.35px;
+    gap: 6px;
+}
+.product-card.product-card .status-badge::before,
+.product-card.product-card .draft-badge::before { width: 6px; height: 6px; }
+.product-card.product-card .pe-edit { width: 36px; }
+.product-card.product-card .pe-edit svg { width: 24px; height: 24px; }
+
+/* ============================================================================
+   Variant E — photo-filling browsing card.
+   Scoped to cards that carry the new top-row markup (.pc-price-top), so the
+   cart / wishlist / seller rows and the home feed keep their own layout.
+     top    size (left) · price (right)
+     body   the product photo, full-bleed
+     foot   item name over company, on a dark gradient, + a wishlist heart
+   ========================================================================== */
+.product-card.pc-e { background: #F2F2F2; }
+.product-card.pc-e .product-image {
+    inset: 0 !important; padding: 0 !important; transform: none !important; overflow: hidden;
+}
+.product-card.pc-e .product-image img,
+.product-card.pc-e .product-image .pc-photo {
+    width: 100% !important; height: 100% !important; max-width: none !important; max-height: none !important;
+    object-fit: cover !important; filter: none !important;
+}
+/* Dark-ink text with a soft light glow — legible on typical light product
+   imagery, no black gradient band. */
+/* Size, top-left. */
+.product-card.pc-e .pc-size {
+    position: absolute; top: 12px; left: 12px; z-index: 4;
+    font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 10.2px; font-weight: 400;
+    color: #1c1c1c; text-shadow: 0 0 7px rgba(255,255,255,0.9), 0 1px 1px rgba(255,255,255,0.75);
+}
+/* Price, top-right. */
+.product-card.pc-e .pc-price-top {
+    position: absolute !important; top: 12px; right: 12px; left: auto; z-index: 4; display: block !important;
+}
+.product-card.pc-e .pc-price-top .product-price:not(#zzzz):not(#zzzz):not(#zzzz) {
+    position: static !important; height: auto !important; color: #1c1c1c !important;
+    font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important;
+    text-shadow: 0 0 7px rgba(255,255,255,0.9), 0 1px 1px rgba(255,255,255,0.75); font-size: 10.2px !important;
+    justify-content: flex-end !important; text-align: right;
+}
+.product-card.pc-e .pc-price-top .product-price *:not(#zzzz):not(#zzzz):not(#zzzz) {
+    font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important;
+}
+/* Wishlist heart removed from the browsing cards. */
+.product-card.pc-e .pc-front-heart { display: none !important; }
+.product-card.pc-e .pc-front-heart-legacy {
+    position: absolute; bottom: 12px; right: 12px; z-index: 4; width: 30px; height: 30px;
+    display: grid; place-items: center; background: none; border: none; cursor: pointer; padding: 0;
+    filter: drop-shadow(0 0 4px rgba(255,255,255,0.85));
+}
+.product-card.pc-e .pc-front-heart svg {
+    width: 26px; height: 26px; fill: none; stroke: #1c1c1c; stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round; transition: fill 0.18s;
+}
+.product-card.pc-e .pc-front-heart.wish-on svg { fill: #1c1c1c; }
+/* Foot: item name over company — no dark band, dark ink on a soft light glow. */
+.product-card.pc-e .product-info {
+    inset: auto 0 0 0 !important; display: block !important;
+    grid-template-columns: none !important; grid-template-rows: none !important;
+    padding: 14px 14px 14px 14px !important;   /* heart gone — copy spans the full width */
+    background: none !important;
+    text-align: left !important;
+}
+.product-card.pc-e .product-info::after { display: none !important; }
+.product-card.pc-e .pc-right { display: block !important; text-align: left !important; }
+.product-card.pc-e .product-name,
+.product-card.pc-e .product-seller { text-align: left !important; }
+.product-card.pc-e .product-name:not(#zzzz):not(#zzzz):not(#zzzz) {
+    height: auto !important; color: #1c1c1c !important; -webkit-text-fill-color: #1c1c1c;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-style: normal !important; font-weight: 400 !important;
+    font-size: 10.2px !important; line-height: 1.15 !important; letter-spacing: 0.2px;
+    white-space: normal !important; overflow: visible !important;
+    text-shadow: 0 0 7px rgba(255,255,255,0.9), 0 1px 1px rgba(255,255,255,0.75);
+}
+.product-card.pc-e .product-seller:not(#zzzz):not(#zzzz):not(#zzzz) {
+    height: auto !important; color: #5a5750 !important; margin-top: 3px;
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+    font-size: 7.5px !important; font-weight: 700 !important; letter-spacing: 1.2px;
+    text-shadow: 0 0 7px rgba(255,255,255,0.85);
+}
+/* The "hold to add to" hint collides with the top row in the E layout — hide it. */
+.product-card.pc-e .pc-holdhint { display: none !important; }
+
+/* ==================================================================
+   EDITORIAL FEED TILE — site-wide unification
+   ------------------------------------------------------------------
+   Make every hand-written grid product card match the home feed's
+   editorial card (index.html .cv-card): a clean image square with the
+   LV indicator, then a NAME + PRICE row and the brand beneath it.
+
+   Scope:
+     • :not(.cart-item) — cart / wishlist ROWS keep their row layout.
+     • :not(.pc-e)      — VC.cardHTML flip feed cards keep their own foot.
+   Page-specific overlays (status / draft / discount badges, the edit
+   pencil, select checks, sold chips, stats) are absolutely positioned
+   on the card and ride along unchanged.
+   ================================================================== */
+.product-card:not(.cart-item):not(.pc-e) {
+    aspect-ratio: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #1b1916;
+}
+.product-card:not(.cart-item):not(.pc-e):hover {
+    transform: none;
+    box-shadow: none;
+}
+/* The image is its own tall rectangle with the feed's soft ground. */
+.product-card:not(.cart-item):not(.pc-e) .product-image {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    aspect-ratio: 0.68;
+    padding: 12% 14%;
+    background: #F2F2F2;
+    border-radius: 0;
+    transform: none;
+    overflow: hidden;
+}
+.product-card:not(.cart-item):not(.pc-e):hover .product-image { background: #ededea; }
+.product-card:not(.cart-item):not(.pc-e) .product-image img,
+.product-card:not(.cart-item):not(.pc-e) .product-image .pc-photo {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    /* The general rule above caps a photo at 80% wide; left in, it pinned every
+       photo to the field's left edge with an empty strip on the right. */
+    max-width: none; max-height: none;
+    object-fit: cover; padding: 0; display: block;
+}
+/* The foot sits BELOW the image: a name + price row, then the brand. */
+.product-card:not(.cart-item):not(.pc-e) .product-info {
+    position: static;
+    inset: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    row-gap: 0;
+    align-items: baseline;
+    justify-items: start;
+    padding: 14px 2px 0;
+    background: none;
+    text-align: left;
+}
+.product-card:not(.cart-item):not(.pc-e) .product-info::after { content: none; }
+.product-card:not(.cart-item):not(.pc-e) .pc-left,
+.product-card:not(.cart-item):not(.pc-e) .pc-right { display: contents; }
+
+.product-card:not(.cart-item):not(.pc-e) .product-name {
+    grid-column: 1; grid-row: 1;
+    order: 0; align-self: baseline;
+    width: 100%; max-width: 100%; height: auto;
+    font-family: Involve, GoogleSansHe, sans-serif;
+    font-size: 11.05px; line-height: 1.3; font-weight: 400; letter-spacing: 0.4px;
+    text-transform: uppercase; color: #1b1916;
+    -webkit-text-fill-color: #1b1916;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: none;
+}
+.product-card:not(.cart-item):not(.pc-e) .product-price {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important; right: auto !important; bottom: auto !important; left: auto !important;
+    grid-column: 2; grid-row: 1;
+    order: 0; align-self: baseline;
+    justify-self: end;
+    height: auto; width: auto; max-width: none;
+    font-family: Involve, GoogleSansHe, sans-serif;
+    font-size: 11.05px; font-weight: 400; letter-spacing: 0.3px; color: #1b1916;
+    pointer-events: auto; white-space: nowrap;
+}
+.product-card:not(.cart-item):not(.pc-e) .product-seller {
+    grid-column: 1 / -1; grid-row: 2;
+    order: 0; align-self: baseline;
+    width: 100%; height: auto; margin-top: 2px;
+    font-family: Involve, GoogleSansHe, sans-serif;
+    font-size: 10.2px; font-weight: 400; letter-spacing: 0; color: #3c3935;
+    text-transform: none; text-shadow: none;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* One typeface for the card's words on every page. Earlier rules force a serif
+   on the name with !important, so this is weighted to win wherever the card is. */
+.product-card:not(.cart-item):not(.pc-e) .product-name:not(#z):not(#z):not(#z):not(#z),
+.product-card:not(.cart-item):not(.pc-e) .product-price:not(#z):not(#z):not(#z):not(#z),
+.product-card:not(.cart-item):not(.pc-e) .product-price *:not(#z):not(#z):not(#z):not(#z),
+.product-card:not(.cart-item):not(.pc-e) .product-seller:not(#z):not(#z):not(#z):not(#z) {
+    font-family: Involve, GoogleSansHe, sans-serif !important;
+}
+/* On-sale price in the editorial foot: red current price, struck original. */
+.product-card:not(.cart-item):not(.pc-e) .product-price .vprice-wrap {
+    display: inline-flex; align-items: baseline; gap: 7px; flex-direction: row; height: auto;
+}
+.product-card:not(.cart-item):not(.pc-e) .product-price .vprice-off { display: none; }
+.product-card:not(.cart-item):not(.pc-e) .product-price .vprice-was {
+    display: inline; order: 1; color: #45423e; text-decoration: line-through; font-size: 10.2px; height: auto;
+}
+.product-card:not(.cart-item):not(.pc-e) .product-price .vprice-sale {
+    order: 2; color: #6e1f2a; height: auto;
+}
+/* Drop the old-feed overlays the editorial tile does not use. */
+.product-card:not(.cart-item):not(.pc-e) .pc-size,
+.product-card:not(.cart-item):not(.pc-e) .pc-wish,
+.product-card:not(.cart-item):not(.pc-e) .pc-holdhint,
+.product-card:not(.cart-item):not(.pc-e) .product-image .product-icon { display: none !important; }
+
+/* ===== Phones: bigger cards, small even gaps =====
+   Every grid / slider of product cards runs edge to edge with a 6px gap between
+   the cards and the same 6px between the cards and the screen edges. The grids
+   are pulled out of their page's side padding (50% - 50vw = to the screen edge). */
+@media (max-width: 760px) {
+    html body { --pc-edge: 6px; }
+    html body .cart-grid,
+    html body .cat-grid,
+    html body .prod-grid,
+    html body .hm-four {
+        margin-left: calc(50% - 50vw + var(--pc-edge));
+        margin-right: calc(50% - 50vw + var(--pc-edge));
+        column-gap: var(--pc-edge);
+    }
+    /* Home sliders: two pieces per slide. */
+    html body .hm-page { padding: 0 var(--pc-edge); column-gap: var(--pc-edge); }
+    /* "More like this" rail on the product page. */
+    html body .more-rail { gap: var(--pc-edge); padding: 0 var(--pc-edge); scroll-padding-left: var(--pc-edge); }
+    /* "Most liked" slider on the collection pages. */
+    html body .rail-trans { gap: var(--pc-edge); padding-left: var(--pc-edge); padding-right: var(--pc-edge); scroll-padding-left: var(--pc-edge);
+        margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+    html body .rail-trans > .rt-card { flex: 0 0 calc(50% - var(--pc-edge) / 2); width: calc(50% - var(--pc-edge) / 2); }
+    html body .more-rail > .product-card { flex: 0 0 calc(50% - var(--pc-edge) / 2); width: calc(50% - var(--pc-edge) / 2); }
+}
+
+/* No guide lines on any slider (dots, progress lines, position marks) — removed site-wide. */
+.product-image::after, .product-image .pc-bar { display: none !important; }
+
+
+/* ---- Cut-out products (a transparent PNG / WebP: the background was lifted off at
+   upload) stand on the card's ground with a soft shadow under them, the same one
+   as the home page's hero garments and the product page. A plain photo keeps its
+   own look. ---- */
+.product-card:not(#zz) .product-image img[src^="data:image/png"],
+.product-card:not(#zz) .product-image img[src^="data:image/webp"],
+.product-card:not(#zz) .product-image img[src*=".png"],
+.product-card:not(#zz) .product-image img[src*=".webp"] {
+    filter: drop-shadow(4px 6px 5px rgba(0,0,0,0.14)) drop-shadow(1px 1.5px 1px rgba(0,0,0,0.12)) !important;
+}
+
+
+/* ---- Straight corners, always. The theme's blanket "card" rounding must never
+   reach a product card or anything inside it. ---- */
+.product-card:not(#zz):not(#zz), .product-card:not(#zz):not(#zz) .product-image { border-radius: 0 !important; }
+
+/* ---- Entrance: each card rises in softly, a few ms after its neighbour. ---- */
+@keyframes pc-rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+}
+.product-card { animation: pc-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.product-card:nth-child(2) { animation-delay: 0.05s; }
+.product-card:nth-child(3) { animation-delay: 0.10s; }
+.product-card:nth-child(4) { animation-delay: 0.15s; }
+.product-card:nth-child(5) { animation-delay: 0.20s; }
+.product-card:nth-child(n+6) { animation-delay: 0.25s; }
+@media (prefers-reduced-motion: reduce) {
+    .product-card { animation: none; }
+}

@@ -39,6 +39,7 @@
         if (document.getElementById('veroThemeCSS')) return;
         var st = document.createElement('style');
         st.id = 'veroThemeCSS';
+        var corner = document.documentElement.hasAttribute('data-home-classic') ? 10 : 16;   // the home page keeps its own earlier design (assets/home-classic)
         st.textContent = `
             /* Site-wide: square corners everywhere — except the dashboards' trend labels (round, fine line), the What's on band and the hero shortcuts (pills / round icons), the profilefront avatar, its curved sheet and round buttons, the on/off switches
                (switch.css), the header's Clothing / Art switch, the secondary header's sliding black pill, and the search's
@@ -52,12 +53,12 @@
             }
 
             /* …but the frames, buttons, fields and boxes that were left square get the
-               secondary header's rounded corners (16px). Pills and
+               secondary header's rounded corners (16px; 10px on the home page). Pills and
                circles a page sets on purpose (heavier rules) stay as they are. */
             :is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea, dialog, [role="button"],
                 [class*="btn"], [class*="Btn"], [class*="button"], [class*="cta"], [class*="chip"], [class*="pill"], [class*="tile"], [class*="card"],
                 [class*="field"], [class*="box"], [class*="sheet"], [class*="toast"], [class*="badge"], [class*="thumb"], [class*="-img"], [class*="image"], [class*="photo"], .view-front):not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pgs-fly, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *, .product-card, .product-card *, img, svg, video, canvas, iframe, [class*="overlay"], [class*="lightbox"], [class*="cover"], [class*="hero"], [class*="-bar"], [class*="wrap"])):not(#vq#vq#vq#vq) {
-                border-radius: 16px !important;
+                border-radius: ${corner}px !important;
             }
 
             :root[data-vero-tier="free"] {
@@ -164,10 +165,11 @@
     function css() {
         if (document.getElementById('veroBtnCSS')) return;
         var st = document.createElement('style'); st.id = 'veroBtnCSS';
+        var home = document.documentElement.hasAttribute('data-home-classic');
         var P = 'html:not(#vb1):not(#vb2):not(#vb3) ';
         var T = ':not(#vb4):not(#vb5)';
         st.textContent =
-            P + '.v-btn' + T + '{border-radius:10px !important;font-size:12px !important;font-weight:500 !important;letter-spacing:.01em !important;text-transform:none !important;text-decoration:none !important;min-height:44px;box-sizing:border-box}' +
+            P + '.v-btn' + T + '{border-radius:10px !important;' + (home ? 'font-size:10.5px !important;letter-spacing:.16em !important;text-transform:uppercase !important;' : 'font-size:12px !important;letter-spacing:.01em !important;text-transform:none !important;') + 'font-weight:500 !important;text-decoration:none !important;min-height:44px;box-sizing:border-box}' +
             P + '.v-btn-p' + T + '{background:' + INK + ' !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid ' + INK + ' !important;box-shadow:none !important}' +
             P + '.v-btn-p' + T + ' *{color:#fff !important;-webkit-text-fill-color:#fff !important}' +
             P + '.v-btn-s' + T + '{background:#fff !important;color:' + INK + ' !important;-webkit-text-fill-color:' + INK + ' !important;border:1px solid ' + INK + ' !important;box-shadow:none !important}' +

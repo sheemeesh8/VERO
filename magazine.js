@@ -49,16 +49,16 @@
     .mg-x svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; }
     .mg-mast { text-align: center; line-height: 1; }
     .mg-mast b { display: block; font-size: clamp(20px, 3vw, 28px); font-weight: 500; letter-spacing: .04em; }
-    .mg-mast small { display: block; margin-top: 4px; font-size: 12px; letter-spacing: .01em; text-transform: none; color: var(--muted); }
+    .mg-mast small { display: block; margin-top: 4px; font-size: 9px; letter-spacing: .32em; text-transform: uppercase; color: var(--muted); }
     .mg-mode { justify-self: end; display: inline-flex; border: 1px solid var(--ink); border-radius: 999px; padding: 2px; }
     .mg-mode button { border: 0; background: none; cursor: pointer; padding: 6px 12px; border-radius: 999px;
-        font-size: 12px; letter-spacing: .01em; text-transform: none; }
+        font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
     .mg-mode button.on { background: var(--ink); color: var(--paper); }
     .mg-tabs { display: flex; justify-content: center; gap: clamp(14px, 3vw, 34px); padding: 0 var(--gut);
         overflow-x: auto; scrollbar-width: none; }
     .mg-tabs::-webkit-scrollbar { display: none; }
     .mg-tabs button { border: 0; background: none; cursor: pointer; padding: 10px 0 11px; white-space: nowrap;
-        font-size: 12.5px; letter-spacing: .01em; text-transform: none; color: var(--muted);
+        font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
         border-bottom: 2px solid transparent; }
     .mg-tabs button.on { color: var(--ink); border-bottom-color: var(--red); }
 
@@ -72,17 +72,17 @@
     .mg-head { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
         border-top: 1px solid var(--ink); padding-top: 12px; margin-bottom: -4px; }
     .mg-head h2 { margin: 0; font-size: clamp(24px, 3.2vw, 38px); font-weight: 500; line-height: 1.05; }
-    .mg-head span { font-size: 12px; letter-spacing: .01em; text-transform: none; color: var(--muted); white-space: nowrap; }
-    .mg-kick { display: inline-block; font-size: 12px; letter-spacing: .01em; text-transform: none; font-weight: 600; }
+    .mg-head span { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+    .mg-kick { display: inline-block; font-size: 10px; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
     .mg-kick.red { color: var(--red); }
-    .mg-meta { font-size: 11.5px; letter-spacing: .01em; color: var(--muted); }
+    .mg-meta { font-size: 10.5px; letter-spacing: .08em; color: var(--muted); }
     .mg-img { position: relative; overflow: hidden; background: var(--ground); }
     .mg-img img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s cubic-bezier(.22,1,.36,1); }
     .mg-img .mg-glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         font-size: clamp(54px, 8vw, 110px); line-height: 1; }
     .mg-hov:hover .mg-img img { transform: scale(1.04); }
     .mg-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 20px;
-        border: 1px solid var(--ink); font-size: 12px; letter-spacing: .01em; text-transform: none; cursor: pointer;
+        border: 1px solid var(--ink); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; cursor: pointer;
         background: var(--paper); transition: background .2s, color .2s; }
     .mg-cta:hover { background: var(--ink); color: var(--paper); }
     .mg-cta.inv { background: var(--paper); color: var(--ink); border-color: var(--paper); }
@@ -121,7 +121,7 @@
     .mg-ps p { margin: 0; font-size: 13.5px; line-height: 1.75; color: #3b3935; max-width: 44ch; }
     .mg-specs { list-style: none; padding: 0; margin: 18px 0 0; }
     .mg-specs li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 12px; }
-    .mg-specs li span:first-child { font-size: 12px; letter-spacing: .01em; text-transform: none; color: var(--muted); }
+    .mg-specs li span:first-child { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
     .mg-ps .mg-price { margin-top: 14px; font-size: 17px; }
     /* Sale card */
     .mg-pd { display: flex; flex-direction: column; height: 100%; background: var(--ink); color: var(--paper); padding: 22px; min-height: 380px; }
@@ -155,7 +155,7 @@
     .mg-mini .mg-img .mg-glyph { font-size: 40px; }
     .mg-mini .nm { font-size: 15px; font-weight: 500; }
     .mg-mini .sl { font-size: 11px; color: var(--muted); margin-top: 3px; }
-    .mg-mini .go { font-size: 12px; letter-spacing: .01em; text-transform: none; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
+    .mg-mini .go { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding-bottom: 2px; }
 
     /* STORIES */
     .mg-sf { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(18px, 3vw, 40px); align-items: center; cursor: pointer; height: 100%; }
@@ -170,21 +170,21 @@
     .mg-st { display: block; cursor: pointer; border-top: 1px solid var(--ink); padding-top: 14px; height: 100%; }
     .mg-st .n { font-size: 44px; line-height: 1; }
     .mg-st h3 { margin: 10px 0 10px; font-size: clamp(20px, 2vw, 26px); }
-    .mg-read { display: inline-block; margin-top: 4px; font-size: 12px; letter-spacing: .01em; text-transform: none; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+    .mg-read { display: inline-block; margin-top: 4px; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
 
     /* PHOTOS */
     .mg-ph { position: relative; margin: 0; }
     .mg-ph .mg-img { height: min(78vh, 760px); min-height: 340px; }
     .mg-ph.half .mg-img { height: auto; aspect-ratio: 4 / 5; min-height: 0; }
     .mg-ph figcaption { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; font-size: 11px; color: var(--muted); }
-    .mg-ph figcaption b { color: var(--ink); font-weight: 600; letter-spacing: .01em; text-transform: none; font-size: 12px; }
+    .mg-ph figcaption b { color: var(--ink); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; font-size: 10px; }
     .mg-ph.bleed { margin: 0 calc(var(--gut) * -1); }
     .mg-ph.bleed figcaption { padding: 0 var(--gut); }
     .mg-q { display: flex; flex-direction: column; justify-content: center; height: 100%; padding: clamp(24px, 3vw, 40px);
         background: var(--ground); min-height: 320px; }
     .mg-q .mk { font-size: 80px; line-height: .6; }
     .mg-q blockquote { margin: 10px 0 18px; font-size: clamp(22px, 2.6vw, 34px); line-height: 1.25; font-weight: 500; }
-    .mg-q cite { font-style: normal; font-size: 12px; letter-spacing: .01em; text-transform: none; color: var(--muted); }
+    .mg-q cite { font-style: normal; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
     .mg-gal { columns: 3; column-gap: clamp(14px, 2vw, 28px); margin-top: 36px; }
     .mg-gal .mg-ph { break-inside: avoid; margin-bottom: clamp(18px, 2.4vw, 32px); }
     .mg-gal .mg-ph .mg-img { height: auto; min-height: 0; }
@@ -205,7 +205,7 @@
         padding: 12px var(--gut); background: rgba(255,255,255,.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
         border-bottom: 1px solid var(--line); }
     .mg-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; cursor: pointer;
-        font-size: 12px; letter-spacing: .01em; text-transform: none; }
+        font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; }
     .mg-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.6; }
     .mg-prog { position: absolute; left: 0; bottom: -1px; height: 2px; background: var(--red); width: 0; }
     .mg-r-hero { height: min(72vh, 720px); min-height: 320px; }
@@ -247,7 +247,7 @@
     @media (max-width: 640px) {
         .mg-bar-in { grid-template-columns: auto 1fr auto; }
         .mg-mast { text-align: left; }
-        .mg-mode button { padding: 6px 9px; letter-spacing: .01em; }
+        .mg-mode button { padding: 6px 9px; letter-spacing: .1em; }
         .mg-row { grid-template-columns: repeat(2, 1fr); gap: 14px; }
         .mg-row > * { grid-column: 1 / -1 !important; }
         .mg-row > .mg-s3 { grid-column: span 1 !important; }
