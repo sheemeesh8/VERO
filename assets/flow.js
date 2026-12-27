@@ -13,6 +13,7 @@
         if (!io) return;
         [].forEach.call(document.querySelectorAll(CARD), function (el) {
             if (el.__fl) return; el.__fl = 1;
+            if (window.__veroReturn && performance.now() < 4000) return;      // Back on this page: they are already in place
             var sibs = el.parentNode ? [].filter.call(el.parentNode.children, function (c) { return c.matches(CARD); }) : [el];
             el.style.setProperty('--fd', Math.min(sibs.indexOf(el), 5) * 90 + 'ms');
             el.classList.add('fl'); io.observe(el);

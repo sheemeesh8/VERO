@@ -171,7 +171,7 @@
                 background: #111; color: #fff; border: none; font-size: 16.67px;
                 display: flex; align-items: center; justify-content: center;
                 box-shadow: 0 8px 24px rgba(0,0,0,0.28); transition: background 0.2s, transform 0.2s;
-                font-family: 'Segoe UI', sans-serif;
+                font-family: Involve, GoogleSansHe, sans-serif;
             }
             #vero-ed-toggle:hover { transform: scale(1.06); }
             #vero-ed-toggle.on { background: #004225; }
@@ -180,11 +180,11 @@
                 width: 300px; background: #fff; color: #111; border: 1px solid #e3e3e3;
                 border-radius: 12px; box-shadow: 0 18px 50px rgba(0,0,0,0.18);
                 padding: 16px; display: none; direction: ltr;
-                font-family: 'Segoe UI', sans-serif; font-size: 10.83px;
+                font-family: Involve, GoogleSansHe, sans-serif; font-size: 10.83px;
             }
             #vero-ed-panel.open { display: block; }
-            #vero-ed-panel h4 { margin: 0 0 10px; font-size: 10.00px; letter-spacing: 1px;
-                text-transform: uppercase; color: #004225; }
+            #vero-ed-panel h4 { margin: 0 0 10px; font-size: 12px; letter-spacing: .01em;
+                text-transform: none; color: #004225; }
             #vero-ed-panel .vero-ed-sel {
                 direction: ltr; text-align: left; background: #f2f2f2; border-radius: 6px;
                 padding: 7px 9px; font-family: monospace; font-size: 9.17px; color: #333;

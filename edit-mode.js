@@ -112,7 +112,7 @@
     var bar = el('div', [
         'position:fixed;left:0;right:0;top:0;z-index:2147483000;display:none;align-items:center;gap:10px;',
         'justify-content:center;padding:9px 12px;background:' + ACCENT + ';color:#fff;',
-        "font-family:'Jost','Inter',sans-serif;font-size:12px;letter-spacing:.5px;",
+        "font-family:Involve, GoogleSansHe, sans-serif;font-size:12px;letter-spacing:.5px;",
         'box-shadow:0 2px 12px rgba(0,0,0,.2);direction:rtl;'
     ].join(''));
     bar.innerHTML = '<span style="font-weight:600">מצב עריכה</span>' +
@@ -127,7 +127,7 @@
     var panel = el('div', [
         'position:fixed;inset:0;z-index:2147483100;display:none;align-items:center;justify-content:center;',
         'background:rgba(0,0,0,.55);direction:rtl;',
-        "font-family:'Jost','Inter',sans-serif;"
+        "font-family:Involve, GoogleSansHe, sans-serif;"
     ].join(''));
     panel.setAttribute('data-em', '1');
     panel.innerHTML =
@@ -147,7 +147,7 @@
     var pop = el('div', [
         'position:fixed;z-index:2147483001;display:none;background:#1b1916;color:#fff;border-radius:8px;',
         'padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);direction:rtl;',
-        "font-family:'Jost','Inter',sans-serif;font-size:12px;gap:4px;flex-wrap:wrap;max-width:300px;"
+        "font-family:Involve, GoogleSansHe, sans-serif;font-size:12px;gap:4px;flex-wrap:wrap;max-width:300px;"
     ].join(''));
 
     function popBtn(label, fn) {
@@ -249,7 +249,7 @@
         'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:2147483002;',
         'display:none;align-items:center;gap:10px;background:#1b1916;color:#fff;border-radius:999px;',
         'padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4);direction:rtl;',
-        "font-family:'Jost','Inter',sans-serif;font-size:12px;white-space:nowrap;"
+        "font-family:Involve, GoogleSansHe, sans-serif;font-size:12px;white-space:nowrap;"
     ].join(''));
 
     // Resize handle (bottom-right corner).

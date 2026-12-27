@@ -45,19 +45,19 @@
                capsules (answers, Back / Next) and round profile pictures (search, product page), and the round
                choice marks on the "What are you listing?" page. The :not(#vq…) part
                only adds weight, so this beats every page's own radius. */
-            *:not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *)):not(#vq#vq#vq#vq),
-            *:not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *)):not(#vq#vq#vq#vq)::before,
-            *:not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *)):not(#vq#vq#vq#vq)::after {
+            *:not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pgs-fly, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *)):not(#vq#vq#vq#vq),
+            *:not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pgs-fly, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *)):not(#vq#vq#vq#vq)::before,
+            *:not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pgs-fly, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *)):not(#vq#vq#vq#vq)::after {
                 border-radius: 0 !important;
             }
 
             /* …but the frames, buttons, fields and boxes that were left square get the
-               secondary header's rounded corners (10px, as its sliding marker). Pills and
+               secondary header's rounded corners (16px). Pills and
                circles a page sets on purpose (heavier rules) stay as they are. */
             :is(button, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea, dialog, [role="button"],
                 [class*="btn"], [class*="Btn"], [class*="button"], [class*="cta"], [class*="chip"], [class*="pill"], [class*="tile"], [class*="card"],
-                [class*="field"], [class*="box"], [class*="sheet"], [class*="toast"], [class*="badge"], [class*="thumb"], [class*="-img"], [class*="image"], [class*="photo"], .view-front):not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *, .product-card, .product-card *, img, svg, video, canvas, iframe, [class*="overlay"], [class*="lightbox"], [class*="cover"], [class*="hero"], [class*="-bar"], [class*="wrap"])):not(#vq#vq#vq#vq) {
-                border-radius: 10px !important;
+                [class*="field"], [class*="box"], [class*="sheet"], [class*="toast"], [class*="badge"], [class*="thumb"], [class*="-img"], [class*="image"], [class*="photo"], .view-front):not(:is(.switch, .trend-pill, .sw:has(input[type="checkbox"]), .ui-switch, .mode-switch, .vs-opt, .vs-nav, .vs-ava, .vd-av, .vas-av, .pfx-avatar, .pfx-body, .pfx-round, .pgs-fly, .pfx-msg, .pfx-follow, .s-avatar, .us-opt-mark, .pu-swatch .sw, .hm-wd-dot, .ng-btn, .ctr-page .btn, .ctr-page .mark, .ctr-page .step, .ctr-page .picks button, .ci-av, .ci-th, .ci-n, .chat-tab em, .cp-sheetbox, .cp-sheetbox *, .cp-grip, .hm-wo-band, .hs-a .hm-sc-b, .hs-b .hm-sc-b svg, .hs-e .hm-sc-b svg, .hs-j .hm-sc, .hs-j .hm-sc-b, .ew-dot, .hdr-feed-only .badge, .co-tick, .day .dots i, .toggle-category, .toggle-category *, .sa-ind, .area-ind, .fsn-ind, .switch *, .sw:has(input[type="checkbox"]) *, .ui-switch *, .product-card, .product-card *, img, svg, video, canvas, iframe, [class*="overlay"], [class*="lightbox"], [class*="cover"], [class*="hero"], [class*="-bar"], [class*="wrap"])):not(#vq#vq#vq#vq) {
+                border-radius: 16px !important;
             }
 
             :root[data-vero-tier="free"] {
@@ -87,10 +87,10 @@
                 display:flex;align-items:center;justify-content:center;gap:16px;
                 padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
                 background:var(--vero-accent,#1b1916);color:#fff;
-                font-family:'Jost','Inter','Segoe UI',sans-serif;
-                font-size:11px;letter-spacing:1px;box-shadow:0 -6px 20px rgba(0,0,0,.18);}
+                font-family:Involve, GoogleSansHe, sans-serif;
+                font-size:11px;letter-spacing:.01em;box-shadow:0 -6px 20px rgba(0,0,0,.18);}
             #veroPreviewBar .vpb-dot{width:7px;height:7px;border-radius:50%;background:#16150f;}
-            #veroPreviewBar .vpb-lbl{text-transform:uppercase;font-weight:500;}
+            #veroPreviewBar .vpb-lbl{text-transform:none;font-weight:500;}
             #veroPreviewBar .vpb-tier{color:#f1e4c4;}
             #veroPreviewBar a,#veroPreviewBar button{color:#fff;background:none;border:none;
                 font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:0;}
@@ -158,7 +158,7 @@
     var INK = '#16150f';
     var SEL = 'button, input[type="button"], input[type="submit"], [role="button"], a[class*="btn"], a[class*="cta"], a[class*="button"], .view-front, .profile-edit';
     var SKIP_SELF = '[aria-pressed], [aria-selected], [role="tab"], [role="switch"], [role="menuitem"], [class*="chip"], [class*="pill"], [class*="tab"], [class*="switch"], [class*="toggle"], ' +
-        '.ev-cb, .ng-btn, .pfx-round, .vs-opt, .vs-nav, .mode-btn, .seg-btn, .set-nav-btn, .icon-btn, .tb-ico, .ph-back, .ph-name, .day, .product-card, .sw, [class*="close"], [class*="back"], [class*="icon"], [class*="heart"], [class*="star"], [class*="size"], [class*="color"], [class*="swatch"], [class*="qty"], [class*="step"], [class*="tile"], [class*="card"], [class*="stat"]';
+        '.ev-cb, .ng-btn, .pfx-round, .pgs-fly, .vs-opt, .vs-nav, .mode-btn, .seg-btn, .set-nav-btn, .icon-btn, .tb-ico, .ph-back, .ph-name, .day, .product-card, .sw, [class*="close"], [class*="back"], [class*="icon"], [class*="heart"], [class*="star"], [class*="size"], [class*="color"], [class*="swatch"], [class*="qty"], [class*="step"], [class*="tile"], [class*="card"], [class*="stat"]';
     var SKIP_IN = '.page-header, header, nav, [role="tablist"], [role="radiogroup"], .area-tabs, .pf-tabs, .stf-tabs, .ev-pick, .toggle-category, .switch, .chips, .tabs, .seg, .sss-seg, .sss-chips, .ps-genders, .goal-range, .filters, .calendar, .cal, .product-card, .hm-dk, .hm-dkh';
 
     function css() {
@@ -167,7 +167,7 @@
         var P = 'html:not(#vb1):not(#vb2):not(#vb3) ';
         var T = ':not(#vb4):not(#vb5)';
         st.textContent =
-            P + '.v-btn' + T + '{border-radius:10px !important;font-size:10.5px !important;font-weight:500 !important;letter-spacing:.16em !important;text-transform:uppercase !important;text-decoration:none !important;min-height:44px;box-sizing:border-box}' +
+            P + '.v-btn' + T + '{border-radius:10px !important;font-size:12px !important;font-weight:500 !important;letter-spacing:.01em !important;text-transform:none !important;text-decoration:none !important;min-height:44px;box-sizing:border-box}' +
             P + '.v-btn-p' + T + '{background:' + INK + ' !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:1px solid ' + INK + ' !important;box-shadow:none !important}' +
             P + '.v-btn-p' + T + ' *{color:#fff !important;-webkit-text-fill-color:#fff !important}' +
             P + '.v-btn-s' + T + '{background:#fff !important;color:' + INK + ' !important;-webkit-text-fill-color:' + INK + ' !important;border:1px solid ' + INK + ' !important;box-shadow:none !important}' +

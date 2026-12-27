@@ -21,7 +21,7 @@
         var t = document.createElement('div');
         t.textContent = msg;
         t.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);' +
-            'background:#111;color:#fff;font:600 12px/1.2 Oswald,Segoe UI,sans-serif;letter-spacing:.4px;' +
+            'background:#111;color:#fff;font:600 12px/1.2 Involve, GoogleSansHe, sans-serif;letter-spacing:.4px;' +
             'padding:12px 18px;border-radius:999px;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;';
         document.body.appendChild(t);
         requestAnimationFrame(function () { t.style.opacity = '1'; });

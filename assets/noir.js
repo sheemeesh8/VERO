@@ -2,8 +2,9 @@
 (function () {
     'use strict';
     if (!('IntersectionObserver' in window)) return;
+    if (window.__veroReturn) return;      // Back on the home page: it was all seen a moment ago, so it is simply there
     try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
-    var SEL = '.hm-wo-head, .hm-rail, .hm-cats, .hm-four, #hmPages, .hm-sec-head, main h2';
+    var SEL = '.hm-wo-head, .hm-rail, .hm-cats, .hm-four, .hm-sec-head, main h2';
     function tag() {
         [].forEach.call(document.querySelectorAll(SEL), function (el) {
             if (el.__nr || el.closest('#hmWoX')) return;      // the pinned calendar has its own entrance

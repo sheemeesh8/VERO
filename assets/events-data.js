@@ -86,9 +86,9 @@
     // The host's profile picture: your shop's own for an event you host; for the demo
     // hosts, a photo from the site's own pictures (none of them has one on file).
     var HOST_PICS = {
-        'Vintage Vault': 'assets/hero/rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
-        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/rail-unisex.jpg',
-        'Sole Society': 'assets/hero/rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
+        'Vintage Vault': 'assets/hero/event-rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
+        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/event-rail-unisex.jpg',
+        'Sole Society': 'assets/hero/event-rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
         'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg'
     };
     function hostPic(e) {
@@ -151,8 +151,8 @@
 
     // The event's picture: the one its host added, else a photo from the site's own pictures by kind of event.
     var PICS = {
-        market: ['assets/hero/rail-unisex.jpg', 'assets/hero/home-rack.jpg', 'assets/hero/rail-women.jpg'],
-        fair:   ['assets/hero/art-canvas.jpg', 'assets/hero/home-art.jpg', 'assets/hero/shelf-home.jpg'],
+        market: ['assets/hero/event-rail-unisex.jpg', 'assets/hero/home-rack.jpg', 'assets/hero/event-rail-women.jpg'],
+        fair:   ['assets/hero/art-canvas.jpg', 'assets/hero/home-art.jpg', 'assets/hero/event-shelf-home.jpg'],
         meetup: ['assets/hero/whats-on.jpg', 'assets/hero/women-editorial.jpg', 'assets/hero/men-light.jpg'],
         popup:  ['assets/hero/slider-events.jpg', 'assets/hero/men-blazer.jpg', 'assets/hero/women-dress.jpg']
     };

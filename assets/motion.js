@@ -34,10 +34,13 @@
     // Media are turned back once; anything inside something already turned back
     // is left alone (two turns would make it a negative again).
     var M = 'img,video,canvas,iframe,.vn-bg,#veroPreviewBar';
+    // The ids that don't exist, and !important, are there to win over page rules such as
+    // "filter: none !important" on a hero's photo, which would leave it a negative.
+    var N = 'html.vero-night'; for (var q = 0; q < 14; q++) N += ':not(#vn' + q + ')';
     css.textContent =
         'html.vero-night{filter:invert(1) hue-rotate(180deg);background:#fff}' +
-        M.split(',').map(function (m) { return 'html.vero-night ' + m; }).join(',') + '{filter:invert(1) hue-rotate(180deg)}' +
-        M.split(',').map(function (m) { return 'html.vero-night .vn-bg ' + m; }).join(',') + '{filter:none}';
+        M.split(',').map(function (m) { return N + ' ' + m; }).join(',') + '{filter:invert(1) hue-rotate(180deg) !important}' +
+        M.split(',').map(function (m) { return N + ' .vn-bg ' + m; }).join(',') + '{filter:none !important}';
     (document.head || root).appendChild(css);
     var mq = null;
     try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
@@ -77,7 +80,7 @@
         var els = (scope || document).querySelectorAll('*');
         for (var i = 0; i < els.length; i++) {
             var el = els[i];
-            if (/^(IMG|VIDEO|CANVAS|IFRAME|SCRIPT|STYLE|SVG|PATH)$/i.test(el.tagName)) continue;
+            if (/^(IMG|VIDEO|CANVAS|IFRAME|SCRIPT|STYLE|SVG|PATH)$/i.test(el.tagName) || el.hasAttribute('data-vn')) continue;   // (data-vn: marked in the page itself)
             var bg = getComputedStyle(el).backgroundImage;
             el.classList.toggle('vn-bg', !!bg && bg.indexOf('url(') !== -1);
         }
@@ -291,6 +294,7 @@
 
     // ---- 3. Content in / out ------------------------------------------------
     if (typeof IntersectionObserver === 'undefined' || !Element.prototype.animate) return;
+    if (window.__veroReturn) return;      // Back on the home page: it was all seen a moment ago, so it is simply there
 
     var TARGETS = [
         '.product-card', '.rt-card', '.card', '.kpi', '.cart-item', '.mp-cell', '.prod-cell', '.draft-cell',

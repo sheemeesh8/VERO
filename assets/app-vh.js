@@ -47,7 +47,7 @@
     function show(ih, sh, gap, top) {
         if (!box) {
             box = document.createElement('div');
-            box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#000;color:#0f0;font:10px/1.3 monospace;padding:3px 6px;pointer-events:none;white-space:pre';
+            box.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;background:#000;color:#0f0;font:11.5px/1.3 monospace;padding:3px 6px;pointer-events:none;white-space:pre';
             (document.body || root).appendChild(box);
         }
         var vv = window.visualViewport;

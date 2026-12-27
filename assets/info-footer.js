@@ -11,12 +11,12 @@
 
     var css =
         '.info-footer{border-top:1px solid #eee;background:#fafaf8;color:#6b6b66;' +
-        ' font-family:"Poppins",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}' +
+        ' font-family:Involve, GoogleSansHe, sans-serif;}' +
         '.info-footer .if-inner{max-width:760px;margin:0 auto;padding:40px clamp(20px,5vw,32px) 36px;' +
         ' display:flex;flex-direction:column;gap:22px;}' +
         '.info-footer .if-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}' +
-        '.info-footer h4{margin:0 0 10px;font-size:10px;font-weight:600;letter-spacing:2px;' +
-        ' text-transform:uppercase;color:#1c1c1c;font-family:inherit !important;}' +
+        '.info-footer h4{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.01em;' +
+        ' text-transform:none;color:#1c1c1c;font-family:inherit !important;}' +
         '.info-footer ul{list-style:none;margin:0;padding:0;}' +
         '.info-footer li{margin:0 0 7px;}' +
         '.info-footer a{font-size:12.5px;color:#6b6b66;text-decoration:none;}' +
