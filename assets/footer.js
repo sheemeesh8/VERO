@@ -31,7 +31,7 @@
         // Short, smooth ease from the page into black (multi-stop ≈ ease-in curve).
         ' background:linear-gradient(to bottom, rgba(10,10,10,0) 0px, rgba(10,10,10,0.08) 10px,' +
         ' rgba(10,10,10,0.28) 22px, rgba(10,10,10,0.62) 36px, rgba(10,10,10,0.88) 48px, #0a0a0a 58px);' +
-        ' font-family:"Poppins",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#f4f4f2;}' +
+        ' font-family:Involve, GoogleSansHe, sans-serif;color:#f4f4f2;}' +
         '.vero-footer .vf-inner{max-width:520px;margin:0 auto;padding:64px 26px 30px;' +
         ' display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;}' +
         '.vero-footer .vf-links{display:flex;flex-wrap:wrap;justify-content:center;gap:26px;}' +

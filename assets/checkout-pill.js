@@ -28,7 +28,7 @@
             'transition:transform .4s cubic-bezier(0.22,1,0.36,1),width .4s cubic-bezier(0.22,1,0.36,1);}' +
         '.vco-seg' + R + '{position:relative;z-index:1;flex:none;display:inline-flex;align-items:center;gap:8px;' +
             'padding:10px 20px;margin:0;border:0;border-radius:999px !important;background:transparent;' +
-            'font-family:"Raleway","Inter",sans-serif;font-size:10px;font-weight:500;letter-spacing:2px;' +
+            'font-family:Involve, GoogleSansHe, sans-serif;font-size:10px;font-weight:500;letter-spacing:2px;' +
             'text-transform:uppercase;white-space:nowrap;color:#6b665d;transition:color .3s ease,opacity .3s ease;}' +
         '.vco-seg.on' + R + '{color:#fff;}' +
         '.vco-sum b{font-weight:600;color:inherit;letter-spacing:1px;}' +

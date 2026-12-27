@@ -15,8 +15,6 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
 })();
 /* Writable fields site-wide: a line, not a box. */
 (function(){if(document.getElementById('veroLineInputs'))return;var s=document.createElement('style');s.id='veroLineInputs';s.textContent='\nhtml:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):not([type=color]):not([type=hidden]):not([class*=search]):not([class*=composer]):not([class*=fsn-q]):not([data-usearch]):not([class*=chat]),\nhtml:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) textarea:not([class*=composer]):not([class*=chat]), html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) select:not([class*=search]) {\n  border: 0 !important; border-bottom: 1px solid rgba(22,21,15,.22) !important; border-radius: 0 !important; background-color: transparent !important; box-shadow: none !important;\n  padding-left: 2px !important; padding-right: 2px !important; outline: none !important; }\nhtml:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]):not([type=submit]):focus, html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) textarea:focus, html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) select:focus { border-bottom-color: #16150f !important; }\n html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) .sss-head.v-btn { border: 0 !important; border-radius: 0 !important; background: transparent !important; padding-left: 0 !important; padding-right: 0 !important; box-shadow: none !important; }\n html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) .sss-prefix, html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) .ps-uwrap { border: 0 !important; border-bottom: 1px solid rgba(22,21,15,.22) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding-left: 0 !important; } html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) .sss-prefix input, html:not(#vz1):not(#vz2):not(#vz3):not(#vz4):not(#vz5) .ps-uwrap input { border-bottom: 0 !important; }\n';(document.head||document.documentElement).appendChild(s);})();
-/* Numbers site-wide: Poppins Extra Light digits (option B). Same family names, digits only, so every page picks it up. */
-(function(){if(document.getElementById('veroNumFont'))return;var s=document.createElement('style');s.id='veroNumFont';s.textContent="@font-face{font-family:'Raleway';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}@font-face{font-family:'Lexend Giga';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}@font-face{font-family:'Poppins';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}@font-face{font-family:'Archivo';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}@font-face{font-family:'Arimo';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}@font-face{font-family:'Inter';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}@font-face{font-family:'Aharoni CLM';font-weight:100 900;font-style:normal;src:url(assets/fonts/poppins-200-latin.woff2) format('woff2');unicode-range:U+0030-0039;font-display:swap}";(document.head||document.documentElement).appendChild(s);})();
 /* ============================================================================
    moravchick — shared site header.
    Single source of truth for the header across every page. To change the
@@ -86,11 +84,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
            renders. design-system.css forces its own face on every element with a
            universal !important rule, so Poppins is reasserted the same way, scoped
            to #siteHeader, so only the header changes. */
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600&family=Pinyon+Script&family=Mrs+Saint+Delafield&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&display=swap');
         #siteHeader, #siteHeader *, #siteHeader *::before, #siteHeader *::after,
         #veroDrawerRoot, #veroDrawerRoot *, #veroDrawerRoot *::before, #veroDrawerRoot *::after,
         #veroSearchPageRoot, #veroSearchPageRoot *, #veroSearchPageRoot *::before, #veroSearchPageRoot *::after {
-            font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important;
         }
         #siteHeader {
             background: transparent;
@@ -175,7 +172,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-textbtn {
             display: inline-flex; align-items: center; gap: 9px;
             color: #111; cursor: pointer; text-decoration: none;
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             font-size: 15.00px; font-weight: 500; letter-spacing: 0.3px;
             transition: opacity 0.2s ease;
         }
@@ -232,7 +229,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-search input {
             flex: 1; min-width: 0;
             border: none; background: none; outline: none;
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             font-size: 12.50px; font-weight: 500; color: #111;
             padding: 0 8px 0 0;
         }
@@ -340,7 +337,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             z-index: 120;
             direction: ltr;
             text-align: left;
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
         }
         #siteHeader .hdr-filters.open { display: block; }
         /* Stacked: the filter fields on top, the best-match product below them,
@@ -384,7 +381,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-preview-foot { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
         /* Company name — large, regular weight, one word per line. */
         #siteHeader .hdr-preview-seller {
-            font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+            font-family: PlayfairIt, Involve, GoogleSansHe, serif;
             display: block; white-space: nowrap;
             font-size: 38.33px; font-weight: 400; letter-spacing: 0.5px;
             text-transform: uppercase; line-height: 1.15; color: #111;
@@ -393,7 +390,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-preview-seller.one-word { font-size: 38.33px; }
         /* The piece's own name — smaller than the company name, and bold. */
         #siteHeader .hdr-preview-name {
-            font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+            font-family: PlayfairIt, Involve, GoogleSansHe, serif;
             font-size: 21.67px; font-weight: 700; text-transform: uppercase;
             line-height: 1.25; letter-spacing: 0.5px; color: #111;
             overflow-wrap: anywhere; margin: 0;
@@ -407,7 +404,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-preview-buy {
             display: inline-flex; align-items: center; gap: 12px;
             background: #22372B; border: 1px solid #22372B; cursor: pointer;
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             font-size: 10.83px; font-weight: 700; letter-spacing: 2px;
             text-transform: uppercase; color: #fff; padding: 14px 26px;
             transition: gap 0.3s, background 0.25s;
@@ -532,7 +529,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader.wh-over-hero .hdr-addproduct,
         #siteHeader.sticky-look:not(.scrolled) .hdr-addproduct { background: #fff; color: #111; }
         #siteHeader .logo {
-            font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+            font-family: PlayfairIt, Involve, GoogleSansHe, serif;
             font-size: 35.00px; font-weight: 700; letter-spacing: 5px; color: #111;
             font-style: normal; text-transform: uppercase; min-width: 80px;
             flex: 0 0 auto; text-align: center; transition: all 0.3s ease;
@@ -549,7 +546,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .logo .logo-img { height: 42px; width: auto; display: block; mix-blend-mode: normal !important; filter: brightness(0) !important; transition: filter 0.25s ease; }
         /* Script wordmark logo (moravchick) — oak on a light bar, white over the dark hero. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) {
-            font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif !important; font-weight: 500 !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 500 !important;
             font-size: 12.5px; line-height: 1; letter-spacing: 0.4em !important; text-transform: uppercase !important;
             color: var(--oak, #2A331B); white-space: nowrap; display: block;
             transition: color 0.25s ease; -webkit-font-smoothing: antialiased;
@@ -625,7 +622,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             position: fixed; inset: 0; z-index: 100001; background: #f7f6f3; color: #1b1916;
             display: grid; align-content: center; justify-items: center; gap: 34px; text-align: center;
             padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
-            font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             opacity: 0; transition: opacity .26s ease;
         }
         .vero-acct-switcher.open { opacity: 1; }
@@ -639,16 +636,16 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-acct-switcher.open .vas-pick > :nth-child(2) { transition-delay: .16s; }
         .vero-acct-switcher.open .vas-add { transition-delay: .24s; }
         .vero-acct-switcher .vas-eb:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { display: block; font-size: 9.5px; letter-spacing: 3.2px; text-transform: uppercase; color: #8a847a; font-weight: 500; }
-        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { margin: 12px 0 0; font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-weight: 400 !important;
+        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { margin: 12px 0 0; font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important;
             font-size: clamp(34px, 10vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-transform: none !important; color: #1b1916; }
-        .vero-acct-switcher .vas-title em:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-style: italic; font-weight: 400 !important; }
-        .vero-acct-switcher .vas-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-weight: 400 !important; }
+        .vero-acct-switcher .vas-title em:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-style: italic; font-weight: 400 !important; }
+        .vero-acct-switcher .vas-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important; }
         .vero-acct-switcher .vas-pick { display: flex; gap: clamp(22px, 8vw, 48px); flex-wrap: wrap; justify-content: center; }
         .vero-acct-switcher .vas-acct { display: grid; justify-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer;
             color: #1b1916; font-family: inherit; -webkit-tap-highlight-color: transparent; max-width: 140px; }
         .vero-acct-switcher .vas-av { width: clamp(84px, 24vw, 112px); height: clamp(84px, 24vw, 112px); border-radius: 50% !important;
             display: grid; place-items: center; background: #ddd6cb center / cover no-repeat; color: #1b1916;
-            font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important; font-size: clamp(28px, 8vw, 38px); outline: 1px solid transparent; outline-offset: 6px;
+            font-family: Involve, GoogleSansHe, sans-serif !important; font-size: clamp(28px, 8vw, 38px); outline: 1px solid transparent; outline-offset: 6px;
             transition: transform .3s cubic-bezier(.22,1,.36,1), outline-color .3s ease; }
         .vero-acct-switcher .is-seller .vas-av:not(.has-img) { background-color: #1b1916; color: #fff; }
         .vero-acct-switcher .vas-acct.on .vas-av { outline-color: #1b1916; }
@@ -695,7 +692,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-switch-splash.leaving .vss-name    { opacity: 0; transform: translateY(-10px); transition-delay: 0s; }
         .vero-switch-splash.leaving .vss-welcome { opacity: 0; transform: translateY(-10px); transition-delay: 0.25s; }
         .vero-switch-splash .vss-welcome {
-            font-family: 'Inter', 'Poppins', 'Segoe UI', sans-serif !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important;
             font-size: 12px; font-weight: 300; letter-spacing: 9px; text-transform: uppercase;
             color: rgba(22,21,15,0.5); margin-bottom: 24px;
         }
@@ -705,13 +702,13 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             background: rgba(22,21,15,0.35); margin: 20px auto 0;
         }
         .vero-switch-splash .vss-name {
-            font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important;
             font-size: clamp(52px, 13vw, 116px); font-weight: 400; letter-spacing: 1.5px;
             line-height: 1.02; color: #16150f;
             font-optical-sizing: none; font-variation-settings: 'opsz' 48;
         }
         .vero-switch-splash .vss-caption {
-            margin-top: 20px; font-family: 'Inter', 'Poppins', sans-serif !important;
+            margin-top: 20px; font-family: Involve, GoogleSansHe, sans-serif !important;
             font-size: 12.5px; font-weight: 300; letter-spacing: 0.4px;
             color: rgba(22,21,15,0.6);
         }
@@ -719,7 +716,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         /* Two profile pictures trade places, then the new one settles in the middle. */
         .vero-switch-splash .vss-pair { position: relative; width: 150px; height: 84px; margin: 0 auto 34px; }
         .vero-switch-splash .vss-av { position: absolute; top: 4px; left: 50%; width: 76px; height: 76px; margin-left: -38px; border-radius: 50% !important;
-            background: #ddd8cc center / cover no-repeat; color: #16150f; display: grid; place-items: center; font: 300 28px 'Raleway', 'Inter', sans-serif;
+            background: #ddd8cc center / cover no-repeat; color: #16150f; display: grid; place-items: center; font: 300 28px Involve, GoogleSansHe, sans-serif;
             box-shadow: 0 10px 24px -10px rgba(0,0,0,.35); opacity: 0; }
         .vero-switch-splash.show .vss-from { animation: vssFrom 1.9s ease .1s forwards; }
         .vero-switch-splash.show .vss-to   { z-index: 2; animation: vssTo 1.9s cubic-bezier(.22,1,.36,1) .1s forwards; }
@@ -731,11 +728,11 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         /* Beat aharoni.css's universal 3-id !important font rule so the splash keeps
            its Bodoni name and Inter overline. */
         .vero-switch-splash .vss-name:not(#zz):not(#zz):not(#zz) {
-            font-family: 'Lexend Giga', 'Segoe UI', sans-serif !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important;
         }
         .vero-switch-splash .vss-welcome:not(#zz):not(#zz):not(#zz),
         .vero-switch-splash .vss-caption:not(#zz):not(#zz):not(#zz) {
-            font-family: 'Inter', 'Poppins', 'Segoe UI', sans-serif !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important;
         }
         #siteHeader .upload-plus {
             color: #111 !important; border: 2px solid #111 !important;
@@ -889,7 +886,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: none;
             align-items: center; justify-content: center; line-height: 1;
             border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.22);
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
         }
         #siteHeader .badge.show { display: flex; }
         /* Wishlist + cart show only on the home feed, in place of the search and the +. */
@@ -992,7 +989,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-drawer-nav { display: flex; flex-direction: column; flex: 1 1 auto; justify-content: flex-start; }
         .vero-drawer-nav a {
             position: relative; display: flex; align-items: baseline; gap: 14px;
-            font-family: 'Aharoni CLM', 'Aharoni', 'Assistant', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             font-size: 17px; font-weight: 400; letter-spacing: 1.5px; color: #000;
             text-transform: uppercase;
             text-decoration: none; padding: 13px 0; cursor: pointer;
@@ -1114,7 +1111,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; display: none;
             align-items: center; justify-content: center; line-height: 1;
             border: 2px solid #f3f3f3;
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
         }
         .vero-drawer-social .badge.show { display: flex; }
         /* Add-product: a plus inside a ring, sitting to the right of the wishlist. */
@@ -1131,9 +1128,9 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
 
         /* ===== Menu, layout E ===== */
         .vero-drawer.vd-e { width: 340px; max-width: 86vw; padding: calc(22px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));
-            border-radius: 0; font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; overflow-y: auto; }
+            border-radius: 0; font-family: Involve, GoogleSansHe, sans-serif; overflow-y: auto; }
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
-        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif !important; font-weight: 500 !important; letter-spacing: 0.4em !important; text-transform: uppercase !important; }
+        .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 500 !important; letter-spacing: 0.4em !important; text-transform: uppercase !important; }
         .vd-e .vd-logo { font-size: 14px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
         /* The menu's logo is the swan (no lettering), in black. */
         .vd-e .vd-logo.vd-logo-mark { display: block; width: 50px; height: 38px; font-size: 0; padding: 0; background-color: #000;
@@ -1143,7 +1140,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vero-drawer-close svg { width: 20px; height: 20px; }
         .vd-e .vero-drawer-close:hover { transform: none; }
         .vd-e .vero-drawer-nav { flex: 0 0 auto; }
-        .vd-e .vero-drawer-nav a { font-family: 'Raleway', 'Inter', 'Segoe UI', sans-serif; text-transform: none; letter-spacing: .2px; }
+        .vd-e .vero-drawer-nav a { font-family: Involve, GoogleSansHe, sans-serif; text-transform: none; letter-spacing: .2px; }
         .vd-e .vero-drawer-nav a:hover { transform: none; }
         /* The account card */
         .vd-e .vero-drawer-nav a.vd-me { display: flex; align-items: center; gap: 12px; padding: 13px 14px; background: #1b1916;
@@ -1284,7 +1281,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader.acct-seller .hdr-account { display: inline-flex; align-items: center; }
         /* The seller account name, shown beside the profile picture. */
         #siteHeader .hdr-acct-name {
-            font-family: 'Inter', 'Segoe UI', sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             font-size: 12.50px; font-weight: 600; letter-spacing: 0.3px;
             color: #fff; white-space: nowrap; max-width: 180px;
             overflow: hidden; text-overflow: ellipsis; display: none;
@@ -1339,7 +1336,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         }
         #veroSearchPageRoot .vs-hdr-name:not(#zz) {
             flex: 1 1 auto; min-width: 0; padding-left: 6px;
-            font-family: 'Aharoni CLM', 'Segoe UI', sans-serif !important;
+            font-family: Involve, GoogleSansHe, sans-serif !important;
             font-size: 22px; font-weight: 500; letter-spacing: 2px; line-height: 1.2;
             text-transform: uppercase; color: #1b1916;
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -1646,7 +1643,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             padding: 2px 16px 12px; direction: ltr;
         }
         #siteHeader .hdr-cats a {
-            font-family: 'Cormorant Garamond', 'Lexend Giga', 'Segoe UI', sans-serif; font-style: italic; font-weight: 500;
+            font-family: PlayfairIt, Involve, GoogleSansHe, serif; font-style: italic; font-weight: 500;
             font-size: 16px; letter-spacing: .3px; color: #6f6a62; text-decoration: none;
             cursor: pointer; white-space: nowrap; transition: color .2s;
         }

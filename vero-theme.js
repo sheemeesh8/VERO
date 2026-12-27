@@ -87,7 +87,7 @@
                 display:flex;align-items:center;justify-content:center;gap:16px;
                 padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
                 background:var(--vero-accent,#1b1916);color:#fff;
-                font-family:'Jost','Inter','Segoe UI',sans-serif;
+                font-family:Involve, GoogleSansHe, sans-serif;
                 font-size:11px;letter-spacing:1px;box-shadow:0 -6px 20px rgba(0,0,0,.18);}
             #veroPreviewBar .vpb-dot{width:7px;height:7px;border-radius:50%;background:#16150f;}
             #veroPreviewBar .vpb-lbl{text-transform:uppercase;font-weight:500;}

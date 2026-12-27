@@ -54,14 +54,14 @@
         '.pg-stick-r{right:calc(env(safe-area-inset-right,0px) + 22px)}' +
         '.pg-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50% !important;' +
         'background:' + PAPER + ';border:1.5px solid ' + INK + ';box-shadow:0 4px 12px rgba(0,0,0,.22);pointer-events:none}' +
-        '.pg-stick em{position:absolute;left:0;right:0;top:-20px;text-align:center;font:500 9.5px/1 Raleway,Arial,sans-serif;' +
+        '.pg-stick em{position:absolute;left:0;right:0;top:-20px;text-align:center;font:500 9.5px/1 Involve, GoogleSansHe, sans-serif;' +
         'letter-spacing:2.5px;color:#fff;font-style:normal;text-shadow:0 1px 6px rgba(20,40,70,.5);pointer-events:none}' +
-        '.pg-stick-r::before,.pg-stick-r::after{position:absolute;left:0;right:0;text-align:center;font:500 13px/1 Raleway,Arial,sans-serif;color:#fff;' +
+        '.pg-stick-r::before,.pg-stick-r::after{position:absolute;left:0;right:0;text-align:center;font:500 13px/1 Involve, GoogleSansHe, sans-serif;color:#fff;' +
         'text-shadow:0 1px 6px rgba(20,40,70,.5);pointer-events:none}' +
         '.pg-stick-r::before{content:"+";top:10px}.pg-stick-r::after{content:"\\2212";bottom:10px}' +
         '.pg-fire{position:absolute;right:calc(env(safe-area-inset-right,0px) + 49px);bottom:calc(env(safe-area-inset-bottom,0px) + 176px);' +
         'width:74px;height:74px;border-radius:50% !important;border:1.5px solid #fff;background:rgba(194,59,46,.88);color:#fff;' +
-        'font:600 11px/1 Raleway,Arial,sans-serif;letter-spacing:2px;box-shadow:0 6px 18px rgba(0,0,0,.25);touch-action:none;cursor:pointer;padding:0}' +
+        'font:600 11px/1 Involve, GoogleSansHe, sans-serif;letter-spacing:2px;box-shadow:0 6px 18px rgba(0,0,0,.25);touch-action:none;cursor:pointer;padding:0}' +
         '.pg-fire:active{transform:scale(.94)}' +
         '.pg-root .pg-stick:not(#pg0):not(#pg1):not(#pg2):not(#pg3):not(#pg4):not(#pg5),' +
         '.pg-root .pg-knob:not(#pg0):not(#pg1):not(#pg2):not(#pg3):not(#pg4):not(#pg5),' +
@@ -359,7 +359,7 @@
     }
 
     // ---- Drawing ----------------------------------------------------------------
-    var SERIF = "'Lexend Giga', 'Segoe UI', sans-serif", SANS = "'Raleway','Helvetica Neue',Arial,sans-serif";
+    var SERIF = "Involve, GoogleSansHe, sans-serif", SANS = "Involve, GoogleSansHe, sans-serif";
 
     function sx(x) { return (x - S.cam.x) * S.zoom + W / 2; }
     function sy(y) { return (y - S.cam.y) * S.zoom + H / 2; }

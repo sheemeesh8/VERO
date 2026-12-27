@@ -11,7 +11,7 @@
 
     var css =
         '.info-footer{border-top:1px solid #eee;background:#fafaf8;color:#6b6b66;' +
-        ' font-family:"Poppins",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}' +
+        ' font-family:Involve, GoogleSansHe, sans-serif;}' +
         '.info-footer .if-inner{max-width:760px;margin:0 auto;padding:40px clamp(20px,5vw,32px) 36px;' +
         ' display:flex;flex-direction:column;gap:22px;}' +
         '.info-footer .if-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}' +

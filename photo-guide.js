@@ -113,7 +113,7 @@
         :host {
             display: block;
             direction: ltr;
-            font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            font-family: Involve, GoogleSansHe, sans-serif;
             color: #1a1a1a;
             --pg-accent: #1c1c1c;
             --pg-line: rgba(0,0,0,0.14);
