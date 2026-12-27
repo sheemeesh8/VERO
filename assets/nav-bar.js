@@ -17,8 +17,6 @@
     //           are mostly the same hanger, so they need their names)
     var BARS = [
         ['.feed-nav:not(#slNav)', '.fn-app:not(.fn-back):not(.fn-cat-item)', 'icons'],
-        ['#saNav', '.sa-tab', 'swap'],
-        ['.area-tabs', '.area-tab', 'swap'],
         ['#slNav', '.feed-nav-tab', 'label']
     ];
 
