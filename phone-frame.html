@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="pf-launch">
+<html lang="en" dir="ltr">
 <head>
     <script src="assets/page-handoff.js?v=20261227i" data-shell></script>
     <script src="assets/product-link.js"></script>
@@ -33,15 +33,6 @@
         navigator.serviceWorker.addEventListener('controllerchange', function () {
           if (pfReloaded || !pfHadWorker) return;
           pfReloaded = true;
-          // Never in the middle of the peacock intro (it would flash up and start again):
-          // wait for it to hand over to the home page.
-          try {
-            var fw = document.getElementById('siteFrame').contentWindow;
-            if (fw && fw.document.documentElement.classList.contains('bi-on')) {
-              fw.addEventListener('vero:hero-in', function () { location.reload(); }, { once: true });
-              return;
-            }
-          } catch (e) {}
           location.reload();
         });
         window.addEventListener('load', function () {
@@ -63,8 +54,6 @@
     <meta property="og:image" content="icon-512.png">
     <meta name="twitter:card" content="summary">
     <title>moravchick — Fashion &amp; Art Marketplace</title>
-    <!-- Intro: the photo on the back of the hang-tag — fetch early so it is ready. -->
-    <link rel="preload" as="image" href="clothing-hero.jpg">
 <link rel="preload" href="assets/fonts/involve.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts/fonts.css?v=20261227a">
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -98,9 +87,6 @@
            colour is a soft warm paper (NOT stark white) so any loading gap between
            pages reads as a calm surface instead of a white flash. */
         :root { --pf-paper: #ffffff; }
-        /* At launch, the intro's grey (as the manifest's background_color, the colour of the
-           app's launch screen), so launch screen → frame → peacock intro is one surface. */
-        html.pf-launch { --pf-paper: #f2f2f2; }
         .screen {
             position: relative;
             width: 100%;
@@ -296,8 +282,8 @@ h3, h4, h5, h6, p,
                     sessionStorage.setItem('vero_healed_209', '1');
                     if (window.caches && caches.keys) {
                         // The site waits for this: were it loading already, the reload below
-                        // would cut the peacock intro off after its first moment (the logo
-                        // flashed up, then the app started again).
+                        // would cut it off after its first moment (the page flashed up, then the
+                        // app started again).
                         window.__pfHoldFrame = true;
                         caches.keys().then(function (keys) {
                             // The background-removal engine (vero-cutout-*) is versioned and
@@ -713,9 +699,8 @@ h3, h4, h5, h6, p,
         }
 
         // ---- When a page has arrived ----
-        // The tab's title, the address (so a refresh stays on this page), the launch grey.
+        // The tab's title, the address (so a refresh stays on this page).
         function afterLoad(f, mode) {
-            document.documentElement.classList.remove('pf-launch');   // the launch grey is for the first page only
             prep(f);
             try {
                 var t = f.contentDocument && f.contentDocument.title;
