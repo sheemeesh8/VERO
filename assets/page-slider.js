@@ -142,10 +142,12 @@
             anims.forEach(function (a) { a.cancel(); }); anims = [];
             if (!native) return frame();
             var N = 60, A = [], B = [], half = (RW + CW) / 2 / (CW + GAP), off = (RW / 2 - REST) / (CW + GAP);
-            for (var k = 0; k <= N; k++) {
-                var s = look(half * (1 - 2 * k / N) + off);
-                A.push({ transform: tCard(s) }); B.push({ transform: tPic(s) });
-            }
+            // (one step falls exactly on the resting place, so the card at rest is at its full size, on whole pixels)
+            for (var k = 0, T = [(1 + off / half) / 2]; k <= N; k++) T.push(k / N);
+            T.sort(function (a, b) { return a - b; }).forEach(function (t) {
+                var s = look(half * (1 - 2 * t) + off);
+                A.push({ offset: t, transform: tCard(s) }); B.push({ offset: t, transform: tPic(s) });
+            });
             try {
                 cards.forEach(function (c) {
                     var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
