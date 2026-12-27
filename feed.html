@@ -573,7 +573,7 @@
     .hm-dkf .hm-dkh-tabs button:not(#a):not(#b):not(#c):not(#d){ font-size:0 !important; letter-spacing:0 !important; color:transparent !important; min-width:56px; height:14px; padding:0 !important; }
     .hm-dkf .hm-dkh-tabs button.on::after{ bottom:-1px !important; height:1.5px !important; }
 </style>
-<link rel="stylesheet" href="assets/look.css?v=20261227p">
+<link rel="stylesheet" href="assets/look.css?v=20261227q">
 </head>
 <body>
 
@@ -762,14 +762,14 @@
 
     <!-- The bar at the foot of the screen. -->
     <nav class="feed-subnav" id="feedSubnav" aria-label="Art or clothing">
-        <!-- Three places: Clothing, the + (add a piece) in the middle, Art. -->
+        <!-- Three places: Clothing, Art, and the + (add a piece) in its dark circle. -->
         <div class="fsn-modes">
             <span class="fsn-ind" aria-hidden="true"></span>
             <button type="button" class="fsn-item" data-mode="fashion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.2V8.1a2.1 2.1 0 1 0-2.1-2.1"/><path d="M12 9.2 3.6 15.4c-1 .8-.5 2.4.8 2.4h15.2c1.3 0 1.8-1.6.8-2.4z"/></svg>Clothing</button>
+            <button type="button" class="fsn-item" data-mode="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><circle cx="9" cy="9.4" r="1.4"/><path d="m4.5 17 4.8-4.4 3.4 3 2.6-2.3 4.2 3.7"/></svg>Art</button>
             <button type="button" class="fsn-add" onclick="openUploadProduct()" aria-label="Add product" title="Add product">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17"/></svg>
             </button>
-            <button type="button" class="fsn-item" data-mode="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><circle cx="9" cy="9.4" r="1.4"/><path d="m4.5 17 4.8-4.4 3.4 3 2.6-2.3 4.2 3.7"/></svg>Art</button>
         </div>
     </nav>
     <main class="hm">
@@ -794,7 +794,14 @@
             <!-- Right after the hero, the pages: New Arrivals, Sale, Winter, Magazine, Events… as cards, the one in
                  front large; tapping it opens the page on that photo (assets/page-slider.js). -->
             <section id="hmPages" aria-label="Explore the shop"></section>
-            <!-- Under the pages: ten pieces, two to a slide, that follow the page in front. -->
+            <!-- The sub-header: Clothing / Art as two halves over one line, and under it the way to add a piece. -->
+            <div class="hm-tabs" id="hmTabs" role="group" aria-label="Clothing or art">
+                <button type="button" data-mode="fashion">Clothing</button>
+                <button type="button" data-mode="art">Art</button>
+                <i aria-hidden="true"></i>
+            </div>
+            <div class="hm-tabs-more"><button type="button" onclick="openUploadProduct()">Add a piece</button></div>
+            <!-- Under it: ten pieces, two to a slide, that follow the page in front. -->
             <section class="hm-rail" id="hmPagesRail" aria-label="Pieces from this page"></section>
 
             <!-- The current collection, two pieces to a slide. -->
@@ -1812,13 +1819,11 @@
         // ----- Art / Clothing sub-header (fixed second header after the hero) --------
         var subnav = document.getElementById('feedSubnav');
         function syncSubnav() {
-            if (!subnav) return;
-            [].slice.call(document.querySelectorAll('.fsn-item, .hm-cw')).forEach(function (b) { b.classList.toggle('on', b.dataset.mode === state.mode); });
-            moveSubnavInd();
+            syncSubnavTo(state.mode);
         }
         function syncSubnavTo(mode) {
             if (!subnav) return;
-            [].slice.call(document.querySelectorAll('.fsn-item, .hm-cw')).forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); });
+            [].slice.call(document.querySelectorAll('.fsn-item, .hm-cw, #hmTabs button')).forEach(function (b) { b.classList.toggle('on', b.dataset.mode === mode); if (b.parentNode.id === 'hmTabs') b.setAttribute('aria-pressed', String(b.dataset.mode === mode)); });
             moveSubnavInd();
         }
         // Slide the black pill under the active label.
@@ -1838,6 +1843,9 @@
             if (b.dataset.mode === state.mode) { if (window.veroHeroStep) veroHeroStep(); return; }   // the one already chosen: from the hero to the pages, from the pages back to the hero
             setFeedMode(b.dataset.mode);
         });
+        // The sub-header under the pages changes the mode too, and the page stays where it is.
+        var tabs = document.getElementById('hmTabs');
+        if (tabs) tabs.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setFeedMode(b.dataset.mode); });
         function placeSubnav() {
             if (!subnav) return;
             var hdr = document.getElementById('siteHeader');
