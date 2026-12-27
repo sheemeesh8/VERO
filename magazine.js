@@ -24,7 +24,7 @@
 
     var CSS = `
     .mag-root {
-        --ink: #111; --paper: #fff; --ground: #F2F2F2; --muted: #6f6b66; --line: #e6e3de; --red: #6e1f2a;
+        --ink: #111; --paper: #fff; --ground: #F2F2F2; --muted: #9a9e93; --line: #e4e4e4; --red: #4f6b44;
         --gut: clamp(16px, 4vw, 56px);
         position: fixed; inset: 0; z-index: 700; background: var(--paper); color: var(--ink);
         overflow-y: auto; overflow-x: hidden; display: none; direction: ltr;
@@ -106,7 +106,7 @@
     /* Over-photo card */
     .mg-po { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 420px;
         height: 100%; color: #fff; overflow: hidden; background: #1b1b1b; }
-    .mg-po .mg-img { position: absolute; inset: 0; background: #d9d6d0; }
+    .mg-po .mg-img { position: absolute; inset: 0; background: #dcdedb; }
     .mg-po .mg-img .mg-glyph { font-size: clamp(90px, 12vw, 160px); padding-bottom: 90px; }
     .mg-po::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0,0,0,.72), rgba(0,0,0,0) 55%); pointer-events: none; }
     .mg-po-in { position: relative; z-index: 1; padding: 22px; }
@@ -118,14 +118,14 @@
     .mg-ps .mg-img { aspect-ratio: 4 / 5; }
     .mg-ps .mg-num { font-size: clamp(56px, 7vw, 96px); line-height: .85; font-weight: 500; }
     .mg-ps h3 { margin: 10px 0 12px; font-size: clamp(26px, 3vw, 42px); line-height: 1.04; font-weight: 500; }
-    .mg-ps p { margin: 0; font-size: 13.5px; line-height: 1.75; color: #3b3935; max-width: 44ch; }
+    .mg-ps p { margin: 0; font-size: 13.5px; line-height: 1.75; color: #5f6259; max-width: 44ch; }
     .mg-specs { list-style: none; padding: 0; margin: 18px 0 0; }
     .mg-specs li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 12px; }
     .mg-specs li span:first-child { font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
     .mg-ps .mg-price { margin-top: 14px; font-size: 17px; }
     /* Sale card */
     .mg-pd { display: flex; flex-direction: column; height: 100%; background: var(--ink); color: var(--paper); padding: 22px; min-height: 380px; }
-    .mg-pd .big { font-size: clamp(64px, 7.5vw, 112px); line-height: .9; font-weight: 500; margin: 10px 0 auto; color: #6e1f2a; }
+    .mg-pd .big { font-size: clamp(64px, 7.5vw, 112px); line-height: .9; font-weight: 500; margin: 10px 0 auto; color: #4f6b44; }
     .mg-pd .mg-img { aspect-ratio: 16 / 10; margin: 16px 0; background: #2a2a2a; }
     .mg-pd h3 { margin: 0 0 6px; font-size: 20px; font-weight: 500; }
     .mg-pd .mg-price s { color: #9a9a9a; }
@@ -144,12 +144,12 @@
     .mg-pl .mg-price { font-size: 12.5px; text-align: right; }
     /* Shop the look */
     .mg-look.noimg, .mg-sf:not(:has(.mg-img)) { grid-template-columns: 1fr; }
-    .mg-cover.noimg { height: auto; min-height: 380px; background: #1b1916; }
+    .mg-cover.noimg { height: auto; min-height: 380px; background: #131313; }
     .mg-look { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(18px, 3vw, 40px); align-items: stretch; }
     .mg-look > .mg-img { min-height: 520px; }
     .mg-look-list { display: flex; flex-direction: column; }
     .mg-look-list h3 { margin: 10px 0 8px; font-size: clamp(26px, 3vw, 40px); font-weight: 500; line-height: 1.05; }
-    .mg-look-list > p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.7; color: #3b3935; }
+    .mg-look-list > p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.7; color: #5f6259; }
     .mg-mini { display: grid; grid-template-columns: 96px 1fr auto; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
     .mg-mini .mg-img { width: 96px; aspect-ratio: 3 / 4; }
     .mg-mini .mg-img .mg-glyph { font-size: 40px; }
@@ -162,7 +162,7 @@
     .mg-sf .mg-img { aspect-ratio: 4 / 5; }
     .mg-sf h3, .mg-sc h3, .mg-st h3 { font-weight: 500; line-height: 1.06; }
     .mg-sf h3 { margin: 12px 0 14px; font-size: clamp(28px, 3.4vw, 50px); }
-    .mg-sf p, .mg-sc p, .mg-st p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.7; color: #3b3935; }
+    .mg-sf p, .mg-sc p, .mg-st p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.7; color: #5f6259; }
     .mg-sc { display: flex; flex-direction: column; cursor: pointer; height: 100%; }
     .mg-sc .mg-img { aspect-ratio: 4 / 3; margin-bottom: 14px; }
     .mg-sc h3 { margin: 8px 0 10px; font-size: clamp(21px, 2.2vw, 28px); }
@@ -213,7 +213,7 @@
     .mg-r-hero { height: min(72vh, 720px); min-height: 320px; }
     .mg-r-head { max-width: 760px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) var(--gut) 0; text-align: center; }
     .mg-r-head h1 { margin: 14px 0 16px; font-size: clamp(34px, 5.4vw, 66px); line-height: 1.02; font-weight: 500; }
-    .mg-r-head .dek { margin: 0 auto 18px; max-width: 46ch; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; color: #3b3935; }
+    .mg-r-head .dek { margin: 0 auto 18px; max-width: 46ch; font-size: clamp(15px, 1.6vw, 18px); line-height: 1.6; color: #5f6259; }
     .mg-r-body { max-width: 680px; margin: 0 auto; padding: 18px var(--gut) 0; }
     .mg-r-body p { font-size: 16.5px; line-height: 1.85; color: #222; margin: 0 0 22px; }
     .mg-r-body > p:first-of-type::first-letter { float: left; font-family: Involve, GoogleSansHe, sans-serif; font-size: 66px; line-height: .82; padding: 6px 10px 0 0; }
@@ -237,7 +237,7 @@
     .mag-pop-card p { font-size: 13.5px; line-height: 1.75; color: #333; margin: 0; }
     .mag-pop-x { position: absolute; top: 12px; right: 14px; border: none; background: none; font-size: 16px; cursor: pointer; }
     .mg-brand { border: 0; background: none; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
-        text-decoration-color: #b9b5ae; font-size: inherit; color: inherit; }
+        text-decoration-color: #cfd6c6; font-size: inherit; color: inherit; }
 
     @media (max-width: 900px) {
         .mg-s3 { grid-column: span 6; } .mg-s4, .mg-s5, .mg-s7 { grid-column: span 6; }

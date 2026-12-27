@@ -47,7 +47,7 @@
 
     window.VeroScrollReveal = function (track, stage, o) {
         o = o || {};
-        var before = o.beforeColor || '#ffffff', after = o.afterColor || '#0f0f0e';
+        var before = o.beforeColor || '#ffffff', after = o.afterColor || '#131313';
         var list = [before].concat((o.gradient || []).slice(0, MAX - 2), [after]);
         var amp = o.waveHeight == null ? 0.6 : o.waveHeight, wid = o.waveWidth == null ? 0.25 : o.waveWidth, pos = o.wavePosition == null ? 0.5 : o.wavePosition;
         var soft = o.softness == null ? 0.38 : o.softness, grain = o.grain == null ? 4 : o.grain, smoothness = o.smoothness == null ? 0.12 : o.smoothness;

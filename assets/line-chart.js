@@ -70,7 +70,7 @@
     // Charts are drawn in ink (the site's one colour). Where a chart shows two directions,
     // "more / above" is the ink and "less / below" a light warm grey (the key under the chart
     // says which is which).
-    var POS = '#16150f', NEG = '#b5b1a9';
+    var POS = '#131313', NEG = '#9a9e93';
     var UP = '<i class="vkey-sw" style="background:' + POS + '"></i>', DOWN = '<i class="vkey-sw" style="background:' + NEG + '"></i>', INK = '<i class="vkey-sw" style="background:' + POS + '"></i>';
     var KEYS = {
         hairline: 'Left is the oldest, right is the newest. Higher means more.',
@@ -157,7 +157,7 @@
 
     window.veroLineChart = function (vals, opts) {
         opts = opts || {};
-        var color = opts.color || '#16150f';
+        var color = opts.color || '#131313';
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); };
         var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.cap || (opts.style === 'range' || opts.style === 'delta' ? 16 : 28));
         var lbl = opts.labels && opts.labels.length === v.length ? opts.labels : null;
@@ -253,7 +253,7 @@
             inner = '<defs><clipPath id="' + id + 'a"><rect x="0" y="-10" width="100" height="' + (by + 10) + '"/></clipPath><clipPath id="' + id + 'b"><rect x="0" y="' + by + '" width="100" height="' + (110 - by) + '"/></clipPath></defs>' +
                 '<g clip-path="url(#' + id + 'a)"><path d="' + area + '" fill="' + POS + '" fill-opacity="0.14"/><path d="' + bd + '" fill="none" stroke="' + POS + '" stroke-width="2"' + NS + '/></g>' +
                 '<g clip-path="url(#' + id + 'b)"><path d="' + area + '" fill="' + NEG + '" fill-opacity="0.14"/><path d="' + bd + '" fill="none" stroke="' + NEG + '" stroke-width="2"' + NS + '/></g>' +
-                '<line x1="0" x2="100" y1="' + by + '" y2="' + by + '" stroke="#8d887e" stroke-width="1" stroke-dasharray="3 4"' + NS + '/>';
+                '<line x1="0" x2="100" y1="' + by + '" y2="' + by + '" stroke="#9a9e93" stroke-width="1" stroke-dasharray="3 4"' + NS + '/>';
             dots = endDot(v[n - 1] >= v[0] ? POS : NEG);
         } else if (style === 'line') {
             var ld = '';
@@ -268,7 +268,7 @@
                 inner += '<line x1="' + xs[i].toFixed(2) + '" x2="' + xs[i].toFixed(2) + '" y1="' + B + '" y2="' + ys[i].toFixed(2) + '" stroke="' + (i === n - 1 ? color : NEG) + '" stroke-width="2"' + NS + ' class="vlc-stem" style="animation-delay:' + (0.1 + i * 0.06).toFixed(2) + 's"/>';
                 if (i < n - 1) dots += '<span class="vlc-dot vlc-dot--mark" style="left:' + xs[i] + '%;top:' + ys[i] + '%;animation-delay:' + (0.4 + i * 0.06).toFixed(2) + 's"></span>';
             }
-            inner += '<line x1="0" x2="100" y1="' + B + '" y2="' + B + '" stroke="#d6d2c8" stroke-width="1"' + NS + '/>';
+            inner += '<line x1="0" x2="100" y1="' + B + '" y2="' + B + '" stroke="#cfd6c6" stroke-width="1"' + NS + '/>';
             dots += endDot(color);
         } else if (style === 'range') {   // floating capsules: each one spans from the previous value to this one
             var rw = 100 / n;
@@ -296,7 +296,7 @@
         } else {   // delta
             var dl = v.map(function (x, k) { return k ? x - v[k - 1] : 0; }), m = Math.max.apply(null, dl.map(Math.abs)) || 1, mid = (T + B) / 2, hh = (B - T) / 2, bw = 100 / n;
             xs = v.map(function (_, k) { return (k + 0.5) * bw; });
-            inner = '<line x1="0" x2="100" y1="' + mid + '" y2="' + mid + '" stroke="#b9b4aa" stroke-width="1"' + NS + '/>';
+            inner = '<line x1="0" x2="100" y1="' + mid + '" y2="' + mid + '" stroke="#cfd6c6" stroke-width="1"' + NS + '/>';
             ys = dl.map(function (x, k) {
                 var h = Math.abs(x) / m * hh, up = x >= 0;
                 if (k) inner += '<rect x="' + (xs[k] - bw * 0.3).toFixed(2) + '" y="' + (up ? mid - h : mid).toFixed(2) + '" width="' + (bw * 0.6).toFixed(2) + '" height="' + Math.max(0.6, h).toFixed(2) + '" fill="' + (up ? POS : NEG) + '" class="vlc-bar ' + (up ? 'is-up' : 'is-down') + '" style="animation-delay:' + (0.15 + k * 0.05).toFixed(2) + 's"/>';
@@ -383,7 +383,7 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
-    var PALETTE = ['#16150f', '#3d3a35', '#5f5b54', '#8a857c', '#b5b1a9', '#dcd9d3'];   // ink → light warm grey
+    var PALETTE = ['#131313', '#5f6259', '#5f6259', '#696c62', '#9a9e93', '#cfd6c6'];   // ink → light warm grey
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function num(x) { return Math.round(x).toLocaleString('en-US'); }
 
@@ -424,7 +424,7 @@
     };
 
     // ---- The other share styles. One ink ramp, largest part darkest; same legend. ----
-    var RAMP = ['#16150f', '#3d3a35', '#5f5b54', '#8a857c', '#b5b1a9', '#dcd9d3'];      // ink → light warm grey, largest part darkest
+    var RAMP = ['#131313', '#5f6259', '#5f6259', '#696c62', '#9a9e93', '#cfd6c6'];      // ink → light warm grey, largest part darkest
     function share(style, items, total, fmt, opts) {
         var col = function (i) { return RAMP[i % RAMP.length]; };
         var pctOf = function (it) { return Math.round(Number(it.value) / total * 100); };
@@ -518,7 +518,7 @@
                        '<span class="vhb-t"><i style="width:' + Math.max(1, x / max * 100).toFixed(1) + '%;animation-delay:' + (i * 0.05).toFixed(2) + 's"></i></span><span class="vhb-v">' + esc(fmt(x)) + '</span></div>';
             }).join('') + '</div>' + (W ? W.key('hbars', opts) : '');
         }
-        var tone = window.veroTrendColor ? window.veroTrendColor(v) : '#16150f';
+        var tone = window.veroTrendColor ? window.veroTrendColor(v) : '#131313';
         var cols = v.map(function (x, i) {
             // The dark column is the newest one, or the tallest with { mark: 'max' } (e.g. weekdays).
             var h = Math.max(2, x / max * 100), last = opts.mark === 'max' ? i === v.indexOf(max) : i === v.length - 1;

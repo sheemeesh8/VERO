@@ -61,22 +61,22 @@
             }
 
             :root[data-vero-tier="free"] {
-                --vero-accent: #1b1916;
+                --vero-accent: #131313;
                 --vero-accent-soft: #e2e2e2;
                 --vero-wash: transparent;
             }
             :root[data-vero-tier="premium"] {
-                --vero-accent: #3d3a35;            /* graphite */
+                --vero-accent: #2f2f2f;            /* graphite */
                 --vero-accent-soft: #F2F2F2;
-                --vero-wash: rgba(22,21,15,.03);
-                --accent-gold: #8a857c;
-                --accent-gold-dark: #3d3a35;
+                --vero-wash: rgba(19,19,19,.03);
+                --accent-gold: #696c62;
+                --accent-gold-dark: #2f2f2f;
             }
             :root[data-vero-tier="luxury"] {
-                --vero-accent: #141210;            /* noir */
+                --vero-accent: #131313;            /* noir */
                 --vero-accent-soft: #F2F2F2;
                 --vero-wash: rgba(20,18,16,.05);
-                --accent-gold: #b5b1a9;            /* light grey on noir */
+                --accent-gold: #9a9e93;            /* light grey on noir */
                 --accent-gold-dark: #8c6d2f;
             }
             /* The yellow DME dot shows on any paid tier, hidden on the base. */
@@ -86,10 +86,10 @@
             #veroPreviewBar{position:fixed;left:0;right:0;bottom:0;z-index:99998;
                 display:flex;align-items:center;justify-content:center;gap:16px;
                 padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
-                background:var(--vero-accent,#1b1916);color:#fff;
+                background:var(--vero-accent,#131313);color:#fff;
                 font-family:Involve, GoogleSansHe, sans-serif;
                 font-size:11px;letter-spacing:1px;box-shadow:0 -6px 20px rgba(0,0,0,.18);}
-            #veroPreviewBar .vpb-dot{width:7px;height:7px;border-radius:50%;background:#16150f;}
+            #veroPreviewBar .vpb-dot{width:7px;height:7px;border-radius:50%;background:#131313;}
             #veroPreviewBar .vpb-lbl{text-transform:uppercase;font-weight:500;}
             #veroPreviewBar .vpb-tier{color:#f1e4c4;}
             #veroPreviewBar a,#veroPreviewBar button{color:#fff;background:none;border:none;
@@ -155,7 +155,7 @@
    ========================================================================== */
 (function () {
     'use strict';
-    var INK = '#16150f';
+    var INK = '#131313';
     var SEL = 'button, input[type="button"], input[type="submit"], [role="button"], a[class*="btn"], a[class*="cta"], a[class*="button"], .view-front, .profile-edit';
     var SKIP_SELF = '[aria-pressed], [aria-selected], [role="tab"], [role="switch"], [role="menuitem"], [class*="chip"], [class*="pill"], [class*="tab"], [class*="switch"], [class*="toggle"], ' +
         '.ev-cb, .ng-btn, .pfx-round, .vs-opt, .vs-nav, .mode-btn, .seg-btn, .set-nav-btn, .icon-btn, .tb-ico, .ph-back, .ph-name, .day, .product-card, .sw, [class*="close"], [class*="back"], [class*="icon"], [class*="heart"], [class*="star"], [class*="size"], [class*="color"], [class*="swatch"], [class*="qty"], [class*="step"], [class*="tile"], [class*="card"], [class*="stat"]';

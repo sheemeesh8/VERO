@@ -117,7 +117,7 @@
             color: #1a1a1a;
             --pg-accent: #1c1c1c;
             --pg-line: rgba(0,0,0,0.14);
-            --pg-muted: #8a857c;
+            --pg-muted: #696c62;
         }
         * { box-sizing: border-box; }
         .pg {
@@ -161,7 +161,7 @@
         .pg-pad { padding: 4px 18px 20px; }
 
         .pg-hero {
-            font-size: 11.5px; line-height: 1.6; color: #45413a;
+            font-size: 11.5px; line-height: 1.6; color: #5f6259;
             background: #faf9f7; border: 1px solid var(--pg-line);
             border-radius: 9px; padding: 12px 14px; margin-bottom: 16px;
         }
@@ -190,7 +190,7 @@
         }
         .pg-slot .dot {
             width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; margin-top: 1px;
-            border: 1.5px dashed #cfccc4; display: grid; place-items: center;
+            border: 1.5px dashed #cfd6c6; display: grid; place-items: center;
             color: #fff;
         }
         .pg-slot .dot svg { width: 13px; height: 13px; fill: none; stroke: #fff;

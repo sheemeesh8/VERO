@@ -35,7 +35,7 @@
         '.vero-footer .vf-inner{max-width:520px;margin:0 auto;padding:64px 26px 30px;' +
         ' display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;}' +
         '.vero-footer .vf-links{display:flex;flex-wrap:wrap;justify-content:center;gap:26px;}' +
-        '.vero-footer .vf-links a{font-size:12px;letter-spacing:.01em;text-transform:none;color:#8f8f8a;' +
+        '.vero-footer .vf-links a{font-size:12px;letter-spacing:.01em;text-transform:none;color:#696c62;' +
         ' text-decoration:none;transition:color .2s;}' +
         '.vero-footer .vf-links a:hover{color:#fff;}' +
         '.vero-footer .vf-socials{display:flex;gap:14px;}' +
@@ -43,7 +43,7 @@
         ' display:grid;place-items:center;color:#e5e5e5;transition:background .2s,color .2s,border-color .2s;}' +
         '.vero-footer .vf-socials a:hover{background:#fff;color:#0a0a0a;border-color:#fff;}' +
         '.vero-footer .vf-socials svg{width:17px;height:17px;}' +
-        '.vero-footer .vf-copy{font-size:11.5px;letter-spacing:.01em;color:#5f5f5b;}';
+        '.vero-footer .vf-copy{font-size:11.5px;letter-spacing:.01em;color:#5f6259;}';
     var style = document.createElement('style');
     style.setAttribute('data-vero-footer', '1');
     style.textContent = css;

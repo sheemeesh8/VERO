@@ -11,10 +11,10 @@
       'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .ph-name,' +
       'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .ph-back,' +
       'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .ph-actions .tb-ico,' +
-      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) :is(.sa-tab,.area-tab,.pf-tab,.stf-tab,.sec-tab):not(.is-active):not(.active) { color:#16150f !important; }' +
-      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) :is(.sa-tab,.area-tab,.pf-tab,.stf-tab,.sec-tab):is(.is-active,.active) { color:#16150f !important; }' +
-      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) :is(.sa-tab,.area-tab,.pf-tab,.stf-tab,.sec-tab)::after { background:#16150f !important; }' +
-      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .ph-back svg, html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .tb-ico svg { stroke:#16150f; }';
+      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) :is(.sa-tab,.area-tab,.pf-tab,.stf-tab,.sec-tab):not(.is-active):not(.active) { color:#131313 !important; }' +
+      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) :is(.sa-tab,.area-tab,.pf-tab,.stf-tab,.sec-tab):is(.is-active,.active) { color:#131313 !important; }' +
+      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) :is(.sa-tab,.area-tab,.pf-tab,.stf-tab,.sec-tab)::after { background:#131313 !important; }' +
+      'html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .ph-back svg, html.hdr-on-light:not(.bars-solid):not(#a):not(#b):not(#c):not(#d):not(#e) .page-header .tb-ico svg { stroke:#131313; }';
     (document.head || document.documentElement).appendChild(css);
 
     var last = '';

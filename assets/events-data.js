@@ -21,10 +21,10 @@
 (function () {
     'use strict';
     var TYPES = {
-        market: { name: 'Market',  plural: 'Markets', color: '#16150f' },
-        fair:   { name: 'Fair',    plural: 'Fairs',   color: '#5f5b54' },
-        meetup: { name: 'Meetup',  plural: 'Meetups', color: '#8a857c' },
-        popup:  { name: 'Pop-up',  plural: 'Pop-ups', color: '#6e1f2a' }
+        market: { name: 'Market',  plural: 'Markets', color: '#131313' },
+        fair:   { name: 'Fair',    plural: 'Fairs',   color: '#5f6259' },
+        meetup: { name: 'Meetup',  plural: 'Meetups', color: '#696c62' },
+        popup:  { name: 'Pop-up',  plural: 'Pop-ups', color: '#6f8f62' }
     };
     var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     var MONF = ['January','February','March','April','May','June','July','August','September','October','November','December'];

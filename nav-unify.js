@@ -40,7 +40,7 @@
             + 'margin-left:auto;margin-right:auto;flex-wrap:nowrap!important;box-shadow:0 6px 26px rgba(0,0,0,0.18);}',
         '.set-nav::-webkit-scrollbar,.stf-tabs::-webkit-scrollbar,.vinbox-tabs::-webkit-scrollbar{display:none;}',
         '.set-nav-btn,.stf-tab,.vinbox-tab{position:relative;z-index:1;flex:none;border:none!important;'
-            + 'background:transparent!important;color:#b5b5b0!important;letter-spacing:.01em;text-transform:none;'
+            + 'background:transparent!important;color:#cfd6c6!important;letter-spacing:.01em;text-transform:none;'
             + 'white-space:nowrap;cursor:pointer;transition:color .2s;}',
         '.set-nav-btn:hover,.stf-tab:hover,.vinbox-tab:hover{color:#fff!important;}',
         '.set-nav-btn.is-active,.stf-tab.is-active,.vinbox-tab.active{'

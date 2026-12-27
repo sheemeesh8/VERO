@@ -63,7 +63,7 @@
         var o = document.createElement('div'), i = document.createElement('img');
         o.className = 'pgs-fly'; o.setAttribute('aria-hidden', 'true'); o.setAttribute('data-no-motion', '');
         var base = 'position:fixed;left:0;top:0;margin:0;padding:0;border:0;max-width:none;transform-origin:0 0;will-change:transform;pointer-events:none;';
-        o.style.cssText = base + 'width:' + S[2] + 'px;height:' + S[3] + 'px;overflow:hidden;z-index:2147483200;contain:strict;background:' + (d.c || '#1b1a17');
+        o.style.cssText = base + 'width:' + S[2] + 'px;height:' + S[3] + 'px;overflow:hidden;z-index:2147483200;contain:strict;background:' + (d.c || '#131313');
         i.alt = ''; i.decoding = 'sync'; i.draggable = false; i.src = d.img;
         i.style.cssText = base + 'position:absolute;width:' + B[2] + 'px;height:' + B[3] + 'px;object-fit:fill;' + (d.lq ? 'background:url(' + d.lq + ') 0 0/100% 100% no-repeat;' : '');
         o.appendChild(i);

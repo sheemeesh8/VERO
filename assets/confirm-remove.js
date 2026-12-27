@@ -4,16 +4,16 @@
     'use strict';
     var css = document.createElement('style');
     css.textContent =
-        '.crm{position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;background:rgba(22,21,15,.38);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}' +
+        '.crm{position:fixed;inset:0;z-index:99999;display:flex;align-items:flex-end;justify-content:center;background:rgba(19,19,19,.38);opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s}' +
         '.crm.show{opacity:1;visibility:visible;transition-delay:0s}' +
-        '.crm-box{width:100%;max-width:520px;background:#fff;padding:26px 24px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(24px);transition:transform .35s cubic-bezier(.22,1,.36,1);font-family:Involve, GoogleSansHe, sans-serif;color:#16150f;text-align:center}' +
+        '.crm-box{width:100%;max-width:520px;background:#fff;padding:26px 24px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(24px);transition:transform .35s cubic-bezier(.22,1,.36,1);font-family:Involve, GoogleSansHe, sans-serif;color:#131313;text-align:center}' +
         '.crm.show .crm-box{transform:none}' +
         '.crm-t{margin:0 0 6px;font-size:18px;font-weight:300}' +
-        '.crm-p{margin:0 0 22px;font-size:12px;line-height:1.6;color:#6f6b62}' +
+        '.crm-p{margin:0 0 22px;font-size:12px;line-height:1.6;color:#696c62}' +
         '.crm-row{display:flex;justify-content:center;gap:34px}' +
-        '.crm-row button{appearance:none;background:none;border:0;border-radius:0;padding:6px 2px;font:500 12px Involve, GoogleSansHe, sans-serif;letter-spacing:.01em;text-transform:none;color:#16150f;cursor:pointer;position:relative}' +
-        '.crm-row button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:#16150f}' +
-        '.crm-row button.go{color:#6e1f2a}.crm-row button.go::after{background:#6e1f2a}';
+        '.crm-row button{appearance:none;background:none;border:0;border-radius:0;padding:6px 2px;font:500 12px Involve, GoogleSansHe, sans-serif;letter-spacing:.01em;text-transform:none;color:#131313;cursor:pointer;position:relative}' +
+        '.crm-row button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1.5px;background:#131313}' +
+        '.crm-row button.go{color:#4f6b44}.crm-row button.go::after{background:#6f8f62}';
     document.head.appendChild(css);
     var el, pending = null;
     function build() {

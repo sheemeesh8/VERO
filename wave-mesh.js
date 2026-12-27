@@ -4,7 +4,7 @@
  * its host. Three colours: [ground, ink, accent] — the ground fills the canvas,
  * the lines are drawn in the ink and lean toward the accent where the waves rise.
  *
- *   WaveMesh.mount(hostEl, { colors: ['#f3efe6', '#1b1a17', '#2f5fd0'], crests: false,
+ *   WaveMesh.mount(hostEl, { colors: ['#f5f5f4', '#131313', '#2f5fd0'], crests: false,
  *                            horizon: 0.38 })
  *
  * `crests: true` adds a short bright tick on each wave top. The canvas pauses
@@ -23,7 +23,7 @@
     function mount(host, opts) {
         if (!host || host.__waveMesh) return host && host.__waveMesh;
         opts = opts || {};
-        var colors = opts.colors || ['#f3efe6', '#1b1a17', '#2f5fd0'];
+        var colors = opts.colors || ['#f5f5f4', '#131313', '#2f5fd0'];
         var ground = colors[0], ink = hex(colors[1]), accent = hex(colors[2] || colors[1]);
         var crests = !!opts.crests;
         var horizon = opts.horizon == null ? 0.38 : opts.horizon;   // share of the height above the mesh

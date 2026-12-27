@@ -101,7 +101,7 @@
     // Pencil FAB
     var fab = el('button', [
         'position:fixed;left:16px;bottom:88px;z-index:2147483000;width:52px;height:52px;border-radius:50%;',
-        'border:none;cursor:pointer;background:#1b1916;color:#fff;font-size:22px;line-height:1;',
+        'border:none;cursor:pointer;background:#131313;color:#fff;font-size:22px;line-height:1;',
         'box-shadow:0 6px 20px rgba(0,0,0,.28);display:flex;align-items:center;justify-content:center;',
         'transition:transform .15s,background .15s;'
     ].join(''), '✎');
@@ -131,7 +131,7 @@
     ].join(''));
     panel.setAttribute('data-em', '1');
     panel.innerHTML =
-        '<div style="background:#fff;color:#1b1916;width:min(680px,92vw);max-height:84vh;border-radius:10px;' +
+        '<div style="background:#fff;color:#131313;width:min(680px,92vw);max-height:84vh;border-radius:10px;' +
         'display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)">' +
           '<div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #eee">' +
             '<b style="font-size:15px">ייצוא שינויים</b>' +
@@ -145,7 +145,7 @@
 
     // Popover toolbar for a selected element
     var pop = el('div', [
-        'position:fixed;z-index:2147483001;display:none;background:#1b1916;color:#fff;border-radius:8px;',
+        'position:fixed;z-index:2147483001;display:none;background:#131313;color:#fff;border-radius:8px;',
         'padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.35);direction:rtl;',
         "font-family:Involve, GoogleSansHe, sans-serif;font-size:12px;gap:4px;flex-wrap:wrap;max-width:300px;"
     ].join(''));
@@ -247,7 +247,7 @@
     // Floating "done" hint shown during a move/resize session.
     var hint = el('div', [
         'position:fixed;left:50%;bottom:150px;transform:translateX(-50%);z-index:2147483002;',
-        'display:none;align-items:center;gap:10px;background:#1b1916;color:#fff;border-radius:999px;',
+        'display:none;align-items:center;gap:10px;background:#131313;color:#fff;border-radius:999px;',
         'padding:8px 10px 8px 16px;box-shadow:0 8px 24px rgba(0,0,0,.4);direction:rtl;',
         "font-family:Involve, GoogleSansHe, sans-serif;font-size:12px;white-space:nowrap;"
     ].join(''));
@@ -269,7 +269,7 @@
 
     function showHint(label) {
         hint.innerHTML = '<span>' + label + '</span>' +
-            '<button data-em="1" id="emSessDone" style="all:unset;cursor:pointer;padding:6px 14px;background:#fff;color:#1b1916;border-radius:999px;font-weight:600">✓ סיום</button>';
+            '<button data-em="1" id="emSessDone" style="all:unset;cursor:pointer;padding:6px 14px;background:#fff;color:#131313;border-radius:999px;font-weight:600">✓ סיום</button>';
         hint.style.display = 'flex';
         hint.querySelector('#emSessDone').addEventListener('click', function (e) { e.stopPropagation(); endSession(); });
     }
@@ -516,7 +516,7 @@
         endSession();
         document.body.classList.remove('vero-em-active');
         bar.style.display = 'none'; hidePop();
-        fab.style.background = '#1b1916'; fab.textContent = '✎';
+        fab.style.background = '#131313'; fab.textContent = '✎';
     }
 
     /* ---------- boot ---------- */

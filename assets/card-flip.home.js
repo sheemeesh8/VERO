@@ -46,7 +46,7 @@
         '.cf-back .cf-b.dk{background:#111;color:#fff;}' +
         '.cf-back .cf-b svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;}' +
         '.cf-back .cf-b.on svg{fill:currentColor;}' +
-        '.cf-back .cf-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;background:none;color:#6b665c;font-size:18px;line-height:1;cursor:pointer;}' +
+        '.cf-back .cf-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;background:none;color:#5f6259;font-size:18px;line-height:1;cursor:pointer;}' +
         '.cf-back .cf-msg{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:6px;animation:cfMsg .45s cubic-bezier(.22,1,.36,1) backwards;}' +
         '.cf-back .cf-msg svg{width:26px;height:26px;fill:none;stroke:#111;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}' +
         '.cf-back .cf-msg span{font:300 11px/1.5 Involve, GoogleSansHe, sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#111;}' +
