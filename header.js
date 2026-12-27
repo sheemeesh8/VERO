@@ -163,11 +163,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         #siteHeader .hdr-left-stack {
             display: flex; flex-direction: column; align-items: center; gap: 8px;
         }
-        /* Peacock mark in the centre column, sized to match the icon row. */
+        /* The logo in the centre column. */
         #siteHeader .header-container > .header-right { grid-column: 3; }
-        #siteHeader .logo-peacock-wrap { grid-column: 2; justify-self: center; position: static;
+        #siteHeader .logo-wrap { grid-column: 2; justify-self: center; position: static;
             left: auto !important; padding: 0; min-width: 0; display: flex; align-items: center; cursor: pointer; }
-        #siteHeader .logo .logo-peacock { height: 34px; width: auto; }
         /* "Menu" / "Search" text buttons on the left, à la couture navigation. */
         #siteHeader .hdr-textbtn {
             display: inline-flex; align-items: center; gap: 9px;
@@ -1132,10 +1131,6 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vd-e .vero-drawer-head { padding-bottom: 14px; margin-bottom: 4px; border-bottom: 0; }
         .vero-drawer.vd-e .vd-logo:not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 500 !important; letter-spacing: .01em !important; text-transform: none !important; }
         .vd-e .vd-logo { font-size: 14px; line-height: 1.1; color: #1b1916; text-decoration: none; padding-left: 2px; }
-        /* The menu's logo is the swan (no lettering), in black. */
-        .vd-e .vd-logo.vd-logo-mark { display: block; width: 50px; height: 38px; font-size: 0; padding: 0; background-color: #000;
-            -webkit-mask: url('assets/brand/swan-mark.png?v=1') left center / contain no-repeat;
-                    mask: url('assets/brand/swan-mark.png?v=1') left center / contain no-repeat; }
         .vd-e .vero-drawer-close { margin: 0 -4px 0 0; }
         .vd-e .vero-drawer-close svg { width: 20px; height: 20px; }
         .vd-e .vero-drawer-close:hover { transform: none; }
@@ -1606,7 +1601,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             flex: 0 1 auto !important; order: 0 !important; width: auto !important;
             justify-content: flex-start !important; min-width: 0 !important;
         }
-        #siteHeader .hdr-b .logo-peacock-wrap:not(#z) {
+        #siteHeader .hdr-b .logo-wrap:not(#z) {
             grid-column: auto !important; justify-self: auto !important;
             position: static !important; left: auto !important; text-decoration: none !important;
         }
@@ -1621,16 +1616,6 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
            stands as tall as the drawn part of the 20px icons. Never a synthesised (faux) bold. */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z):not(#z) { font-size: 15.75px !important; font-weight: 500 !important;
             font-synthesis: none !important; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-        /* The logo is the engraved swan (assets/brand/swan-mark.png), drawn as a mask
-           filled with currentColor, so it takes the wordmark's colour wherever the
-           header changes it (dark on light, white over a photo). */
-        #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { display: block; width: 46px; height: 35px; font-size: 0 !important;
-            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);   /* the swan glides a touch forward under the finger */
-            --oak: #000; background-color: currentColor; text-decoration: none !important;   /* black on light pages (not the oak green); white over photos as before */
-            -webkit-mask: url('assets/brand/swan-mark.png?v=1') center / contain no-repeat;
-                    mask: url('assets/brand/swan-mark.png?v=1') center / contain no-repeat; }
-        #siteHeader .logo:hover .logo-mark:not(#z):not(#z):not(#z):not(#z) { transform: translateX(3px); }
-        @media (prefers-reduced-motion: reduce) { #siteHeader .logo .logo-mark:not(#z):not(#z):not(#z):not(#z) { transition: none; } }
         /* The header logo is the Moravchick script signature, black on light pages
            (white over photos, as set above). */
         #siteHeader .logo .logo-script:not(#z):not(#z):not(#z) { --oak: #000; }
@@ -1699,7 +1684,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
                         <line x1="3" y1="17" x2="21" y2="17"></line>
                     </svg>
                 </a>
-                <a class="logo logo-peacock-wrap" href="index.html" aria-label="moravchick — home">
+                <a class="logo logo-wrap" href="index.html" aria-label="moravchick — home">
                     <span class="logo-script" aria-hidden="true">Moravchick</span>
                 </a>
             </div>

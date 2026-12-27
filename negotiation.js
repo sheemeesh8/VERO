@@ -140,7 +140,7 @@
     var ART = {
         'Wool coat':      { name: 'Blue Twist',          cover: 'assets/hero/art-sculpture.jpg' },
         'Raw denim':      { name: 'Red Sun, Sea',        cover: 'assets/hero/art-canvas.jpg' },
-        'Silk scarf':     { name: 'Swans at Dusk',       cover: 'assets/hero/hero-art-poster.jpg' },
+        'Silk scarf':     { name: 'The Horseman',        cover: 'assets/hero/hero-art-poster.jpg?v=2' },
         'Leather tote':   { name: 'Console with Figure', cover: 'assets/hero/home-art.jpg' },
         'Linen shirt':    { name: 'Blue Vase',           cover: 'assets/hero/art-home.jpg' },
         'Vintage blazer': { name: 'Twist, Light Study',  cover: 'assets/hero/art-sculpture-light.jpg' },
@@ -151,6 +151,8 @@
         var hit = false;
         list.forEach(function (n) {
             var a = n.demo && n.item && !n.item.cover && ART.hasOwnProperty(n.item.name) && ART[n.item.name];
+            // The picture under this cover has changed: a sample saved with the old one takes the new one and its name.
+            if (!a && n.demo && n.item && /hero-art-poster\.jpg$/.test(n.item.cover || '')) a = ART['Silk scarf'];
             if (a) { n.item.name = a.name; n.item.cover = a.cover; n.item.icon = '🖼️'; hit = true; }
         });
         return hit;
