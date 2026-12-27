@@ -12,8 +12,8 @@
     if (document.documentElement.classList.contains('embed')) return;   // in the personal area: its own hero
     var kind = document.body.getAttribute('data-list') === 'wishlist' ? 'wishlist' : 'cart';
     var C = {
-        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair.jpg?v=20261227a',     rail: 'You may also like' },
-        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair.jpg?v=20261227a', rail: 'You may also like' }
+        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair.jpg?v=20261227b',     rail: 'You may also like' },
+        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair.jpg?v=20261227b', rail: 'You may also like' }
     }[kind];
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var items = [];

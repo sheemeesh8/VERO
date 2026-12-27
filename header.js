@@ -2350,9 +2350,9 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
     // picture, the name under it), then pieces picked for you, by category (the mode's own).
     // The demo shops' profile pictures (the same photos the events page uses for its hosts).
     const VS_SELLER_PICS = {
-        'Vintage Vault': 'assets/hero/rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
-        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/rail-unisex.jpg',
-        'Sole Society': 'assets/hero/rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
+        'Vintage Vault': 'assets/hero/event-rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
+        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/event-rail-unisex.jpg',
+        'Sole Society': 'assets/hero/event-rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
         'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg'
     };
     const VS_ART_CATS = ['Furniture', 'Lighting', 'Ceramics', 'Wall Art', 'Mirrors', 'Rugs', 'Sculpture', 'Textiles'];
