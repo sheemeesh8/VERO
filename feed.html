@@ -415,10 +415,10 @@
         .feed-subnav.is-hero { opacity: 0; pointer-events: none; }
     </style>
     <!-- The home core: hero, search line, pieces, category index, sale (assets/home.css). -->
-    <link rel="stylesheet" href="assets/home.css?v=20261227i">
+    <link rel="stylesheet" href="assets/home.css?v=20261227j">
     <link rel="stylesheet" href="assets/week-strip.css?v=20261227i">
     <link rel="stylesheet" href="assets/event-cal.css?v=20261227i">
-    <link rel="stylesheet" href="assets/page-slider.css?v=20261227m"><script src="assets/scroll-gradient-reveal.js?v=15"></script>
+    <link rel="stylesheet" href="assets/page-slider.css?v=20261227n"><script src="assets/scroll-gradient-reveal.js?v=15"></script>
     <link rel="stylesheet" href="assets/event-day.css?v=20261227i">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=20261227i">
     <link rel="stylesheet" href="assets/site-font.css?v=20261227r">
@@ -573,7 +573,7 @@
     .hm-dkf .hm-dkh-tabs button:not(#a):not(#b):not(#c):not(#d){ font-size:0 !important; letter-spacing:0 !important; color:transparent !important; min-width:56px; height:14px; padding:0 !important; }
     .hm-dkf .hm-dkh-tabs button.on::after{ bottom:-1px !important; height:1.5px !important; }
 </style>
-<link rel="stylesheet" href="assets/look.css?v=20261227r">
+<link rel="stylesheet" href="assets/look.css?v=20261227s">
 </head>
 <body>
 
@@ -747,11 +747,12 @@
 
     <!-- The bar at the foot of the screen. -->
     <nav class="feed-subnav" id="feedSubnav" aria-label="Art or clothing">
-        <!-- Three places: Clothing, Art, and the + (add a piece) in its dark circle. -->
+        <!-- Four places: Clothing, Art, the search, and the + (add a piece) in its dark circle. -->
         <div class="fsn-modes">
             <span class="fsn-ind" aria-hidden="true"></span>
             <button type="button" class="fsn-item" data-mode="fashion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9.2V8.1a2.1 2.1 0 1 0-2.1-2.1"/><path d="M12 9.2 3.6 15.4c-1 .8-.5 2.4.8 2.4h15.2c1.3 0 1.8-1.6.8-2.4z"/></svg>Clothing</button>
             <button type="button" class="fsn-item" data-mode="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><circle cx="9" cy="9.4" r="1.4"/><path d="m4.5 17 4.8-4.4 3.4 3 2.6-2.3 4.2 3.7"/></svg>Art</button>
+            <button type="button" class="fsn-item" data-act="search" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m20.2 20.2-4.6-4.6"/></svg>Search</button>
             <button type="button" class="fsn-add" onclick="openUploadProduct()" aria-label="Add product" title="Add product">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17"/></svg>
             </button>
@@ -776,8 +777,10 @@
                  (with their six); then under every section a slider and six product cards —
                  the calendar (the newest pieces), Sales (the pieces on sale), then
                  blocks of a promoted slider and six (buildBlocks). -->
-            <!-- Right after the hero, the pages: New Arrivals, Sale, Winter, Magazine, Events… as cards, the one in
-                 front large; tapping it opens the page on that photo (assets/page-slider.js). -->
+            <!-- Right after the hero, a slider of bare pieces: only the piece, its name and price (buildPicks). -->
+            <section class="hm-picks" id="hmPicks" aria-label="Pieces picked for you"></section>
+            <!-- Then the pages: New Arrivals, Sale, Winter, Magazine, Events… as large photos, the one in
+                 the middle in front; tapping it opens the page on that photo (assets/page-slider.js). -->
             <section id="hmPages" aria-label="Explore the shop"></section>
             <!-- Under the pages: ten pieces, two to a slide, that follow the page in front. -->
             <section class="hm-rail" id="hmPagesRail" aria-label="Pieces from this page"></section>
@@ -865,7 +868,7 @@
     <script src="assets/seg-digits.js?v=1"></script>
     <script src="assets/week-strip.js?v=1"></script>
     <script src="assets/event-cal.js?v=2"></script>
-    <script src="assets/page-slider.js?v=20261227m"></script>
+    <script src="assets/page-slider.js?v=20261227n"></script>
     <script src="assets/event-day.js?v=6"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261227j" defer></script>
@@ -1312,6 +1315,23 @@
             var art = (state.mode === 'art');
             return VC.onSale().filter(function (p) { return art ? isArt(p) : !isArt(p); });
         }
+        // ----- The slider of bare pieces under the hero: one of each kind in turn (a coat, a dress, shoes…), the newest of it first ------
+        function buildPicks() {
+            var el = document.getElementById('hmPicks'); if (!el) return;
+            var kinds = {}, order = [], out = [];
+            modeList().slice().sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); }).forEach(function (p) {
+                var k = String(p.category || '').toLowerCase(); if (!kinds[k]) { kinds[k] = []; order.push(k); } kinds[k].push(p);
+            });
+            for (var n = 0, more = true; more && out.length < 12; n++) { more = false; order.forEach(function (k) { if (kinds[k][n] && out.length < 12) { out.push(kinds[k][n]); more = true; } }); }
+            el.innerHTML = out.map(function (p) {
+                var d = p._d || VC.discountOf(p._raw);
+                return '<a class="hm-pick" href="' + esc(hrefOf(p, d)) + '"><span class="hm-pick-img">' +
+                    (p.cover ? '<img src="' + esc(p.cover) + '" alt="" loading="lazy">' : '<span aria-hidden="true">' + esc(p.icon || '🛍️') + '</span>') + '</span>' +
+                    '<span class="hm-pick-name">' + esc(p.name) + '</span>' +
+                    '<span class="hm-pick-price">' + (d && d.onSale ? '<s>' + money(d.original) + '</s>' + money(d.price) : money(VC.toNum(p.price))) + '</span></a>';
+            }).join('');
+            el.hidden = !out.length; el.scrollLeft = 0;
+        }
         // ----- The slider under the pages: ten pieces that follow the page in front ------
         function pagePick(url) {
             var m = /[?&]cat=([^&]+)/.exec(url || ''), cat = m ? decodeURIComponent(m[1]) : '', art = (state.mode === 'art'), out = [];
@@ -1541,7 +1561,7 @@
         }
         var TAIL_PROMO = 6, TAIL_PIECES = 10, TAIL_MAX = 30, tailIO = null;
 
-        function buildAll() { buildHero(); buildCats(); buildPieces(); buildSale(); buildBlocks(); if (window.__pagesRailReset) window.__pagesRailReset(); syncSubnav(); playCurrent(); }
+        function buildAll() { buildHero(); buildPicks(); buildCats(); buildPieces(); buildSale(); buildBlocks(); if (window.__pagesRailReset) window.__pagesRailReset(); syncSubnav(); playCurrent(); }
 
         // ----- Results: search, the sale, everything ------------------------
         var input = document.getElementById('feedSearchInput');
@@ -1817,6 +1837,7 @@
         if (subnav) subnav.addEventListener('click', function (e) {
             var b = e.target.closest ? e.target.closest('.fsn-item') : null;
             if (!b) return;
+            if (b.dataset.act === 'search') { if (window.veroOpenSearchPage) veroOpenSearchPage(); return; }
             closeResults();
             if (b.dataset.mode === state.mode) { if (window.veroHeroStep) veroHeroStep(); return; }   // the one already chosen: from the hero to the pages, from the pages back to the hero
             setFeedMode(b.dataset.mode);
@@ -2707,7 +2728,7 @@
     document.addEventListener('vero:hero-cover', sync);
 })();
 (function heroToFeed() {
-    // From the hero to the feed, on a phone: one swipe down ends with "Explore" right under the header, however
+    // From the hero to the feed, on a phone: one swipe down ends with the slider of pieces right under the header, however
     // hard it was, and a swipe that would have left the page halfway goes on to the nearer end of its way.
     // Only a finger or a wheel is caught, never the page's own scrolls.
     var root = document.documentElement, sheet = document.querySelector('main.hm'); if (!sheet) return;
@@ -2715,7 +2736,7 @@
     var swipe = null, finger = false, at = null, settle = 0, rest = scrollY, still = 0;   // rest: where the page last stood
     function headEnd() { var h = document.getElementById('siteHeader'); return h ? h.getBoundingClientRect().bottom : 0; }
     function place() {
-        var h = document.querySelector('#hmPages .pgs-h');
+        var h = document.getElementById('hmPicks');
         if (!h || !h.offsetParent) return 0;
         for (var y = 0, e = h; e; e = e.offsetParent) y += e.offsetTop;      // where it lies, whatever is still moving into place
         return Math.round(y - headEnd() - 8);
