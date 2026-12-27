@@ -3179,6 +3179,9 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         set('drawerWishBadge', count('vero_wishlist'));
     }
 
+    // Back on a page the browser (or the app's frame) kept: the counts as they are now.
+    window.addEventListener('pageshow', function (e) { if (e.persisted) { try { updateBadgesFromStorage(); } catch (_) {} } });
+
     // ---- Cart / Wishlist dropdown (opened by tapping the header cart icon) ----
     window.veroCloseCartMenu = function () {
         const menu = document.getElementById('cartMenu');

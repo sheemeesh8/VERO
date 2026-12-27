@@ -6,7 +6,7 @@
     <script src="assets/biz-account.js?v=1"></script>
     <script src="assets/sells.js?v=1"></script>
     <meta charset="UTF-8">
-<script src="assets/motion.js?v=10"></script>
+<script src="assets/motion.js?v=20261227d"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Phone-only presentation: opened as a top-level window this page hands off to
          phone-frame.html, which reloads it inside a phone-width iframe. Inside that
@@ -3416,7 +3416,7 @@ h3, h4, h5, h6, p,
                     localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
                     // Refresh the profile preview under the tabs so it shows the new cover.
                     const fr = document.getElementById('frontPreview');
-                    if (fr) try { fr.contentWindow.location.reload(); } catch (x) { fr.src = fr.src; }
+                    if (window.veroFrontRefresh) window.veroFrontRefresh(); else if (fr) try { fr.contentWindow.location.reload(); } catch (x) { fr.src = fr.src; }
                     paint(URL.createObjectURL(blob));
                 } catch (err) {
                     alert('We couldn\'t save the image. Try again or a different photo.');
@@ -4837,6 +4837,7 @@ h3, h4, h5, h6, p,
     <script src="nav-icons.js" defer></script>
     <script src="nav-unify.js" defer></script>
 <script src="assets/line-icons.js"></script>
+    <script src="assets/frame-swap.js?v=20261227d"></script>
     <script>
     /* Size the profile preview frame to the height it reports, and refresh it
        when the settings are saved or the tab comes back into view. */
@@ -4844,6 +4845,7 @@ h3, h4, h5, h6, p,
         var fr = document.getElementById('frontPreview');
         if (!fr) return;
         window.addEventListener('message', function (e) {
+            if (fr.__next && e.source === fr.__next.contentWindow && e.data && e.data.type === 'pfx-embed-height') fr.__next.__h = e.data.height;   // the copy still unseen
             if (e.source === fr.contentWindow && e.data && e.data.type === 'pfx-embed-height') { fr.style.height = e.data.height + 'px'; if (typeof fit === 'function') fit(); }
         });
         // Full screen width, running right up to the top of the screen: the header and
@@ -4867,8 +4869,10 @@ h3, h4, h5, h6, p,
         setTimeout(fit, 400); setTimeout(fit, 1500);
         var base = fr.getAttribute('src');
         var t = null;
-        function refresh() { clearTimeout(t); t = setTimeout(function () { fr.src = base + '&_ts=' + Date.now(); }, 700); }
-        window.addEventListener('storage', refresh);
+        function refresh() { clearTimeout(t); t = setTimeout(function () { veroFrameSwap(fr, base + '&_ts=' + Date.now(), function (n) { fr = n; if (n.__h) n.style.height = n.__h + 'px'; n.addEventListener('load', fit); fit(); }); }, 700); }
+        window.veroFrontRefresh = refresh;
+        // Only for what the preview shows: the embedded pages write to the storage too, on every visit.
+        window.addEventListener('storage', function (e) { if (!e.key || (e.oldValue !== e.newValue && /profile|buyer|seller|store|cover|avatar|banner|config|tier|settings|social|biz/i.test(e.key) && !/seeded|^vero_active|^veroEditorReset/.test(e.key))) refresh(); });
         document.addEventListener('change', function (e) { if (!fr.contains(e.target)) refresh(); }, true);
         document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
     })();
