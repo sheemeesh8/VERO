@@ -192,7 +192,7 @@
 
     /* Foot */
     .mg-foot { margin-top: clamp(50px, 8vw, 110px); border-top: 1px solid var(--ink); padding: 34px var(--gut) 60px; text-align: center; }
-    .mg-foot .mg-mark { display: block; width: 92px; height: 92px; margin: -12px auto; background: url('icon-192.png?v=12') center / contain no-repeat; mix-blend-mode: multiply; }
+    .mg-foot .mg-mark { display: block; width: 200px; height: 23px; margin: 18px auto 22px; background: #131313; -webkit-mask: url('assets/brand/moravchick.svg?v=1') center / contain no-repeat; mask: url('assets/brand/moravchick.svg?v=1') center / contain no-repeat; }
     .mg-foot p { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
     .mg-empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--muted); font-size: 13px; }
 
