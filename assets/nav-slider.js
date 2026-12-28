@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------
    moravchick — the bar at the foot of a personal area (the buyer's
-   profile and the store area) as a slider: three tabs at a time. An
+   profile and the store area) as a slider: four tabs at a time. An
    arrow on each side shows that there is more that way; a tap on it
-   moves three on, a swipe moves freely and always rests on whole tabs.
+   moves on by a whole view, a swipe moves freely and always rests on whole tabs.
 
      var show = veroNavSlider(bar)   wraps the bar's tabs
      show(tab, smooth)               brings a tab to the middle

@@ -2428,7 +2428,20 @@ h3, h4, h5, h6, p,
         .edit-media[hidden] { display: none; }
         .edit-media button { flex: 1; padding: 12px; cursor: pointer; background: #f2f2f0; color: #111; border: 0; font-size: 13px; font-weight: 600; font-family: inherit; }
         .profile-edit[hidden] { display: none !important; }
-        .view-front svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        /* Social links: one row, a name and a chevron; tapping it opens the fields under it. */
+        .profile-socials { border-block: 1px solid #e4e3df; }
+        html:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5):not(#b6):not(#b7) .soc-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 66px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
+            color: #131313; font-family: Involve, GoogleSansHe, sans-serif; font-size: 15px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .is-open > .soc-row > span { font-weight: 600; }
+        .soc-row svg { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s cubic-bezier(.22,1,.36,1); }
+        .is-open > .soc-row svg { transform: rotate(180deg); }
+        .soc-body { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .4s cubic-bezier(.22,1,.36,1), visibility 0s .4s; }
+        .is-open > .soc-body { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+        .soc-body > div { min-height: 0; overflow: hidden; }
+        @media (prefers-reduced-motion: reduce) { .soc-body, .soc-row svg { transition: none; } }
+        /* Each button is as wide as its words, so its short line stands right under their middle. */
+        .front-actions { justify-content: space-around; }
+        html:not(#b1):not(#b2):not(#b3):not(#b4):not(#b5):not(#b6):not(#b7) .front-actions > * { flex: 0 1 auto !important; justify-content: center !important; }
     </style>
     <style id="no-area-hero">
         #storeBgPreview:not(#zz), .page-cover:not(#zz) { display: none !important; }
@@ -2451,7 +2464,7 @@ h3, h4, h5, h6, p,
 <link rel="stylesheet" href="assets/area-headings.css?v=20261227a">
 <link rel="stylesheet" href="assets/area-look/hero-editorial.css?v=20261228a"><link rel="stylesheet" href="assets/area-look/choice-tabs.css?v=20261228a">
 <link rel="stylesheet" href="assets/area-look/look.css?v=20261228a">
-<link rel="stylesheet" href="assets/nav-slider.css?v=20261227a">
+<link rel="stylesheet" href="assets/nav-slider.css?v=20261228a">
 </head>
 <body>
     <!-- Shared page header (assets/page-header.css): title left, back arrow right. -->
@@ -2560,7 +2573,7 @@ h3, h4, h5, h6, p,
                 <h2 class="ps-title">Profile Settings</h2>
                 <iframe class="front-preview" id="frontPreview" src="buyer-profile.html?embed=hero" title="Your profile" scrolling="no" loading="eager"></iframe>
                 <div class="front-actions">
-                    <a class="view-front" href="buyer-profile.html">Show my full website<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+                    <a class="view-front" href="buyer-profile.html">Show my full website</a>
                     <button type="button" class="edit-front" id="editFront" aria-expanded="false" aria-controls="profileEdit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L18.5 9.5a2.12 2.12 0 0 0-3-3L5 17v3Z"/><path d="M13.5 6.5l4 4"/></svg><span>Edit</span></button>
                 </div>
                 <div class="edit-media" id="editMedia" hidden>
@@ -4435,7 +4448,7 @@ h3, h4, h5, h6, p,
 
     <!-- ===== Personal-area tabs: fold the five menu rectangles into this page ===== -->
     <script src="assets/tab-slide.js?v=2"></script>
-    <script src="assets/nav-slider.js?v=20261227a"></script>
+    <script src="assets/nav-slider.js?v=20261228a"></script>
     <script>
     (function areaTabs() {
         // Works in both modes. In seller mode the tabs mirror the seller hub
@@ -4516,7 +4529,7 @@ h3, h4, h5, h6, p,
         ind.className = 'area-ind';
         bar.insertBefore(ind, bar.firstChild);
         document.body.appendChild(bar);
-        // Three tabs at a time, with arrows to the rest (assets/nav-slider.js).
+        // Four tabs at a time, with arrows to the rest (assets/nav-slider.js).
         const showTab = window.veroNavSlider ? veroNavSlider(bar) : null;
 
         // While a chat is open inside the chats iframe, hide the personal-area nav
@@ -4894,7 +4907,7 @@ h3, h4, h5, h6, p,
         while (start && start.nextSibling) panel.appendChild(start.nextSibling);
         host.appendChild(panel);
         if (!panel) return;
-        // The social links stay out of the fold, open under the buttons as before.
+        // The social links stay out of the fold: a row of their own under the buttons, opened by a tap (as the rows in Settings).
         var socH = Array.prototype.filter.call(panel.querySelectorAll('.ar-h'), function (h) { return /social/i.test(h.textContent); })[0];
         if (socH) {
             var soc = document.createElement('div');
@@ -4907,6 +4920,14 @@ h3, h4, h5, h6, p,
                 n = next;
             }
             host.insertBefore(soc, panel);
+            var row = document.createElement('button'), body = document.createElement('div'), inner = document.createElement('div');
+            row.type = 'button'; row.className = 'soc-row'; row.setAttribute('aria-expanded', 'false'); row.setAttribute('aria-controls', 'socBody');
+            row.innerHTML = '<span>Social links</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+            body.className = 'soc-body'; body.id = 'socBody'; body.appendChild(inner);
+            socH.remove();
+            while (soc.firstChild) inner.appendChild(soc.firstChild);
+            soc.appendChild(row); soc.appendChild(body);
+            row.addEventListener('click', function () { row.setAttribute('aria-expanded', soc.classList.toggle('is-open') ? 'true' : 'false'); });
         }
         panel.hidden = true;
         btn.addEventListener('click', function () {
