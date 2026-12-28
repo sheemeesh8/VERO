@@ -31,12 +31,11 @@
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' }
     ];
-    // Art & Home: its four kinds of pieces, the magazine, then all the rest as the slide of black bars.
+    // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of black bars.
     var PAGES_ART = [
         { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg', url: 'category.html?cat=interiors' },
-        { t: 'Ceramics', e: 'Shaped by hand', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=ceramics' },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=art-sale', bars: [
             { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
