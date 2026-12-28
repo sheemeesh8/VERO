@@ -25,7 +25,7 @@
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
             { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
             { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
-            { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
+            { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine' },
             { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
         ] },
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
@@ -36,7 +36,7 @@
         { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg?v=2', url: 'category.html?cat=interiors' },
-        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
+        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-art-magazine.jpg', url: 'category.html?cat=magazine' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=art-sale', bars: [
             { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
             { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
