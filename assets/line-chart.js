@@ -115,10 +115,17 @@
         };
     }
 
-    // The chart's colour follows its overall trend: a least-squares line through
-    // every point, as a share of the series' typical size. Rising ≥ 10% over the
-    // period → green; falling ≥ 10% → red; anything between (sideways) → blue.
-    var TREND = { up: POS, flat: POS, down: POS };   // one ink whatever the trend; the trend chip says the direction
+    // The colour of a chart says how it changed: green for more, an orange that leans to green for the same,
+    // red for less (assets/chart-card.css). The change is the one its percent chip shows; a chart without a chip
+    // takes opts.chg, or its newest value against the one before. It is counted in whole percents, like the chip.
+    window.veroChange = function (cur, prev) {
+        if (!(prev > 0)) return cur > 0 ? 'up' : 'flat';
+        var pc = Math.round((cur - prev) / prev * 100);
+        return pc > 0 ? 'up' : pc < 0 ? 'down' : 'flat';
+    };
+    function changeOf(v, opts) { return opts.chg || window.veroChange(v[v.length - 1], v[v.length - 2]); }
+
+    // The overall direction in words, for a screen reader: a least-squares line through every point.
     function trendOf(v) {
         var n = v.length; if (n < 2) return 'flat';
         var mx = (n - 1) / 2, my = v.reduce(function (s, x) { return s + x; }, 0) / n, num = 0, den = 0;
@@ -127,18 +134,16 @@
         var change = (num / den) * (n - 1) / size;
         return change >= 0.1 ? 'up' : change <= -0.1 ? 'down' : 'flat';
     }
-    window.veroTrendColor = function (vals) { return TREND[trendOf(vals || [])]; };
 
     window.veroLineChart = function (vals, opts) {
         opts = opts || {};
-        var color = opts.color || '#16150f';
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); };
         var v = group((vals || []).map(function (x) { return Number(x) || 0; }), opts.group, opts.cap || (opts.style === 'range' || opts.style === 'delta' ? 16 : 28));
         var lbl = opts.labels && opts.labels.length === v.length ? opts.labels : null;
         var n = v.length;
         if (!n) return '<div class="vlc"></div>';
         var trend = trendOf(v);
-        color = TREND[trend];   // always the chart ink
+        opts = Object.assign({}, opts, { chg: changeOf(v, opts) });
         // Calm set: a trend over time is always the same filled line; only "change
         // against the period before" keeps its up / down bars. The older variants
         // (hairlines, dots, lollipop, heat, step, baseline, marker line) all read as that line.
@@ -163,20 +168,20 @@
         var ys = v.map(function (x) { return B - (x - lo) / span * (B - T); }), marks = '', svg = '', i;
         var box = function (cls, inner) { return '<svg class="vlc-svg ' + cls + '" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + inner + '</svg>'; };
         if (change) {
-            for (i = 1; i < n; i++) marks += '<span class="vlc-cap' + (v[i] < v[i - 1] ? ' down' : '') + '" style="left:' + xs[i].toFixed(2) + '%;top:' + Math.min(ys[i - 1], ys[i]).toFixed(2) + '%;height:' +
+            for (i = 1; i < n; i++) marks += '<span class="vlc-cap' + (v[i] < v[i - 1] ? ' down' : v[i] === v[i - 1] ? ' same' : '') + '" style="left:' + xs[i].toFixed(2) + '%;top:' + Math.min(ys[i - 1], ys[i]).toFixed(2) + '%;height:' +
                 Math.max(3.5, Math.abs(ys[i] - ys[i - 1])).toFixed(2) + '%;animation-delay:' + (0.1 + i * 0.05).toFixed(2) + 's"></span>';
         } else {
             var cy = curve(xs, ys), d = '', steps = Math.max(60, n * 8), id = 'vg' + Math.random().toString(36).slice(2, 8);
             for (i = 0; i <= steps; i++) { var x = 3 + i / steps * 94; d += (i ? ' L' : 'M') + x.toFixed(2) + ',' + cy(x).toFixed(2); }
-            svg = box('vlc-wash', '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".3"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>' +
+            svg = box('vlc-wash', '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
                       '<path d="' + d + ' L97,100 L3,100 Z" fill="url(#' + id + ')"/>') +
-                  box('vlc-glow', '<path d="' + d + '" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>');
+                  box('vlc-glow', '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>');
             marks = '<span class="vlc-pt vlc-end" style="left:' + xs[n - 1] + '%;top:' + ys[n - 1] + '%"></span>';
         }
         var data = { y: ys.map(function (y) { return +y.toFixed(3); }), x: xs.map(function (x) { return +x.toFixed(3); }), t: v.map(function (x) { return fmt(x); }), l: lbl };
         var axis = opts.axis ? '<div class="vlc-x">' + opts.axis.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div>' : '';
-        return sayFor(v, lbl, fmt, opts) + (change ? '<p class="vkey"><i class="vkey-sw"></i>Up<i class="vkey-sw down"></i>Down from the one before</p>' : '') +
-            '<div class="vlc vlc-s vlc-dark trend-' + trend + '"' + remember(v, lbl, fmt, opts) + ' role="img" aria-label="' +
+        return sayFor(v, lbl, fmt, opts) + (change ? '<p class="vkey"><i class="vkey-sw"></i>Up' + (v.some(function (x, k) { return k && x === v[k - 1]; }) ? '<i class="vkey-sw same"></i>The same' : '') + '<i class="vkey-sw down"></i>Down from the one before</p>' : '') +
+            '<div class="vlc vlc-s vlc-dark trend-' + trend + ' chg-' + opts.chg + '"' + remember(v, lbl, fmt, opts) + ' role="img" aria-label="' +
             esc('Chart, ' + n + ' points, from ' + fmt(v[0]) + ' to ' + fmt(v[n - 1]) + ', trend ' + (trend === 'up' ? 'rising' : trend === 'down' ? 'falling' : 'sideways')) + '" data-vlc="' + esc(JSON.stringify(data)) + '">' +
             svg + marks + '<div class="vlc-hover"><i class="vlc-vline"></i><i class="vlc-hdot"></i><span class="vlc-tip"></span></div></div>' + axis;
     }
@@ -300,7 +305,7 @@
                 'animation-delay:' + (i * 0.05).toFixed(2) + 's"></span>' +
                 (opts.labels ? '<span class="vbr-lbl">' + esc(opts.labels[i] || '') + '</span>' : '') + '</div>';
         }).join('');
-        return bsay + '<div class="vbr"' + tag + ' role="img" aria-label="' + esc('Bar chart, ' + v.length + ' bars, latest ' + fmt(v[v.length - 1])) + '">' + cols + '</div>' + (W ? W.key(opts.mark === 'max' ? 'barsmax' : 'bars', opts) : '');
+        return bsay + '<div class="vbr' + (opts.mark === 'max' ? '' : ' chg-' + (opts.chg || window.veroChange(v[v.length - 1], v[v.length - 2]))) + '"' + tag + ' role="img" aria-label="' + esc('Bar chart, ' + v.length + ' bars, latest ' + fmt(v[v.length - 1])) + '">' + cols + '</div>' + (W ? W.key(opts.mark === 'max' ? 'barsmax' : 'bars', opts) : '');
     };
 })();
 

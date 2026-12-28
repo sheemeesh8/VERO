@@ -225,8 +225,8 @@ h3, h4, h5, h6, p,
     <link rel="stylesheet" href="assets/area-look/page-header.css?v=20261228a">
     <script src="assets/page-header.js?v=20261227a"></script>
     <!-- Every time-series graph: one edge-to-edge line chart (assets/line-chart.*). -->
-    <link rel="stylesheet" href="assets/line-chart.css?v=20261227i"><link rel="stylesheet" href="assets/chart-card.css?v=20261228a">
-    <script src="assets/line-chart.js?v=20261228b"></script>
+    <link rel="stylesheet" href="assets/line-chart.css?v=20261227i"><link rel="stylesheet" href="assets/chart-card.css?v=20261228b">
+    <script src="assets/line-chart.js?v=20261228c"></script>
     <style id="dash-rhythm">
         /* One even gap between every section of the dashboard, and no pager dots. */
         :root { --dash-gap: 44px; }
@@ -529,12 +529,11 @@ h3, h4, h5, h6, p,
         const xLabels = labels => labels.map(l => '<span>' + l + '</span>').join('');
         // Monthly series as a line, oldest → newest (left → right).
         const fineCols = (vals, color, fmt) => veroLineChart(vals, { color: color, format: fmt, style: 'barcode' });
-        const trendPill = (el, cur, prev, goodDown) => {
-            if (prev <= 0) { el.textContent = '—'; return; }
-            const diff = Math.round(((cur - prev) / prev) * 100);
-            const rising = diff >= 0;
-            el.textContent = (rising ? '▲ ' : '▼ ') + Math.abs(diff) + '%';
-            el.classList.add((goodDown ? !rising : rising) ? 'up' : 'down');
+        const trendPill = (el, cur, prev) => {
+            const chg = veroChange(cur, prev);   // up, flat or down: the graph under it takes its colour from this class
+            el.classList.remove('up', 'flat', 'down'); el.classList.add(chg);
+            if (prev <= 0) { el.textContent = cur > 0 ? '▲ New' : '—'; return; }
+            el.textContent = { up: '▲ ', flat: '', down: '▼ ' }[chg] + Math.abs(Math.round(((cur - prev) / prev) * 100)) + '%';
         };
 
         // Buyer profile → welcome line.
@@ -629,17 +628,17 @@ h3, h4, h5, h6, p,
         document.getElementById('cumChart').innerHTML   = veroLineChart(cumulative, { format: nis, labels: labels, style: 'dotmatrix', level: true });
         document.getElementById('cumX').innerHTML       = xLabels(labels);
         document.getElementById('itemsChart').innerHTML = veroLineChart(monthCounts, { labels: labels, axis: labels, style: 'lollipop' });
-        trendPill(document.getElementById('cumTrend'),   monthSums[L],   (monthSums[L - 1] || 0), false);
-        trendPill(document.getElementById('itemsTrend'), monthCounts[L], (monthCounts[L - 1] || 0), false);
+        trendPill(document.getElementById('cumTrend'),   monthSums[L],   (monthSums[L - 1] || 0));
+        trendPill(document.getElementById('itemsTrend'), monthCounts[L], (monthCounts[L - 1] || 0));
 
         // ---- Added charts: change per month, months against January, spend by weekday. ----
         (function moreCharts() {
             document.getElementById('momChart').innerHTML = veroLineChart(monthSums, { format: nis, labels: labels, style: 'delta' });
             document.getElementById('momX').innerHTML = xLabels(labels);
-            trendPill(document.getElementById('momTrend'), monthSums[L], (monthSums[L - 1] || 0), false);
+            trendPill(document.getElementById('momTrend'), monthSums[L], (monthSums[L - 1] || 0));
             document.getElementById('baseChart').innerHTML = veroLineChart(monthSums, { format: nis, labels: labels, style: 'range' });
             document.getElementById('baseX').innerHTML = xLabels(labels);
-            trendPill(document.getElementById('baseTrend'), monthSums[L], monthSums[0], false);
+            trendPill(document.getElementById('baseTrend'), monthSums[L], monthSums[0]);
             const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], byDay = [0, 0, 0, 0, 0, 0, 0];
             items.forEach(it => { byDay[new Date(tsOf(it)).getDay()] += priceOf(it); });
             document.getElementById('wdayChart').innerHTML = veroLineChart(byDay, { format: nis, labels: DAYS, axis: DAYS, style: 'heat' });
@@ -653,7 +652,7 @@ h3, h4, h5, h6, p,
             const avg = buckets.map((bk, i) => monthCounts[i] ? bk.sum / monthCounts[i] : 0);
             document.getElementById('avgChart').innerHTML = veroLineChart(avg, { format: nis, labels: labels, style: 'range' });
             document.getElementById('avgX').innerHTML = xLabels(labels);
-            trendPill(document.getElementById('avgTrend'), avg[L], (avg[L - 1] || 0), false);
+            trendPill(document.getElementById('avgTrend'), avg[L], (avg[L - 1] || 0));
             const paid = items.map(priceOf).filter(v => v > 0);
             const el = document.getElementById('avgStats');
             if (el) el.innerHTML = [[nis(count ? total / count : 0), 'Overall'], [nis(avg[L]), 'This month'],
@@ -794,7 +793,13 @@ h3, h4, h5, h6, p,
             var seedf = function (i) { var x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
 
             // The range's daily totals as a line, oldest → newest.
-            function fineLine(vals, names) { return veroLineChart(vals, { format: nis, style: 'barcode', labels: names }); }
+            function fineLine(vals, names, chg) { return veroLineChart(vals, { format: nis, style: 'barcode', labels: names, chg: chg }); }
+            // What was spent on the same days of the week, month or year before the range.
+            function lastTime(kind, data) {
+                var back = function (d) { return kind === 'Week' ? new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7) : kind === 'Month' ? new Date(d.getFullYear(), d.getMonth() - 1, d.getDate()) : new Date(d.getFullYear() - 1, d.getMonth(), d.getDate()); };
+                var first = new Date(now.getTime() - (data.n - 1) * DAY), from = back(first).getTime(), to = Math.min(back(now).getTime() + DAY, sod(first));
+                return sumBetween(from, to);
+            }
 
             // Build one daily bucket per day in the range (oldest → newest, today last).
             // Week = the last 7 days, Month = the 1st → today, Year = 1 January → today.
@@ -834,11 +839,12 @@ h3, h4, h5, h6, p,
                         return Math.round(60 + 120 * Math.abs(Math.sin(t * Math.PI * 3)) + 90 * seedf(i + 1) + t * 70);
                     });
                 }
-                plot.innerHTML = fineLine(data.vals, kind === 'Week' ? data.vals.map(function (_, i) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(now.getTime() - (data.n - 1 - i) * DAY).getDay()]; }) : null);   // day names for the pie view
+                var sum = data.vals.reduce(function (s, v) { return s + v; }, 0), was = lastTime(kind, data), chg = veroChange(sum, was);
+                plot.innerHTML = fineLine(data.vals, kind === 'Week' ? data.vals.map(function (_, i) { return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(now.getTime() - (data.n - 1 - i) * DAY).getDay()]; }) : null, chg);   // day names for the pie view
                 xEl.innerHTML = data.labels.map(function (l) { return '<span>' + l + '</span>'; }).join('');
                 rangeEl.textContent = kind;
-                totalEl.textContent = nis(data.vals.reduce(function (s, v) { return s + v; }, 0));
-                subEl.textContent = 'Total spend · ' + kind.toLowerCase();
+                totalEl.textContent = nis(sum);
+                subEl.textContent = 'Total spend · ' + kind.toLowerCase() + (was > 0 ? ' · ' + { up: '▲ ', flat: '', down: '▼ ' }[chg] + Math.abs(Math.round((sum - was) / was * 100)) + '%' : '');
                 for (var i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === idx);
             }
             function go(dir) { idx = (idx + dir + kinds.length) % kinds.length; render(); }
