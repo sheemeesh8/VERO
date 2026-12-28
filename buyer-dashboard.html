@@ -225,8 +225,8 @@ h3, h4, h5, h6, p,
     <link rel="stylesheet" href="assets/area-look/page-header.css?v=20261228a">
     <script src="assets/page-header.js?v=20261227a"></script>
     <!-- Every time-series graph: one edge-to-edge line chart (assets/line-chart.*). -->
-    <link rel="stylesheet" href="assets/line-chart.css?v=20261227i"><link rel="stylesheet" href="assets/chart-card.css?v=20261228b">
-    <script src="assets/line-chart.js?v=20261228c"></script>
+    <link rel="stylesheet" href="assets/line-chart.css?v=20261227i"><link rel="stylesheet" href="assets/chart-card.css?v=20261228d">
+    <script src="assets/line-chart.js?v=20261228d"></script>
     <style id="dash-rhythm">
         /* One even gap between every section of the dashboard, and no pager dots. */
         :root { --dash-gap: 44px; }
@@ -611,7 +611,7 @@ h3, h4, h5, h6, p,
             buckets.push({ label: MONTHS[d.getMonth()], sum: sumBetween(start, end) });
         }
         const maxBucket = Math.max(1, ...buckets.map(b => b.sum));
-        document.getElementById('bars').innerHTML = veroBars(buckets.map(b => b.sum), { format: nis, labels: buckets.map(b => b.label) });
+        document.getElementById('bars').innerHTML = veroLineChart(buckets.map(b => b.sum), { format: nis, labels: buckets.map(b => b.label), axis: buckets.map(b => b.label) });
 
         // ---- Time trends: cumulative spend + items-per-month lines. ----
         const monthCounts = [];
@@ -719,29 +719,29 @@ h3, h4, h5, h6, p,
         })();
 
         // ---- Spend by seller (top). ----
-        const bySeller = {};
-        items.forEach(it => {
-            const s = it.seller || 'Other';
-            bySeller[s] = (bySeller[s] || 0) + priceOf(it);
+        const nItems = n => Math.round(n) + (Math.round(n) === 1 ? ' item' : ' items');
+        // What a part held by the end of each month of the year, up to all of it today.
+        const byThen = (part, worth) => labels.map((_, i) => {
+            const end = i === L ? Infinity : new Date(now.getFullYear(), i + 1, 1).getTime();
+            return part.filter(it => tsOf(it) < end).reduce((t, it) => t + worth(it), 0);
         });
-        const sellers = Object.entries(bySeller).sort((a, b) => b[1] - a[1]).slice(0, 5);
-        const sellerEl = document.getElementById('sellerList');
-        const restSpend = total - sellers.reduce((t, x) => t + x[1], 0);
-        if (restSpend > 0) sellers.push(['Other', restSpend]);
-        sellerEl.innerHTML = veroDonut(sellers.map(([name, sum]) => ({ label: name, value: sum })), { format: nis, centerLabel: 'Spent', style: 'donut' });
+        // A line for each of the five biggest sellers, and one for all the others together.
+        const sellerLines = worth => {
+            const of = it => it.seller || 'Other', sum = {};
+            items.forEach(it => { sum[of(it)] = (sum[of(it)] || 0) + worth(it); });
+            const top = Object.entries(sum).filter(x => x[0] !== 'Other').sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
+            return top.concat('Other').map(name => byThen(items.filter(it => name === 'Other' ? top.indexOf(of(it)) < 0 : of(it) === name), worth)).map((over, k) => ({ label: top[k] || 'Other', value: over[L], over: over }));
+        };
+        document.getElementById('sellerList').innerHTML = veroShares(sellerLines(priceOf), { format: nis, labels: labels, whole: 'Spent' });
+        document.getElementById('sellerWaffle').innerHTML = veroShares(sellerLines(qtyOf), { format: nItems, labels: labels });
 
-        // ---- More share charts: spend by price range (split bar), purchases per seller (squares). ----
-        (function shareCharts() {
+        // ---- Spend by price range. ----
+        (function priceRanges() {
             const bands = [['Under ₪150', 0, 150], ['₪150–250', 150, 250], ['₪250–350', 250, 350], ['₪350 and up', 350, Infinity]];
-            document.getElementById('priceSplit').innerHTML = veroDonut(bands.map(([label, lo, hi]) => ({ label: label,
-                value: items.filter(it => { const p = parseFloat(it.price) || 0; return p >= lo && p < hi; }).reduce((s, it) => s + priceOf(it), 0) })),
-                { format: nis, style: 'split' });
-            const cnt = {};
-            items.forEach(it => { const s = it.seller || 'Other'; cnt[s] = (cnt[s] || 0) + qtyOf(it); });
-            const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]), head = top.slice(0, 5), restN = top.slice(5).reduce((t, x) => t + x[1], 0);
-            if (restN > 0) head.push(['Other', restN]);
-            document.getElementById('sellerWaffle').innerHTML = veroDonut(head.map(([label, n]) => ({ label: label, value: n })),
-                { format: n => Math.round(n) + (Math.round(n) === 1 ? ' item' : ' items'), style: 'waffle' });
+            document.getElementById('priceSplit').innerHTML = veroShares(bands.map(([label, lo, hi]) => {
+                const over = byThen(items.filter(it => { const p = parseFloat(it.price) || 0; return p >= lo && p < hi; }), priceOf);
+                return { label: label, value: over[L], over: over };
+            }), { format: nis, labels: labels });
         })();
 
         // ---- Recent purchases. ----
