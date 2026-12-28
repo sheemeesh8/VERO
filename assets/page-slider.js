@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------
-   moravchick — the pages slider (home): New Arrivals, Sale, Winter,
-   Magazine, Events… each as its page's photo, the one in the middle large,
-   its neighbours smaller at the sides behind frosted glass; the page's name in
-   large type over the photo's corner.
+   moravchick — the pages slider (home): Women, Men, Winter, Donations…
+   each as its page's photo, the one in the middle large, its neighbours smaller
+   at the sides behind frosted glass, on the same bottom line; the page's name in
+   large type over the photo's corner. One slide is four black bars, a page on each.
 
    Swiping: the sizes, the glass and the drift of the photos are tied to the
    rail's own scroll (a ViewTimeline), so the browser moves them with the finger
@@ -15,18 +15,21 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
+    // Clothing: the genders, the collection, one slide of four black bars (a page on each), then Donations and Events.
     var PAGES_FASHION = [
-        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
         { t: 'Women', e: 'For her', img: 'assets/hero/slide-gender-women.jpg', url: 'category.html?cat=women' },
         { t: 'Men', e: 'For him', img: 'assets/hero/slide-gender-men.jpg', url: 'category.html?cat=men' },
         { t: 'Unisex', e: 'For everyone', img: 'assets/hero/slide-gender-unisex.jpg', url: 'category.html?cat=unisex' },
         { t: 'Kids', e: 'For the little ones', img: 'assets/hero/slide-gender-kids.jpg', url: 'category.html?cat=kids' },
-        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
         { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
-        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
-        { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' },
+        { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
+            { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
+            { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
+            { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
+            { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
+        ] },
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
-        { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
+        { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' }
     ];
     // Art & Home shows its own pages in the same cards (new, sale, then the shop's rooms, last the plans); the cards it has no page for are put away.
     var PAGES_ART = [
@@ -84,9 +87,10 @@
     window.VeroPageSlider = function (el) {
         if (!el) return;
         var PAGES = (isArt() ? PAGES_ART : PAGES_FASHION).slice();
+        function photos(l) { return l.filter(function (p) { return !p.bars; }).length; }
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
-            '<div class="pgs-rail" role="list">' + (PAGES_FASHION.length > PAGES_ART.length ? PAGES_FASHION : PAGES_ART).map(function (p, i) {
+            '<div class="pgs-rail" role="list">' + PAGES_FASHION.concat(PAGES_ART).slice(0, Math.max(photos(PAGES_FASHION), photos(PAGES_ART))).map(function (p, i) {
                 return '<a class="pgs-c" role="listitem" data-i="' + i + '" draggable="false"><span class="pgs-pic"><img alt="" decoding="async" draggable="false"><canvas class="pgs-soft" width="1" height="1"></canvas></span><span class="pgs-frost" aria-hidden="true"></span></a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><button type="button" class="pgs-go"></button></div>';
@@ -95,9 +99,24 @@
         var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(function (c) {
             return { el: c, pic: c.querySelector('.pgs-pic'), img: c.querySelector('img'), soft: c.querySelector('.pgs-soft'), frost: c.querySelector('.pgs-frost') };
         });
-        // The cards in use: as many as the mode has pages.
+        // The slide of black bars: a link on each. At the side it is plain black, its words covered.
+        var BARS = null;
+        function barsCard(p) {
+            if (BARS) return BARS;
+            var d = document.createElement('div'); d.className = 'pgs-c pgs-bars has'; d.setAttribute('role', 'listitem'); d.setAttribute('aria-label', p.t);
+            d.innerHTML = p.bars.map(function (q, k) {
+                return '<a class="pgs-bar" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b></span><em aria-hidden="true">&rarr;</em></a>';
+            }).join('') + '<div class="pgs-soft" aria-hidden="true">' + p.bars.map(function () { return '<i></i>'; }).join('') + '</div>';
+            return (BARS = { el: d, soft: d.querySelector('.pgs-soft') });
+        }
+        // The cards in use, in the mode's order: a photo card for every page, the bars where they stand.
         var cards;
-        function deal() { cards = ALL.slice(0, PAGES.length); ALL.forEach(function (c, i) { c.el.style.display = i < PAGES.length ? '' : 'none'; }); }
+        function deal() {
+            var n = 0;
+            cards = PAGES.map(function (p) { return p.bars ? barsCard(p) : ALL[n++]; });
+            ALL.concat(BARS || []).forEach(function (c) { if (cards.indexOf(c) < 0) c.el.remove(); });
+            cards.forEach(function (c, i) { c.el.dataset.i = i; rail.appendChild(c.el); });
+        }
         deal();
         var cur = -1, want = 0, opening = false;
 
@@ -105,7 +124,7 @@
         var warm = false;                                                    // fetched when the slider is a couple of screens away
         function fill() {
             cards.forEach(function (c, i) {
-                var p = PAGES[i];
+                var p = PAGES[i]; if (p.bars) return;
                 c.el.setAttribute('href', dest(p)); c.el.setAttribute('aria-label', p.t);
                 var m = c.el.querySelector('.pgs-dme');
                 if (p.dme && !m) { m = document.createElement('span'); m.className = 'pgs-dme'; m.setAttribute('aria-hidden', 'true'); c.el.appendChild(m); }
@@ -114,7 +133,7 @@
             });
         }
         function load(i) {
-            var c = cards[i], p = PAGES[i];
+            var c = cards[i], p = PAGES[i]; if (p.bars) return;
             if (c.img.getAttribute('src') === p.img && c.soft.width > 1) return;
             var n = new Image(); n.src = p.img;
             // shown only once decoded: a photo never paints in halves, and a switch of mode never shows an empty card
@@ -144,7 +163,7 @@
             try {
                 cards.forEach(function (c) {
                     var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
-                    anims.push(c.el.animate(A, o), c.pic.animate(B, o), c.soft.animate(C, o), c.frost.animate(C, o));
+                    [[c.el, A], [c.pic, B], [c.soft, C], [c.frost, C]].forEach(function (x) { if (x[0]) anims.push(x[0].animate(x[1], o)); });
                 });
             } catch (e) { anims.forEach(function (a) { a.cancel(); }); anims = []; native = false; frame(); }
         }
@@ -157,7 +176,8 @@
                 var mid = rail.scrollLeft + RW / 2;
                 cards.forEach(function (c, i) {
                     var s = look((CX[i] - mid) / (CW + GAP));
-                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op; c.pic.style.transform = tPic(s); c.soft.style.opacity = c.frost.style.opacity = s.glass;
+                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op; c.soft.style.opacity = s.glass;
+                    if (c.pic) { c.pic.style.transform = tPic(s); c.frost.style.opacity = s.glass; }
                 });
             }
             setCap(best());
@@ -176,7 +196,7 @@
                 // Tell the feed which page is in front, so the pieces slider under it can follow.
                 window.__pgsCur = p.url; try { window.dispatchEvent(new CustomEvent('vero:page', { detail: { i: i, url: p.url, t: p.t } })); } catch (e) {}
                 num.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
-                goBtn.textContent = p.t + ' \u2192';
+                goBtn.textContent = p.t + ' \u2192'; goBtn.style.visibility = p.bars ? 'hidden' : '';
             }
             $('.pgs-e').textContent = p.e; $('.pgs-t').textContent = p.t; cap.classList.remove('out');
             ready();
@@ -195,7 +215,7 @@
             clearTimeout(readyT);
             readyT = setTimeout(function () {
                 if (!near || cur < 0) return;
-                var u = dest(PAGES[cur]); if (asked[u]) return; asked[u] = 1;
+                var u = dest(PAGES[cur].bars ? PAGES[cur].bars[0] : PAGES[cur]); if (asked[u]) return; asked[u] = 1;
                 try { if (framed && window.parent.__pfPeek) return void window.parent.__pfPeek(u); } catch (e) {}
                 if (framed) return;
                 var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; document.head.appendChild(l);
@@ -234,7 +254,7 @@
         // Made on the finger's touch, so it is decoded by the time the tap lands.
         var pre = null;
         function prepare(i) {
-            var c = cards[i], p = PAGES[i]; if (!FLY || reduce || !c.img.naturalWidth || (pre && pre.p === p)) return;
+            var c = cards[i], p = PAGES[i]; if (!FLY || reduce || p.bars || !c.img.naturalWidth || (pre && pre.p === p)) return;
             var s = softOf(p, c.img) || {}, ar = c.img.naturalWidth / c.img.naturalHeight;
             pre = { p: p, ar: ar, s: s, L: FLY.layer({ img: p.img, ar: ar, c: s.c, lq: s.lq }) };
             pre.ok = pre.L.img.decode ? pre.L.img.decode().catch(function () {}) : Promise.resolve();
@@ -342,7 +362,8 @@
             if (opening) return;
             var i = +c.dataset.i;
             if (i !== best()) slide(i);
-            else open(i);
+            else if (!PAGES[i].bars) open(i);
+            else { var b = e.target.closest('.pgs-bar'); if (b) { keepPlace(i); location.href = dest(PAGES[i].bars[+b.dataset.k]); } }
         });
         goBtn.addEventListener('click', function () { if (cur >= 0) open(cur); });
 
@@ -361,7 +382,7 @@
             // its photo is there from the first frame: a tiny copy of it at once, the photo itself as soon as the cache gives it
             var fc = cards[at];
             if (from.lq) fc.el.style.setProperty('--ph', 'url(' + from.lq + ')');
-            fc.img.decoding = 'sync'; fc.img.src = PAGES[at].img; fc.el.classList.add('has', 'now');
+            if (fc.img) { fc.img.decoding = 'sync'; fc.img.src = PAGES[at].img; fc.el.classList.add('has', 'now'); }
             warmUp(); jump(at);
         } else frame();
         if (window.__pgsHome) {
