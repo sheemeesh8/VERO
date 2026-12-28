@@ -2435,6 +2435,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         const input = document.getElementById('vspInput');
         vs.q = q; vs.limit = VS_PAGE;
         if (input && input.value !== q) input.value = q;
+        document.dispatchEvent(new CustomEvent('vero:searchtext', { detail: q }));   // for the search row in the home page's bar
         vsRender();
         const page = document.getElementById('veroSearchPage');
         if (page) page.scrollTop = 0;
@@ -2516,6 +2517,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         input.value = '';
         vsRender();
         vsEnsureData(vsRender);
+        page.classList.toggle('docked', !!(opts && opts.dock));   // under the home bar's own search row (assets/bar-search.js)
         void page.offsetWidth;                 // so the fade-in runs from the hidden state
         page.classList.add('open');
         page.setAttribute('aria-hidden', 'false');
@@ -2529,6 +2531,13 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             if (opts && opts.q) { input.value = opts.q; input.dispatchEvent(new Event('input')); }   // carry what was typed
             // No automatic focus: the keyboard comes up only when the field is tapped.
         }
+    };
+    // Words to start a search from: the recent ones, then the trending.
+    window.veroSearchWords = function () {
+        const all = vsProducts(), seen = {};
+        const popular = (VSP_POPULAR[document.body.dataset.mode === 'art' ? 'art' : 'clothing'] || [])
+            .filter(t => !all.length || vsMatchProducts(all, [t.toLowerCase()]).length);
+        return vsRecent().slice(0, 4).concat(popular).filter(t => !seen[t.toLowerCase()] && (seen[t.toLowerCase()] = 1));
     };
     // Open the search page directly on the product-filter wizard.
     window.veroOpenFilter = function () { window.veroOpenSearchPage({ filter: true }); };
