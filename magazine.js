@@ -30,6 +30,11 @@
         overflow-y: auto; overflow-x: hidden; display: none; direction: ltr;
         -webkit-font-smoothing: antialiased; overscroll-behavior: contain;
     }
+    /* As a page's content: in the page's own flow, its tabs staying under the page's header. */
+    .mag-root.mag-page { position: static; z-index: auto; display: block; overflow: visible; }
+    .mag-root.mag-page { scroll-margin-top: calc(66px + env(safe-area-inset-top, 0px)); }   /* the photo's arrow leads to the tabs, the photo just behind the header, so it turns white */
+    .mag-page .mg-tabs { padding-block: 14px 0; }
+    .mg-row > .mg-sc { padding-bottom: 16px; }
     .mag-root.open { display: block; animation: mgFade .4s ease both; }
     @keyframes mgFade { from { opacity: 0 } to { opacity: 1 } }
     .mag-root *, .mag-root *::before, .mag-root *::after { box-sizing: border-box; }
@@ -697,6 +702,10 @@
         var root = document.getElementById('magRoot');
         var m = st.mode;
         var body = st.tab === 'pieces' ? buildPieces(m) : st.tab === 'stories' ? buildStories(m) : st.tab === 'photos' ? buildPhotos(m) : buildAll(m);
+        var tabs = '<nav class="mg-tabs" aria-label="Show">' + TABS.map(function (t) {
+            return '<button type="button" data-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
+        }).join('') + '</nav>';
+        if (root.classList.contains('mag-page')) { root.innerHTML = tabs + '<main class="mg-feed">' + body + '</main>'; return; }   // in a page: the page has its own header and footer
         root.innerHTML =
             '<header class="mg-bar"><div class="mg-bar-in">' +
                 '<button class="mg-x" type="button" aria-label="Close the magazine" data-act="close">' + ICON.x + '</button>' +
@@ -705,9 +714,7 @@
                     '<button type="button" data-mode="fashion" class="' + (m === 'fashion' ? 'on' : '') + '">Fashion</button>' +
                     '<button type="button" data-mode="art" class="' + (m === 'art' ? 'on' : '') + '">Art</button>' +
                 '</div></div>' +
-                '<nav class="mg-tabs" aria-label="Show">' + TABS.map(function (t) {
-                    return '<button type="button" data-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
-                }).join('') + '</nav>' +
+                tabs +
             '</header>' +
             '<main class="mg-feed">' + body + '</main>' +
             '<footer class="mg-foot"><b class="mg-mark" role="img" aria-label="moravchick"></b><p>' + esc(issueName(m)) + ' · ' + esc(issueDate()) + ' · every piece in this issue is available now.</p></footer>';
@@ -747,6 +754,7 @@
                     others.map(function (x) { return storyCard(x, 'mg-free'); }).join('') + '</div>' +
             '</div>';
         rd.classList.add('open');
+        document.body.style.overflow = 'hidden';
         rd.scrollTop = 0;
         if (!rd.dataset.bound) {
             rd.addEventListener('scroll', function () {
@@ -759,15 +767,31 @@
     }
     function closeStory() {
         var rd = document.getElementById('magReader');
-        if (rd && rd.classList.contains('open')) { rd.classList.remove('open'); return true; }
+        if (rd && rd.classList.contains('open')) { rd.classList.remove('open'); if (rd.parentNode.classList.contains('mag-page')) document.body.style.overflow = ''; return true; }
         return false;
     }
+
+    function pageBar() { var h = document.querySelector('.page-header'); return h ? h.offsetHeight : 0; }
 
     // ---- Open / close -------------------------------------------------------------
     function currentMode() {
         try { if (document.body.getAttribute('data-mode') === 'art') return 'art'; } catch (e) {}
         try { if (localStorage.getItem('vero_category') === 'art') return 'art'; } catch (e) {}
         return 'fashion';
+    }
+    function bind(root) {
+        root.addEventListener('click', onClick);
+        root.addEventListener('keydown', function (e) {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-story]')) { e.preventDefault(); openStory(e.target.getAttribute('data-story')); }
+        });
+    }
+    // The issue as the content of a page (category.html?cat=magazine, where the home's Magazine slide leads).
+    function mountMagazine(host, mode) {
+        ensureStyles();
+        st.mode = mode === 'art' ? 'art' : 'fashion'; st.tab = 'all';
+        host.id = 'magRoot'; host.className = 'mag-root mag-page';
+        bind(host); render();
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeStory(); });
     }
     function openMagazine(mode) {
         ensureStyles();
@@ -782,10 +806,7 @@
             root.setAttribute('aria-modal', 'true');
             root.setAttribute('aria-label', 'Magazine');
             document.body.appendChild(root);
-            root.addEventListener('click', onClick);
-            root.addEventListener('keydown', function (e) {
-                if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-story]')) { e.preventDefault(); openStory(e.target.getAttribute('data-story')); }
-            });
+            bind(root);
         }
         render();
         root.classList.add('open');
@@ -819,6 +840,7 @@
             st.tab = tb.getAttribute('data-tab'); render();
             var root = document.getElementById('magRoot');
             root.scrollTop = 0;
+            if (root.classList.contains('mag-page')) { var y = root.getBoundingClientRect().top - pageBar(); if (y < 0) window.scrollBy({ top: y, behavior: 'instant' }); }
             return;
         }
         var s = t.closest('[data-story]');
@@ -850,6 +872,7 @@
 
     window.openMagazine = openMagazine;
     window.closeMagazine = closeMagazine;
+    window.mountMagazine = mountMagazine;
     window.magBrandPopup = magBrandPopup;
     window.closeMagBrand = closeMagBrand;
 })();

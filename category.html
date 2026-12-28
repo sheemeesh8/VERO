@@ -88,6 +88,10 @@
         .rt-was { font-family: Involve, GoogleSansHe, sans-serif; font-size: 8.92px; color: #44423d; text-decoration: line-through; margin-right: 5px; }
 
         /* ===== Grid ===== */
+        /* The Magazine page: the photo, with the magazine's tabs showing under it, then the magazine itself. No list of pieces, so no filters. */
+        html.is-mag .cat-hero { height: calc(100svh - 58px); --band-h: 0px; }
+        html.is-mag .cat-intro:not(#m), html.is-mag .cat-count, html.is-mag .cat-grid, html.is-mag #catFilterBtn:not(#m) { display: none !important; }
+        html.is-mag .cat-wrap:not(#m) { max-width: none; padding: 0 0 40px; }
         .cat-wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
         .cat-count { font-family: Involve, GoogleSansHe, sans-serif; font-size: 10.2px; letter-spacing: 1.5px;
             text-transform: uppercase; color: #3c3935; margin: 0 0 12px; text-align: center; }
@@ -147,7 +151,7 @@
         body #siteHeader:not(.scrolled) .icon-btn svg { stroke: #fff !important; }
         body #siteHeader:not(.scrolled) .vero-hamburger span { background: #fff !important; }
     </style>
-    <link rel="stylesheet" href="assets/site-font.css?v=20261228a">
+    <link rel="stylesheet" href="assets/site-font.css?v=20261228a"><link rel="stylesheet" href="assets/name-font.css?v=20261228a">
 <link rel="stylesheet" href="assets/old-money.css?v=20261228a">
     <link rel="stylesheet" href="assets/editorial.css?v=20261227a">
 <link rel="stylesheet" href="assets/hero-home.css?v=20261228a">
@@ -327,6 +331,7 @@
         }
 
         var key = (param('cat') || 'autumn').toLowerCase();
+        document.documentElement.classList.toggle('is-mag', key === 'magazine');
         var cfg = CATS[key] || CATS.autumn;
 
         document.title = 'moravchick — ' + cfg.title;
@@ -402,6 +407,18 @@
             if (liked.length) { rail.innerHTML = liked.map(function (p) { return transCard(vc, p); }).join(''); railDrawn = true; }
         }
 
+        // The Magazine page holds the magazine itself (magazine.js) in place of the list of pieces:
+        // The Closet from Clothing, The Gallery from Art (?side=).
+        function drawMagazine() {
+            var host = document.getElementById('magIssue'); if (host || document.getElementById('magRoot')) return;
+            host = document.createElement('div'); host.id = 'magIssue';
+            document.getElementById('catWrap').appendChild(host);
+            var side = param('side'); try { side = side || localStorage.getItem('vero_category'); } catch (e) {}
+            var s = document.createElement('script'); s.src = 'magazine.js?v=20261228a';
+            s.onload = function () { mountMagazine(host, side); };
+            document.body.appendChild(s);
+        }
+
         function draw() {
             var vc = window.veroCollections;
             var grid = document.getElementById('catGrid');
@@ -410,6 +427,7 @@
             if (!allItems) {
                 try { allItems = cfg.pick(vc) || []; } catch (e) { allItems = []; }
             }
+            if (key === 'magazine') { drawMagazine(); return true; }
             drawRail(vc);
             document.querySelector('.cat-intro').style.setProperty('display', railDrawn ? '' : 'none', 'important');   // no pieces yet: no empty slider
             drawTypes();
@@ -474,5 +492,5 @@
     </script>
 <script src="assets/card-flip.js?v=20261228a" defer></script>
 <script src="assets/flow.js?v=20261227d"></script>
-<script>document.getElementById("catHeroGo").addEventListener("click",function(){var g=document.getElementById("catGrid");if(g)g.scrollIntoView({behavior:"smooth",block:"start"});});</script></body>
+<script>document.getElementById("catHeroGo").addEventListener("click",function(){var g=document.getElementById("magRoot")||document.getElementById("catGrid");if(g)g.scrollIntoView({behavior:"smooth",block:"start"});});</script></body>
 </html>
