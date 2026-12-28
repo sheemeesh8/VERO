@@ -17,6 +17,10 @@
     'use strict';
     var PAGES_FASHION = [
         { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
+        { t: 'Women', e: 'For her', img: 'assets/hero/slide-gender-women.jpg', url: 'category.html?cat=women' },
+        { t: 'Men', e: 'For him', img: 'assets/hero/slide-gender-men.jpg', url: 'category.html?cat=men' },
+        { t: 'Unisex', e: 'For everyone', img: 'assets/hero/slide-gender-unisex.jpg', url: 'category.html?cat=unisex' },
+        { t: 'Kids', e: 'For the little ones', img: 'assets/hero/slide-gender-kids.jpg', url: 'category.html?cat=kids' },
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
         { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
@@ -24,7 +28,7 @@
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg', url: 'donations.html?side=fashion' },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
     ];
-    // Art & Home shows its own pages in the same cards (same order of roles: new, sale, then the shop's rooms, last the plans).
+    // Art & Home shows its own pages in the same cards (new, sale, then the shop's rooms, last the plans); the cards it has no page for are put away.
     var PAGES_ART = [
         { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
         { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
@@ -82,15 +86,19 @@
         var PAGES = (isArt() ? PAGES_ART : PAGES_FASHION).slice();
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
-            '<div class="pgs-rail" role="list">' + PAGES.map(function (p, i) {
+            '<div class="pgs-rail" role="list">' + (PAGES_FASHION.length > PAGES_ART.length ? PAGES_FASHION : PAGES_ART).map(function (p, i) {
                 return '<a class="pgs-c" role="listitem" data-i="' + i + '" draggable="false"><span class="pgs-pic"><img alt="" decoding="async" draggable="false"><canvas class="pgs-soft" width="1" height="1"></canvas></span><span class="pgs-frost" aria-hidden="true"></span></a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><button type="button" class="pgs-go"></button></div>';
         var $ = function (s) { return el.querySelector(s); };
         var rail = $('.pgs-rail'), cap = $('.pgs-cap'), num = $('.pgs-n'), goBtn = $('.pgs-go');
-        var cards = [].slice.call(el.querySelectorAll('.pgs-c')).map(function (c) {
+        var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(function (c) {
             return { el: c, pic: c.querySelector('.pgs-pic'), img: c.querySelector('img'), soft: c.querySelector('.pgs-soft'), frost: c.querySelector('.pgs-frost') };
         });
+        // The cards in use: as many as the mode has pages.
+        var cards;
+        function deal() { cards = ALL.slice(0, PAGES.length); ALL.forEach(function (c, i) { c.el.style.display = i < PAGES.length ? '' : 'none'; }); }
+        deal();
         var cur = -1, want = 0, opening = false;
 
         // ---- The photos ------------------------------------------------------------
@@ -123,7 +131,7 @@
         var CW = 1, GAP = 8, RW = 1, CX = [], anims = [], native = 'ViewTimeline' in window && 'animate' in el;
         function geo() {
             RW = rail.clientWidth || 1; CW = cards[0].el.offsetWidth || 1; GAP = parseFloat(getComputedStyle(rail).columnGap) || 0;
-            cards.forEach(function (c, i) { CX[i] = c.el.offsetLeft + CW / 2; });
+            CX = cards.map(function (c) { return c.el.offsetLeft + CW / 2; });
         }
         function bind() {
             anims.forEach(function (a) { a.cancel(); }); anims = [];
@@ -317,22 +325,32 @@
         });
 
         // ---- Touch -----------------------------------------------------------------------------
+        // To a card at the side. The snapping rests until it is there: it would aim at the card where it stands now,
+        // pulled in and smaller, and stop beside the middle.
+        var snapT = 0;
+        function snapOn() { clearTimeout(snapT); rail.style.scrollSnapType = ''; rail.removeEventListener('scrollend', snapOn); }
+        function slide(i) {
+            if (reduce) return jump(i);
+            snapOn(); rail.style.scrollSnapType = 'none';
+            rail.addEventListener('scrollend', snapOn); snapT = setTimeout(snapOn, 1100);
+            rail.scrollTo({ left: center(i), behavior: 'smooth' });
+        }
+        rail.addEventListener('touchstart', snapOn, { passive: true });
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.pgs-c'); if (!c || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
             e.preventDefault(); e.stopPropagation();
             if (opening) return;
             var i = +c.dataset.i;
-            if (i !== best()) rail.scrollTo({ left: center(i), behavior: reduce ? 'auto' : 'smooth' });
+            if (i !== best()) slide(i);
             else open(i);
         });
         goBtn.addEventListener('click', function () { if (cur >= 0) open(cur); });
 
-        // Clothing / Art switch: the same seven cards take the other mode's pages.
+        // Clothing / Art switch: the cards take the other mode's pages, from the first one.
         function refresh() {
             var src = isArt() ? PAGES_ART : PAGES_FASHION;
             if (PAGES[0] === src[0]) return;
-            PAGES = src.slice(); fill();
-            var i = cur < 0 ? 0 : cur; cur = -1; want = i; commit();
+            PAGES = src.slice(); cur = -1; deal(); fill(); geo(); bind(); jump(0);
         }
         try { new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); } catch (e) {}
 
