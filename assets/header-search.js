@@ -1,23 +1,23 @@
 /* ------------------------------------------------------------------
-   moravchick — the search in the home page's header. A tap on the
-   magnifier: a search row opens from it across the header, and then the
-   keyboard comes up. Before anything is typed the page stays in view behind,
-   out of focus; as one types, the results (header.js, the search page's own)
-   fill the screen under the row. The cross, the page behind or Escape close it.
+   moravchick — the search in the headers (home, the collections' pages).
+   A tap on the magnifier: a search row opens from it across the header,
+   then the full search page (assets/search-page.js) rises under the row,
+   and then the keyboard comes up. As one types, the page turns to the
+   results; scrolling it puts the keyboard away. The cross or Escape close it.
    Styles: assets/header-search.css.
 
      veroHeaderSearch.open()   veroHeaderSearch.close()
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
-    var tab = document.querySelector('#siteHeader [data-icon="search"]');
+    var tab = document.querySelector('#siteHeader [data-icon="search"], .page-header [data-search]');
     if (!tab || !window.veroOpenSearchPage) return;
-    var OPEN = 380;                                              // the row's opening (ms); the keyboard comes after it
-    var root = document.documentElement, on = false, results = false, timer = 0;
+    var ROW = 240, PAGE = 620;                                   // ms: the row's opening, then the page's rise; the keyboard comes after it
+    var root = document.documentElement, on = false, up = false, timer = 0;
     var calm = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
     var veil = document.createElement('div'), form = document.createElement('form');
-    veil.className = 'hq-veil';
+    tab.classList.add('hq-tab'); veil.className = 'hq-veil';
     form.className = 'hq'; form.setAttribute('role', 'search'); form.setAttribute('data-own-lift', '');
     form.innerHTML = '<div class="hq-row">' +
         '<svg class="hq-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>' +
@@ -27,12 +27,11 @@
     document.body.appendChild(veil); document.body.appendChild(form);
     var field = form.querySelector('.hq-in'), row = form.querySelector('.hq-row');
 
+    // What the row says is what the page looks for (nothing: its starting point).
     function show(q) {
         form.classList.toggle('has-q', !!q);
-        var input = document.getElementById('vspInput');
-        if (q && !results) { results = true; window.veroOpenSearchPage({ q: q, dock: true }); return; }
-        if (!q && results) { results = false; window.veroCloseSearchPage(); lock(true); return; }
-        if (q && input && input.value !== q) { input.value = q; input.dispatchEvent(new Event('input')); }
+        var input = up && document.getElementById('vspInput');
+        if (input && input.value !== q) { input.value = q; input.dispatchEvent(new Event('input')); }
     }
     function lock(yes) { document.body.style.overflow = yes ? 'hidden' : ''; }
 
@@ -52,16 +51,20 @@
         if (on) return;
         on = true; field.value = ''; form.classList.remove('has-q');
         start(); lock(true); root.classList.add('hq-on');
-        clearTimeout(timer); timer = setTimeout(function () { field.focus({ preventScroll: true }); }, calm() ? 0 : OPEN);
+        clearTimeout(timer); timer = setTimeout(rise, calm() ? 0 : ROW);
+    }
+    function rise() {
+        up = true; window.veroOpenSearchPage({ dock: true, q: field.value.trim() ? field.value : '' });
+        timer = setTimeout(function () { field.focus({ preventScroll: true }); }, calm() ? 0 : PAGE);
     }
     function close() {
         if (!on) return;
         on = false; clearTimeout(timer); field.blur();
-        if (results) { results = false; window.veroCloseSearchPage(); }
+        if (up) { up = false; window.veroCloseSearchPage(); }
         lock(false); root.classList.remove('hq-on');
     }
 
-    tab.onclick = open;                                          // in place of the header's own full search page
+    tab.onclick = open;
     field.addEventListener('input', function () { show(field.value.trim() ? field.value : ''); });
     form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -73,8 +76,11 @@
     form.querySelector('.hq-clear').addEventListener('click', function () { field.value = ''; show(''); field.focus({ preventScroll: true }); });
     form.querySelector('.hq-x').addEventListener('click', close);
     veil.addEventListener('click', close);
+    document.addEventListener('touchmove', function (e) {        // scrolling the page: the keyboard makes room for it
+        if (on && document.activeElement === field && e.target.closest && e.target.closest('#veroSearchPage')) field.blur();
+    }, { passive: true });
     // A word picked in the results (Nothing found — try…) is written in the row too.
-    document.addEventListener('vero:searchtext', function (e) { if (on && results && field.value !== e.detail) { field.value = e.detail; show(e.detail); } });
+    document.addEventListener('vero:searchtext', function (e) { if (on && up && field.value !== e.detail) { field.value = e.detail; show(e.detail); } });
     document.addEventListener('keydown', function (e) { if (on && e.key === 'Escape') { e.stopImmediatePropagation(); close(); } }, true);
 
     window.veroHeaderSearch = { open: open, close: close };
