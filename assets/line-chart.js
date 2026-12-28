@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
-   moravchick — the site's charts (styles in line-chart.css; the dark card
-   they stand on and their colours in chart-dark.css).
+   moravchick — the site's charts (styles in line-chart.css; the card
+   they stand on and their colours in chart-card.css).
 
      el.innerHTML = veroLineChart(values, {
          format: v => '₪' + v,      // how a value reads (sentence + tooltip)
@@ -149,13 +149,13 @@
             opts = Object.assign({}, opts, { say: one || false, style: 'area' });
             v = [v[0], v[0]]; lbl = lbl ? [lbl[0], lbl[0]] : null;
         }
-        // On the dark card (assets/chart-dark.css): days of the week side by side are columns, the change against the
+        // On the card (assets/chart-card.css): days of the week side by side are columns, the change against the
         // period before floating capsules, and everything else a glowing line over its own fading light.
         if (opts.style === 'heat') return veroBars(v, { format: fmt, labels: lbl, mark: 'max', say: opts.say });
         return dark(opts.style === 'delta', v, lbl, fmt, trend, opts);
     };
 
-    // ---- The two looks on the dark card ----
+    // ---- The two looks on the card ----
     function dark(change, v, lbl, fmt, trend, opts) {
         var n = v.length, T = 7, B = 97, max = Math.max.apply(null, v), min = Math.min.apply(null, v), pad = (max - min) * 0.14 || Math.abs(max) * 0.1 || 1;
         var lo = min >= 0 ? Math.max(0, min - pad) : min - pad, span = (max - lo) || 1;
@@ -241,7 +241,8 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
-    var PALETTE = ['#dff9ee', '#a7f0d2', '#5fdfb0', '#2bbd88', '#1b8f66', '#146a4c'];   // the greens of the dark card, light → deep
+    // The greens of the parts, light → deep: on the white card, and on the near-black one of night mode (assets/chart-card.css).
+    var DAY = ['#30cd94', '#25ae7c', '#1b8f65', '#13714f', '#0b553a', '#053925'], NIGHT = ['#dff9ee', '#a7f0d2', '#5fdfb0', '#2bbd88', '#1b8f66', '#146a4c'];
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function num(x) { return Math.round(x).toLocaleString('en-US'); }
 
@@ -264,12 +265,13 @@
         opts._key = opts.key ? '<p class="vkey">' + opts.key + '</p>' : '';
         // Shares are one bar cut by share, with the total over it and its parts named under it.
         // Fewer parts take greens that stand further apart.
-        var steps = { 1: [2], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 3, 5] }[items.length] || [0, 1, 2, 3, 4, 5];
-        var tone = function (i) { return PALETTE[steps[i % steps.length]]; };
-        var cuts = items.map(function (it, i) { return '<i class="vdn-cut" data-i="' + i + '" style="flex:' + Number(it.value) + ' 1 0;--c:' + tone(i) + ';animation-delay:' + (i * 0.07).toFixed(2) + 's"></i>'; }).join('');
+        var n = items.length, ALL = [0, 1, 2, 3, 4, 5];
+        var day = { 1: [0], 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 5] }[n] || ALL, night = { 1: [2], 2: [2, 5], 3: [1, 3, 5], 4: [1, 2, 3, 5] }[n] || ALL;
+        var tone = function (i) { return '--d:' + DAY[day[i]] + ';--n:' + NIGHT[night[i]]; };
+        var cuts = items.map(function (it, i) { return '<i class="vdn-cut" data-i="' + i + '" style="flex:' + Number(it.value) + ' 1 0;' + tone(i) + ';animation-delay:' + (i * 0.07).toFixed(2) + 's"></i>'; }).join('');
         var legend = items.map(function (it, i) {
             var pct = Math.round(Number(it.value) / total * 100);
-            return '<div class="vdn-row" data-i="' + i + '"><i style="--c:' + tone(i) + '"></i>' +
+            return '<div class="vdn-row" data-i="' + i + '"><i style="' + tone(i) + '"></i>' +
                    '<span class="vdn-name">' + esc(it.label) + '</span><span class="vdn-pct">' + pct + '%</span>' +
                    '<span class="vdn-val">' + esc(fmt(Number(it.value))) + '</span></div>';
         }).join('');
