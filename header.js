@@ -2532,13 +2532,6 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             // No automatic focus: the keyboard comes up only when the field is tapped.
         }
     };
-    // Words to start a search from: the recent ones, then the trending.
-    window.veroSearchWords = function () {
-        const all = vsProducts(), seen = {};
-        const popular = (VSP_POPULAR[document.body.dataset.mode === 'art' ? 'art' : 'clothing'] || [])
-            .filter(t => !all.length || vsMatchProducts(all, [t.toLowerCase()]).length);
-        return vsRecent().slice(0, 4).concat(popular).filter(t => !seen[t.toLowerCase()] && (seen[t.toLowerCase()] = 1));
-    };
     // Open the search page directly on the product-filter wizard.
     window.veroOpenFilter = function () { window.veroOpenSearchPage({ filter: true }); };
     window.veroCloseSearchPage = function () {
