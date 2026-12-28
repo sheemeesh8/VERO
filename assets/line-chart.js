@@ -180,7 +180,7 @@
        the parts named under them, biggest first. Touching a month moves the dots there and the figures with them.
          items: [{ label, value, over }]   over: what the part held by the end of each period, the last one = value
          opts:  { format, labels, whole: 'Spent' (the word beside the total), totalFormat } */
-    // The greens of the parts, light → deep: on white, and on the black of night mode.
+    // The greens of the parts, light → deep: on white, and on the black of Luxury's Statistics.
     var DAY = ['#30cd94', '#25ae7c', '#1b8f65', '#13714f', '#0b553a', '#053925'], NIGHT = ['#dff9ee', '#a7f0d2', '#5fdfb0', '#2bbd88', '#1b8f66', '#146a4c'];
     window.veroShares = function (items, opts) {
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); }, all = opts.totalFormat || fmt, names = opts.labels, sum = function (l) { return l.reduce(function (s, x) { return s + x; }, 0); };

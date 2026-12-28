@@ -20,11 +20,12 @@
    • Uses the Web Animations API, so the elements' own CSS transitions (hover,
      press) keep working. Replaces reveal.js.
    ========================================================================== */
-/* ---- Night mode (Settings → Display → Night mode: off / on / auto) ----------
-   The whole page is turned to its negative and hue-rotated back, so whites go
+/* ---- Luxury: the Statistics in black ----------------------------------------
+   The page is turned to its negative and hue-rotated back, so whites go
    near-black and inks go light while colours keep their hue; photos, video and
    embedded pages are turned back so they look as they are. Lives here because
-   this file loads in the <head> of every page, before the first paint. */
+   this file loads in the <head> of every page, before the first paint.
+   (The site has no night mode: every other page is always white.) */
 (function () {
     'use strict';
     if (window.veroApplyNight) return;
@@ -42,8 +43,6 @@
         M.split(',').map(function (m) { return N + ' ' + m; }).join(',') + '{filter:invert(1) hue-rotate(180deg) !important}' +
         M.split(',').map(function (m) { return N + ' .vn-bg ' + m; }).join(',') + '{filter:none !important}';
     (document.head || root).appendChild(css);
-    var mq = null;
-    try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (e) {}
     // Luxury: pages marked data-lux-black (Statistics, in both
     // personal areas) are black while that plan is on.
     function luxBlack() {
@@ -68,12 +67,6 @@
         [].forEach.call(document.styleSheets, function (s) { try { walk(s.cssRules); } catch (e) {} });
     }
     ['DOMContentLoaded', 'load'].forEach(function (t) { window.addEventListener(t, function () { if (isGold) gild(true); }); });   // sheets that came later
-    function wanted() {
-        var t = 'light';
-        try { t = (JSON.parse(localStorage.getItem('vero_settings')) || {}).theme || 'light'; } catch (e) {}
-        if (luxBlack()) return true;
-        return t === 'dark' || (t === 'system' && !!(mq && mq.matches));
-    }
     // Photos set as a CSS background (covers, avatars) are found by their
     // computed style — a url(), not a gradient — and marked to be turned back.
     function tag(scope) {
@@ -93,12 +86,11 @@
             if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
         } else if (!on && obs) { obs.disconnect(); obs = null; }
     }
-    function apply() { var on = wanted(), gold = luxBlack(); root.classList.toggle('vero-night', on); if (gold !== isGold) gild(gold); watch(on); }
+    function apply() { var on = luxBlack(); root.classList.toggle('vero-night', on); if (on !== isGold) gild(on); watch(on); }
     window.veroApplyNight = apply;
     apply();
-    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'vero_settings' || e.key === 'vero_tier') apply(); });
+    window.addEventListener('storage', function (e) { if (!e.key || e.key === 'vero_tier') apply(); });
     document.addEventListener('vero:tier', apply);
-    if (mq && mq.addEventListener) mq.addEventListener('change', apply);
 })();
 
 /* ---- Sound effects: loads assets/sounds.js; until it is in, calls queue. ---- */
