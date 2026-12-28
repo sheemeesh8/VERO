@@ -15,28 +15,27 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
-    // Clothing: the genders, the collection, one slide of four black bars (a page on each), then Donations and Events.
+    // Clothing: the genders, the collection, Donations, then one slide of four black bars (a page on each).
     var PAGES_FASHION = [
         { t: 'Women', e: 'For her', img: 'assets/hero/slide-gender-women.jpg', url: 'category.html?cat=women' },
         { t: 'Men', e: 'For him', img: 'assets/hero/slide-gender-men.jpg', url: 'category.html?cat=men' },
         { t: 'Unisex', e: 'For everyone', img: 'assets/hero/slide-gender-unisex.jpg', url: 'category.html?cat=unisex' },
         { t: 'Kids', e: 'For the little ones', img: 'assets/hero/slide-gender-kids.jpg', url: 'category.html?cat=kids' },
         { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
+        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
             { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
             { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
             { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine' },
             { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
-        ] },
-        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
-        { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' }
+        ] }
     ];
     // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of black bars.
     var PAGES_ART = [
         { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg?v=2', url: 'category.html?cat=interiors' },
-        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-art-magazine.jpg', url: 'category.html?cat=magazine' },
+        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=art-sale', bars: [
             { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
             { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
