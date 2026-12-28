@@ -25,7 +25,7 @@
         { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' },
-        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg', url: 'donations.html?side=fashion' },
+        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
     ];
     // Art & Home shows its own pages in the same cards (new, sale, then the shop's rooms, last the plans); the cards it has no page for are put away.
