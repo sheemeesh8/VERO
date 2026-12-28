@@ -17,10 +17,10 @@
     'use strict';
     // Clothing: the genders, the collection, Donations, then one slide of four black bars (a page on each).
     var PAGES_FASHION = [
-        { t: 'Women', e: 'For her', img: 'assets/hero/slide-gender-women.jpg', url: 'category.html?cat=women' },
-        { t: 'Men', e: 'For him', img: 'assets/hero/slide-gender-men.jpg', url: 'category.html?cat=men' },
-        { t: 'Unisex', e: 'For everyone', img: 'assets/hero/slide-gender-unisex.jpg', url: 'category.html?cat=unisex' },
-        { t: 'Kids', e: 'For the little ones', img: 'assets/hero/slide-gender-kids.jpg', url: 'category.html?cat=kids' },
+        { t: 'Women', e: 'For her', img: 'assets/hero/slide-gender-women.jpg?v=2', url: 'category.html?cat=women' },
+        { t: 'Men', e: 'For him', img: 'assets/hero/slide-gender-men.jpg?v=2', url: 'category.html?cat=men' },
+        { t: 'Unisex', e: 'For everyone', img: 'assets/hero/slide-gender-unisex.jpg?v=2', url: 'category.html?cat=unisex' },
+        { t: 'Kids', e: 'For the little ones', img: 'assets/hero/slide-gender-kids.jpg?v=2', url: 'category.html?cat=kids' },
         { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
