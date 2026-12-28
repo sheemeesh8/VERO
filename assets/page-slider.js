@@ -31,15 +31,19 @@
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' }
     ];
-    // Art & Home shows its own pages in the same cards (new, sale, then the shop's rooms, last the plans); the cards it has no page for are put away.
+    // Art & Home: its four kinds of pieces, the magazine, then all the rest as the slide of black bars.
     var PAGES_ART = [
-        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
-        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
-        { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg', url: 'category.html?cat=interiors' },
-        { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg', url: 'category.html?cat=sculpture' },
         { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg', url: 'category.html?cat=wall-art' },
-        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-art-donations.jpg', url: 'donations.html?side=art' },
-        { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-art-plans.jpg', url: 'plans.html', dme: true }
+        { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
+        { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg', url: 'category.html?cat=interiors' },
+        { t: 'Ceramics', e: 'Shaped by hand', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=ceramics' },
+        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
+        { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=art-sale', bars: [
+            { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
+            { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
+            { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-art-donations.jpg', url: 'donations.html?side=art' },
+            { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-art-plans.jpg', url: 'plans.html', dme: true }
+        ] }
     ];
     var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
     var FLY = window.veroFly || null;
@@ -99,22 +103,22 @@
         var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(function (c) {
             return { el: c, pic: c.querySelector('.pgs-pic'), img: c.querySelector('img'), soft: c.querySelector('.pgs-soft'), frost: c.querySelector('.pgs-frost') };
         });
-        // The slide of black bars: a link on each. At the side it is plain black, its words covered.
-        var BARS = null;
+        // The slide of black bars: a link on each. It does not come in from the side: its place in the rail is empty, and
+        // as soon as the slide before it is crossed the bars rise in the middle of the screen, one after the other (lift).
         function barsCard(p) {
-            if (BARS) return BARS;
-            var d = document.createElement('div'); d.className = 'pgs-c pgs-bars has'; d.setAttribute('role', 'listitem'); d.setAttribute('aria-label', p.t);
-            d.innerHTML = p.bars.map(function (q, k) {
-                return '<a class="pgs-bar" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b></span><em aria-hidden="true">&rarr;</em></a>';
-            }).join('') + '<div class="pgs-soft" aria-hidden="true">' + p.bars.map(function () { return '<i></i>'; }).join('') + '</div>';
-            return (BARS = { el: d, soft: d.querySelector('.pgs-soft') });
+            if (p.card) return p.card;
+            var d = document.createElement('div'); d.className = 'pgs-c pgs-bars'; d.setAttribute('role', 'listitem'); d.setAttribute('aria-label', p.t);
+            d.innerHTML = '<div class="pgs-rise">' + p.bars.map(function (q, k) {
+                return '<a class="pgs-bar" style="--k:' + k + ';--n:' + (p.bars.length - k) + '" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b></span><em aria-hidden="true">&rarr;</em></a>';
+            }).join('') + '</div>';
+            return (p.card = { el: d, rise: d.firstChild });
         }
         // The cards in use, in the mode's order: a photo card for every page, the bars where they stand.
         var cards;
         function deal() {
             var n = 0;
             cards = PAGES.map(function (p) { return p.bars ? barsCard(p) : ALL[n++]; });
-            ALL.concat(BARS || []).forEach(function (c) { if (cards.indexOf(c) < 0) c.el.remove(); });
+            rail.textContent = '';
             cards.forEach(function (c, i) { c.el.dataset.i = i; rail.appendChild(c.el); });
         }
         deal();
@@ -161,9 +165,14 @@
                 A.push({ transform: tCard(s), opacity: s.op }); B.push({ transform: tPic(s) }); C.push({ opacity: s.glass });
             }
             try {
-                cards.forEach(function (c) {
+                cards.forEach(function (c, i) {
+                    // the bars keep to the middle of the screen while the rail moves under them
+                    if (c.rise) {
+                        var at = center(i), end = rail.scrollWidth - RW;
+                        return anims.push(c.rise.animate([{ transform: 'translateX(' + -at + 'px)' }, { transform: 'translateX(' + (end - at) + 'px)' }], { timeline: new ScrollTimeline({ source: rail, axis: 'x' }), fill: 'both', easing: 'linear' }));
+                    }
                     var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
-                    [[c.el, A], [c.pic, B], [c.soft, C], [c.frost, C]].forEach(function (x) { if (x[0]) anims.push(x[0].animate(x[1], o)); });
+                    anims.push(c.el.animate(A, o), c.pic.animate(B, o), c.soft.animate(C, o), c.frost.animate(C, o));
                 });
             } catch (e) { anims.forEach(function (a) { a.cancel(); }); anims = []; native = false; frame(); }
         }
@@ -175,12 +184,19 @@
             if (!native) {
                 var mid = rail.scrollLeft + RW / 2;
                 cards.forEach(function (c, i) {
+                    if (c.rise) return;
                     var s = look((CX[i] - mid) / (CW + GAP));
-                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op; c.soft.style.opacity = s.glass;
-                    if (c.pic) { c.pic.style.transform = tPic(s); c.frost.style.opacity = s.glass; }
+                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op; c.pic.style.transform = tPic(s); c.soft.style.opacity = c.frost.style.opacity = s.glass;
                 });
             }
-            setCap(best());
+            var b = best(); lift(b); setCap(b);
+        }
+        // The bars go up when their place is the nearest to the middle, and down again when it no longer is.
+        function lift(i, now) {
+            cards.forEach(function (c, k) {
+                if (!c.rise || c.el.classList.contains('up') === (k === i)) return;
+                c.el.classList.toggle('now', !!now || reduce); c.el.classList.toggle('up', k === i);
+            });
         }
         rail.addEventListener('scroll', ask, { passive: true });
         var rw0 = 0;
@@ -307,7 +323,7 @@
         }
 
         // ---- Home again ------------------------------------------------------------------------
-        function jump(i) { rail.style.scrollSnapType = 'none'; rail.scrollLeft = center(i); rail.style.scrollSnapType = ''; want = i; clearTimeout(capT); cap.classList.remove('out'); commit(); }
+        function jump(i) { rail.style.scrollSnapType = 'none'; rail.scrollLeft = center(i); rail.style.scrollSnapType = ''; want = i; clearTimeout(capT); cap.classList.remove('out'); lift(i, true); commit(); }
         function find(img) { for (var i = 0; i < PAGES.length; i++) if (PAGES[i].img === img) return i; return -1; }
         // The photo is where the page left had it (L, or made here); it flies into its card.
         function flyHome(bk, L) {
