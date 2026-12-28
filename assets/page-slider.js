@@ -2,7 +2,7 @@
    moravchick — the pages slider (home): Women, Men, Winter, Donations…
    each as its page's photo, the one in the middle large, its neighbours smaller
    at the sides behind frosted glass, on the same bottom line; the page's name in
-   large type over the photo's corner. One slide is four black bars, a page on each.
+   large type over the photo's corner. One slide is four black bars with round ends, a page on each.
 
    Swiping: the sizes, the glass and the drift of the photos are tied to the
    rail's own scroll (a ViewTimeline), so the browser moves them with the finger
