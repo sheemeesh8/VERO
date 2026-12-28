@@ -16,6 +16,8 @@
      delta     the change from one period to the next, over and under a zero line
      heat      separate things side by side (weekdays): the dot is on the highest
      shares    a line for every part, each climbing to what it holds today
+   It runs from edge to edge of the screen. What happened ends at 80% of the way: from there on it is the
+   future, a straight line on from the newest point. (Separate things side by side have no future.)
    A series longer than 28 points (16 for changes) is grouped first.
    Hover / tap shows the value at any point; veroPick lets one be chosen.
    veroSpark(values) returns a tiny line for inside a figure tile.
@@ -132,13 +134,17 @@
         return d;
     }
     function stroke(d, more) { return '<path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"' + (more || '') + '/>'; }
-    function across(n) { var xs = []; for (var k = 0; k < n; k++) xs.push(n <= 1 ? 50 : +(3 + k / (n - 1) * 94).toFixed(3)); return xs; }   // a little in from the sides: the end point is whole
+    var FIRST = 3.5, NOW = 80;   // where the first point stands (its name fits under it) and where the newest one does, % of the width
+    function across(n, whole) { var xs = [], to = whole ? 100 - FIRST : NOW; for (var k = 0; k < n; k++) xs.push(+(FIRST + k / (n - 1) * (to - FIRST)).toFixed(3)); return xs; }
+    // The line of a row of points, out to the edge of the screen on the left (and on the right, where nothing comes after).
+    function run(xs, ys, whole) { return path(xs, ys).replace('M', 'M0,' + ys[0].toFixed(2) + ' L') + (whole ? ' L100,' + ys[ys.length - 1].toFixed(2) : ''); }
+    function ahead(y, more) { return stroke('M' + NOW + ',' + y + ' L100,' + y, ' stroke-opacity=".4"' + (more || '')); }
     var HOVER = '<div class="vlc-hover"><i class="vlc-vline"></i><i class="vlc-hdot"></i><span class="vlc-tip"></span></div>';
     function axisOf(names) { return names ? '<div class="vlc-x">' + names.map(function (a) { return '<span>' + esc(a) + '</span>'; }).join('') + '</div>' : ''; }
 
     function dark(change, v, lbl, fmt, trend, opts) {
-        var n = v.length, T = 7, B = 97, id = 'vg' + Math.random().toString(36).slice(2, 8), xs = across(n), svg, extra = '', key = '';
-        // The change graph draws what each period added or took off; the first period has nothing before it.
+        var n = v.length, T = 7, B = 97, id = 'vg' + Math.random().toString(36).slice(2, 8), xs = across(n, opts.parts), svg, extra = '', key = '';
+        // The change graph draws what each period added or took off; the first period has nothing before it and stands on zero.
         var how = change ? v.map(function (x, k) { return k ? SIGN[window.veroChange(x, v[k - 1])] : 'same'; }) : null;
         var p = change ? v.map(function (x, k) { return k ? x - v[k - 1] : 0; }) : v;
         var max = Math.max.apply(null, p), min = Math.min.apply(null, p), pad = (max - min) * 0.14 || Math.abs(max) * 0.1 || 1;
@@ -149,23 +155,23 @@
         var end = opts.parts ? v.indexOf(Math.max.apply(null, v)) : n - 1;   // the lit point: the highest of separate things, else the newest
         if (change) {
             // Over the zero line it is green, under it red, and along it the colour of no change.
-            var z = yOf(0), eq = how.indexOf('same', 1) > 0, w = eq ? 1.2 : 0, from = n > 2 ? 1 : 0, d = path(xs.slice(from), ys.slice(from)), stop = function (at, c, o) { return '<stop offset="' + (at / 100).toFixed(4) + '" stop-color="currentColor" stop-opacity="' + o + '" style="--k-gr:var(--k-' + c + ')"/>'; };
+            var z = yOf(0), eq = how.indexOf('same', 1) > 0, w = eq ? 1.2 : 0, d = path(xs, ys), ink = ' style="--k-gr:url(#' + id + 's)"', stop = function (at, c, o) { return '<stop offset="' + (at / 100).toFixed(4) + '" stop-color="currentColor" stop-opacity="' + o + '" style="--k-gr:var(--k-' + c + ')"/>'; };
             var grad = function (g, stops) { return '<linearGradient id="' + g + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">' + stops + '</linearGradient>'; };
             svg = box('vlc-wash', '<defs>' + grad(id, stop(T, 'up', .3) + stop(z, 'up', 0) + stop(z, 'less', 0) + stop(B, 'less', .3)) +
                       grad(id + 's', stop(z - w, 'up', 1) + stop(z - w, 'same', 1) + stop(z + w, 'same', 1) + stop(z + w, 'less', 1)) + '</defs>' +
-                      '<path d="' + d + ' L' + xs[n - 1] + ',' + z + ' L' + xs[from] + ',' + z + ' Z" fill="url(#' + id + ')"/>') +
-                  box('vlc-glow', stroke(d, ' style="--k-gr:url(#' + id + 's)"'), ' style="--k-glow:transparent"');
+                      '<path d="' + d + ' L' + NOW + ',' + z + ' L' + FIRST + ',' + z + ' Z" fill="url(#' + id + ')"/>') +
+                  box('vlc-glow', stroke(d, ink) + ahead(ys[n - 1], ink), ' style="--k-glow:transparent"');
             extra = '<i class="vlc-zero" style="top:' + z + '%"></i>';
             key = '<p class="vkey"><i class="vkey-sw"></i>Up' + (eq ? '<i class="vkey-sw same"></i>The same' : '') + '<i class="vkey-sw down"></i>Down from the one before</p>';
         } else {
-            var l = path(xs, ys);
+            var l = run(xs, ys, opts.parts), till = opts.parts ? 100 : NOW;
             svg = box('vlc-wash', '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>' +
-                      '<path d="' + l + ' L97,100 L3,100 Z" fill="url(#' + id + ')"/>') + box('vlc-glow', stroke(l));
+                      '<path d="' + l + ' L' + till + ',100 L0,100 Z" fill="url(#' + id + ')"/>') + box('vlc-glow', stroke(l) + (opts.parts ? '' : ahead(ys[n - 1])));
         }
         var dot = '<span class="vlc-pt vlc-end" style="left:' + xs[end] + '%;top:' + ys[end] + '%' + (how ? ';--k-gr:var(--k-' + how[end] + ')' : '') + '"></span>';
         var data = { y: ys, x: xs, t: p.map(function (x, k) { return !change ? fmt(x) : k ? (x < 0 ? '−' : '+') + fmt(Math.abs(x)) : '—'; }), l: lbl, c: how || undefined };
         return sayFor(v, lbl, fmt, opts) + key +
-            '<div class="vlc vlc-s vlc-dark trend-' + trend + (opts.parts ? '' : ' chg-' + opts.chg) + '" role="img" aria-label="' +
+            '<div class="vlc vlc-s vlc-dark trend-' + trend + (opts.parts ? ' is-parts' : ' chg-' + opts.chg) + '" role="img" aria-label="' +
             esc('Chart, ' + n + ' points, from ' + fmt(v[0]) + ' to ' + fmt(v[n - 1]) + (opts.parts ? '' : ', trend ' + (trend === 'up' ? 'rising' : trend === 'down' ? 'falling' : 'sideways'))) + '" data-vlc="' + esc(JSON.stringify(data)) + '">' +
             extra + svg + dot + HOVER + '</div>' + axisOf(opts.axis);
     }
@@ -174,7 +180,7 @@
        the parts named under them, biggest first. Touching a month moves the dots there and the figures with them.
          items: [{ label, value, over }]   over: what the part held by the end of each period, the last one = value
          opts:  { format, labels, whole: 'Spent' (the word beside the total), totalFormat } */
-    // The greens of the parts, light → deep: on the white card, and on the near-black one of night mode.
+    // The greens of the parts, light → deep: on white, and on the black of night mode.
     var DAY = ['#30cd94', '#25ae7c', '#1b8f65', '#13714f', '#0b553a', '#053925'], NIGHT = ['#dff9ee', '#a7f0d2', '#5fdfb0', '#2bbd88', '#1b8f66', '#146a4c'];
     window.veroShares = function (items, opts) {
         var fmt = opts.format || function (x) { return Math.round(x).toLocaleString('en-US'); }, all = opts.totalFormat || fmt, names = opts.labels, sum = function (l) { return l.reduce(function (s, x) { return s + x; }, 0); };
@@ -190,7 +196,8 @@
         var named = items.filter(function (it) { return it.label !== 'Other'; }).concat(items).reduce(function (a, b) { return a && (b.label === 'Other' || a.value >= b.value) ? a : b; }, null);
         var lines = '', dots = '', rows = '';
         items.forEach(function (it, i) {
-            lines = stroke(path(xs, ys[i]), ' data-i="' + i + '" style="' + tone(i) + (n > 2 ? ';stroke-width:' + (it === named ? 2.6 : 1.5) : '') + '"') + lines;   // the biggest is the boldest
+            var ink = ' data-i="' + i + '" style="' + tone(i) + (n > 2 ? ';stroke-width:' + (it === named ? 2.6 : 1.5) : '') + '"';
+            lines = stroke(run(xs, ys[i]), ink) + ahead(ys[i][m - 1], ink) + lines;   // the biggest is the boldest
             dots += '<span class="vlc-pt vlc-end" data-i="' + i + '" style="left:' + xs[m - 1] + '%;top:' + ys[i][m - 1] + '%;' + tone(i) + '"></span>';
             rows += '<div class="vdn-row" data-i="' + i + '"><i style="' + tone(i) + '"></i><span class="vdn-name">' + esc(it.label) + '</span><span class="vdn-pct">' + pct(it.value, m - 1) + '</span><span class="vdn-val">' + esc(fmt(it.value)) + '</span></div>';
         });
