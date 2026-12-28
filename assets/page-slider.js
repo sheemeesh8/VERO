@@ -16,11 +16,11 @@
 (function () {
     'use strict';
     var PAGES_FASHION = [
-        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg', url: 'category.html?cat=new' },
-        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg', url: 'category.html?cat=sale' },
-        { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg', url: 'category.html?cat=autumn' },
-        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg', url: 'category.html?cat=magazine' },
-        { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg', url: 'events.html' },
+        { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
+        { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
+        { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
+        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
+        { t: 'Events', e: 'What’s on', img: 'assets/hero/slide-fashion-events.jpg?v=2', url: 'events.html' },
         { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg', url: 'donations.html?side=fashion' },
         { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
     ];
