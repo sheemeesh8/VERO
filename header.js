@@ -2517,7 +2517,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         input.value = '';
         vsRender();
         vsEnsureData(vsRender);
-        page.classList.toggle('docked', !!(opts && opts.dock));   // under the home bar's own search row (assets/bar-search.js)
+        page.classList.toggle('docked', !!(opts && opts.dock));   // under the home header's own search row (assets/header-search.js)
         void page.offsetWidth;                 // so the fade-in runs from the hidden state
         page.classList.add('open');
         page.setAttribute('aria-hidden', 'false');
