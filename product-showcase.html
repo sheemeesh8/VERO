@@ -512,8 +512,10 @@ h3, h4, h5, h6, p,
     function fit() {
         if (!fitEl) return;
         var cs = getComputedStyle(stage), avail = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        var cart = document.getElementById('cartBtn'); if (cart.offsetHeight) avail -= cart.offsetHeight + parseFloat(getComputedStyle(cart).marginTop);   // Add to cart keeps its size, under the data
         var h = fitEl.offsetHeight, sc = h > avail && avail > 0 ? Math.max(0.6, avail / h) : 1;
         fitEl.style.transform = sc < 1 ? 'scale(' + sc.toFixed(3) + ')' : '';
+        fitEl.style.margin = sc < 1 ? (-h * (1 - sc) / 2).toFixed(1) + 'px 0' : '';      // and takes only the room it shows in
     }
     if ('ResizeObserver' in window && fitEl) new ResizeObserver(fit).observe(fitEl);
     window.addEventListener('resize', fit); window.addEventListener('load', fit); fit();
@@ -611,16 +613,21 @@ h3, h4, h5, h6, p,
     .overlay .share-item span { color: #6b665d; }
 </style>
 <style id="no-hl-top">.hl-top{display:none!important}</style>
-<link rel="stylesheet" href="assets/product-headings.css?v=20261228a"><link rel="stylesheet" href="assets/piece-bar.css?v=20261228a"><link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script></head>
+<link rel="stylesheet" href="assets/product-headings.css?v=20261228a"><link rel="stylesheet" href="assets/piece-bar.css?v=20261228c"><link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script></head>
 <body>
 <div class="page">
 
-    <!-- sticky header: back arrow + wishlist / cart / share -->
+    <!-- sticky header: share and wishlist on the left, back on the right -->
     <div class="topbar" id="topbar">
         <div class="tb-title" id="tbTitle" role="heading" aria-level="1"></div>
-        <button class="tb-ico" onclick="openSheet('shareSheet')" aria-label="Share">
-            <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-        </button>
+        <div class="tb-group">
+            <button class="tb-ico" onclick="openSheet('shareSheet')" aria-label="Share">
+                <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+            </button>
+            <button class="tb-ico wish" id="heartBtn" type="button" onclick="toggleWishlist()" aria-label="Add to wishlist" aria-pressed="false">
+                <svg viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg>
+            </button>
+        </div>
         <button class="tb-ico" onclick="goBack()" aria-label="Back">
             <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
         </button>
@@ -675,6 +682,7 @@ h3, h4, h5, h6, p,
                 <p class="det-desc" id="detDesc"></p>
                 <div class="det-part spec-table" id="specTable"></div>
             </div></div>
+            <button class="pc-cart rv" id="cartBtn" type="button">Add to cart</button>
         </div></div>
 
     </section>
@@ -692,9 +700,6 @@ h3, h4, h5, h6, p,
                 <button class="cb-send" id="cbSend" type="button" aria-label="Send" tabindex="-1"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             </span>
         </div>
-        <button class="cb-heart wish" id="heartBtn" type="button" onclick="toggleWishlist()" aria-label="Add to wishlist">
-            <svg viewBox="0 0 24 24"><path d="M20.8 5.6a5 5 0 0 0-7.1 0L12 7.3l-1.7-1.7a5 5 0 1 0-7.1 7.1L12 21l8.8-8.3a5 5 0 0 0 0-7.1z"/></svg>
-        </button>
     </div>
 </div>
 
@@ -703,7 +708,7 @@ h3, h4, h5, h6, p,
     <div class="sheet center">
         <div class="sheet-grip"></div>
         <div class="confirm-icon" id="confirmIcon"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></div>
-        <h3 id="confirmTitle">Added to bag</h3>
+        <h3 id="confirmTitle">Added to cart</h3>
         <p class="sub" id="confirmSub">Saved for you</p>
         <div class="mini-card">
             <img class="mc-img" id="confirmImg" src="" alt="" onerror="this.classList.add('is-none')" onload="this.classList.remove('is-none')">
@@ -711,7 +716,7 @@ h3, h4, h5, h6, p,
         </div>
         <div class="sheet-actions">
             <button class="btn btn-outline" onclick="closeSheet('confirmSheet')">Keep browsing</button>
-            <button class="btn btn-primary" id="confirmCta" onclick="goCart()">View bag</button>
+            <button class="btn btn-primary" id="confirmCta" onclick="goCart()">View cart</button>
         </div>
     </div>
 </div>
@@ -1214,7 +1219,7 @@ h3, h4, h5, h6, p,
     function goBack(){ if(typeof goBackToStore==='function') return goBackToStore();
         if(document.referrer && history.length>1) history.back(); else location.href='index.html'; }
     window.goBack=goBack;
-    function goCart(){ location.href='index.html?open=cart'; }
+    function goCart(){ location.href='cart-store.html'; }
     window.goCart=goCart;
 
     // ---------- cart ----------
@@ -1230,16 +1235,23 @@ h3, h4, h5, h6, p,
             qty:1, addedAt:now, expiresAt:now+HOLD });
         localStorage.setItem('vero_cart', JSON.stringify(cart));
         document.getElementById('confirmIcon').innerHTML='<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>';
-        document.getElementById('confirmTitle').textContent='Added to bag';
+        document.getElementById('confirmTitle').textContent='Added to cart';
         document.getElementById('confirmSub').textContent='Held for you for 48 hours';
         document.getElementById('confirmImg').src=images[0];
         document.getElementById('confirmName').textContent=product.name;
         document.getElementById('confirmPrice').textContent=fmt(priceNum);
-        document.getElementById('confirmCta').textContent='View bag';
+        document.getElementById('confirmCta').textContent='View cart';
         document.getElementById('confirmCta').onclick=goCart;
         openSheet('confirmSheet');
     }
     window.addToCart=addToCart;
+    // The button under the data: adds the piece; once it is in the cart, it leads there.
+    const cartBtn = document.getElementById('cartBtn');
+    function inCart(){ try { return JSON.parse(localStorage.getItem('vero_cart')||'[]').some(i=>i.id===`${product.name}|${product.price}`); } catch(e){ return false; } }
+    function reflectCart(){ const on = inCart(); cartBtn.classList.toggle('on', on); cartBtn.textContent = on ? 'View cart' : 'Add to cart'; }
+    cartBtn.addEventListener('click', ()=>{ if(inCart()) return goCart(); addToCart(); reflectCart(); });
+    window.addEventListener('storage', reflectCart); window.addEventListener('pageshow', reflectCart); window.addEventListener('focus', reflectCart);
+    reflectCart();
 
     // ---------- wishlist ----------
     function isWished(){
@@ -1248,7 +1260,8 @@ h3, h4, h5, h6, p,
     }
     function reflectWish(){
         const b=document.getElementById('heartBtn');
-        if(b) b.classList.toggle('active', isWished());
+        const on = isWished();
+        if(b){ b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'Remove from wishlist' : 'Add to wishlist'); }
     }
     function toggleWishlist(){
         const wl=JSON.parse(localStorage.getItem('vero_wishlist')||'[]');
@@ -1268,7 +1281,7 @@ h3, h4, h5, h6, p,
         document.getElementById('confirmName').textContent=product.name;
         document.getElementById('confirmPrice').textContent=fmt(priceNum);
         document.getElementById('confirmCta').textContent='View saved';
-        document.getElementById('confirmCta').onclick=()=>location.href='saved.html';
+        document.getElementById('confirmCta').onclick=()=>location.href='wishlist.html';
         openSheet('confirmSheet');
     }
     window.toggleWishlist=toggleWishlist;
