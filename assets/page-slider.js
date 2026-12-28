@@ -33,7 +33,7 @@
     ];
     // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of black bars.
     var PAGES_ART = [
-        { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg', url: 'category.html?cat=wall-art' },
+        { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
         { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg', url: 'category.html?cat=interiors' },
         { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=2', url: 'category.html?cat=magazine' },
@@ -155,12 +155,17 @@
             RW = rail.clientWidth || 1; CW = cards[0].el.offsetWidth || 1; GAP = parseFloat(getComputedStyle(rail).columnGap) || 0;
             CX = cards.map(function (c) { return c.el.offsetLeft + CW / 2; });
         }
+        // The slides beside the bars fade out as the bars come to the middle, and in again as they leave it.
+        function beside(i, sd) {
+            var b = PAGES.findIndex(function (p) { return p.bars; }), side = i - b;
+            return b < 0 || Math.abs(side) !== 1 ? 1 : Math.max(0, Math.min(1, (.94 - side * sd) / .4));
+        }
         function bind() {
             anims.forEach(function (a) { a.cancel(); }); anims = [];
             if (!native) return frame();
-            var N = 48, A = [], B = [], C = [], half = (RW + CW) / 2 / (CW + GAP);
+            var N = 48, D = [], A = [], B = [], C = [], half = (RW + CW) / 2 / (CW + GAP);
             for (var k = 0; k <= N; k++) {
-                var s = look(half * (1 - 2 * k / N));
+                var s = look(D[k] = half * (1 - 2 * k / N));
                 A.push({ transform: tCard(s), opacity: s.op }); B.push({ transform: tPic(s) }); C.push({ opacity: s.glass });
             }
             try {
@@ -171,7 +176,7 @@
                         return anims.push(c.rise.animate([{ transform: 'translateX(' + -at + 'px)' }, { transform: 'translateX(' + (end - at) + 'px)' }], { timeline: new ScrollTimeline({ source: rail, axis: 'x' }), fill: 'both', easing: 'linear' }));
                     }
                     var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
-                    anims.push(c.el.animate(A, o), c.pic.animate(B, o), c.soft.animate(C, o), c.frost.animate(C, o));
+                    anims.push(c.el.animate(A.map(function (f, k) { return { transform: f.transform, opacity: f.opacity * beside(i, D[k]) }; }), o), c.pic.animate(B, o), c.soft.animate(C, o), c.frost.animate(C, o));
                 });
             } catch (e) { anims.forEach(function (a) { a.cancel(); }); anims = []; native = false; frame(); }
         }
@@ -184,8 +189,8 @@
                 var mid = rail.scrollLeft + RW / 2;
                 cards.forEach(function (c, i) {
                     if (c.rise) return;
-                    var s = look((CX[i] - mid) / (CW + GAP));
-                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op; c.pic.style.transform = tPic(s); c.soft.style.opacity = c.frost.style.opacity = s.glass;
+                    var sd = (CX[i] - mid) / (CW + GAP), s = look(sd);
+                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op * beside(i, sd); c.pic.style.transform = tPic(s); c.soft.style.opacity = c.frost.style.opacity = s.glass;
                 });
             }
             var b = best(); lift(b); setCap(b);
@@ -195,6 +200,7 @@
             cards.forEach(function (c, k) {
                 if (!c.rise || c.el.classList.contains('up') === (k === i)) return;
                 c.el.classList.toggle('now', !!now || reduce); c.el.classList.toggle('up', k === i);
+                if (k === i) el.classList.add('at-bars');       // the words go at once; they come back with the next slide's name (commit)
             });
         }
         rail.addEventListener('scroll', ask, { passive: true });
@@ -211,7 +217,7 @@
                 // Tell the feed which page is in front, so the pieces slider under it can follow.
                 window.__pgsCur = p.url; try { window.dispatchEvent(new CustomEvent('vero:page', { detail: { i: i, url: p.url, t: p.t } })); } catch (e) {}
                 num.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
-                goBtn.textContent = p.t + ' \u2192'; goBtn.style.visibility = p.bars ? 'hidden' : '';
+                goBtn.textContent = p.t + ' \u2192'; goBtn.style.visibility = p.bars ? 'hidden' : ''; el.classList.toggle('at-bars', !!p.bars);
             }
             $('.pgs-e').textContent = p.e; $('.pgs-t').textContent = p.t; cap.classList.remove('out');
             ready();
