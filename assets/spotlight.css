@@ -1,0 +1,103 @@
+/* Every search row as a Spotlight bar (assets/spotlight.js).
+   All !important inside a cascade layer, which beats the pages' own !important.
+   The rows' showing and hiding stays theirs: no `display` is set here. */
+@layer spotlight {
+    .sl-pill:where(:not(.hq-row)) {
+        box-sizing: border-box !important; height: 64px !important; min-height: 64px !important;
+        align-items: center !important; gap: 10px !important; padding: 0 20px !important;
+        border: 1px solid #e5e5e5 !important; border-radius: 30px !important;
+        background: rgba(245, 245, 245, .92) !important; color: #111 !important; opacity: 1 !important;
+        -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1) !important;
+    }
+    .sl-pill.sl-header:where(:not(.hq-row)) { height: 56px !important; min-height: 56px !important; }
+    .sl-pill:where(:not(.hq-row))::before, .sl-pill:where(:not(.hq-row))::after { content: none !important; }
+    .sl-pill.sl-open:where(:not(.hq-row)) { border-radius: 30px 30px 0 0 !important; box-shadow: none !important; }
+    .sl-wrap { display: flex !important; margin: 8px 0 16px !important; }
+    .dn-find > div::before { content: none !important; }
+
+    .sl-pill > .sl-ico {
+        display: block !important; order: -2; flex: none !important; position: static !important; transform: none !important;
+        width: 28px !important; height: 28px !important; margin: 0 !important; padding: 0 !important; opacity: 1 !important;
+        fill: none !important; stroke: #111 !important; stroke-width: 1.4 !important; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .sl-pill:where(:not(.hq-row)) > svg:not(.sl-ico), .sl-pill > .usearch-icon, .sl-pill > .usearch-legacy-hide { display: none !important; }
+
+    .sl-pill input.sl-f {
+        flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; height: 48px !important;
+        margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; outline: 0 !important;
+        background: none !important; box-shadow: none !important; font-size: 18px !important; font-weight: 400 !important;
+        letter-spacing: 0 !important; line-height: normal !important; text-overflow: ellipsis;
+        color: #111 !important; -webkit-text-fill-color: #111 !important; caret-color: #111 !important;
+    }
+    .sl-pill input.sl-f.sl-hasph::placeholder { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+    .sl-pill input.sl-f::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+
+    .sl-ph { position: absolute; z-index: 1; overflow: hidden; pointer-events: none; }
+    .sl-ph.gone { visibility: hidden; }
+    .sl-ph b {
+        position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+        overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: start;
+        color: #6b7280; font-size: 18px; font-weight: 400; line-height: 28px; letter-spacing: 0; text-transform: none;
+        animation: sl-ph-in .25s ease-out both;
+    }
+    .sl-ph b.out { animation: sl-ph-out .2s ease-out both; }
+
+    .sl-pill.sl-in { animation: sl-in .55s cubic-bezier(.2, .9, .25, 1) both !important; }
+
+    /* the header's search row: its stretching capsule becomes the pill */
+    .hq .hq-row { height: 56px !important; top: calc(var(--hq-y, 39px) - 28px) !important; padding: 0 20px !important; gap: 10px !important; }
+    .hq .hq-row::after {
+        top: 0 !important; bottom: 0 !important; border: 1px solid #e5e5e5 !important; border-radius: 30px !important;
+        background: #f5f5f5 !important; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .1), 0 4px 6px -4px rgba(0, 0, 0, .1) !important;
+    }
+    .hq .hq-row.sl-open::after { border-radius: 30px 30px 0 0 !important; box-shadow: none !important; }
+    .hq .hq-ico { width: 28px !important; height: 28px !important; stroke: #111 !important; stroke-width: 1.4 !important; }
+    .hq .sl-ph { opacity: 0; transition: opacity .12s ease; }
+    html.hq-on .hq .sl-ph { opacity: 1; transition: opacity .24s ease .16s; }
+    .vsp-overlay.docked .vs-top { transition: padding-top .4s cubic-bezier(.22, 1, .36, 1); }
+    html.sl-cuts-open .vsp-overlay.docked .vs-top { padding-top: 90px !important; }
+    html.sl-cuts-open .hq { border-bottom-color: transparent !important; }
+
+    /* the shortcuts that pour out of an empty field */
+    .sl-cuts { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 2147482000; }
+    .sl-goo { position: fixed; pointer-events: none; -webkit-filter: url(#sl-blob); filter: url(#sl-blob); }
+    .sl-goo i { position: absolute; width: 60px; height: 60px; border-radius: 50% !important; background: #f5f5f5; }
+    .sl-cut {
+        position: fixed; width: 60px; height: 60px; display: grid; place-items: center; box-sizing: border-box;
+        border-radius: 50% !important; background: #f5f5f5; color: #111; text-decoration: none; -webkit-tap-highlight-color: transparent;
+        transition: box-shadow .2s ease, background-color .2s ease;
+    }
+    .sl-set .sl-cut { border: 1px solid #e5e5e5; }
+    .sl-cut:active, .sl-cut:hover { background: #fff; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, .14), 0 4px 6px -4px rgba(0, 0, 0, .1); }
+    .sl-cut svg { width: 27px; height: 27px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; opacity: .72; }
+    .sl-cut:active svg, .sl-cut:hover svg { opacity: 1; }
+    .sl-going .sl-goo { display: none !important; }
+    .sl-going { pointer-events: none; }
+
+    /* the first finds, inside the pill */
+    .sl-drop {
+        position: fixed; z-index: 2147482000; box-sizing: border-box; padding: 8px;
+        display: flex; flex-direction: column; gap: 2px; overflow: hidden;
+        border: 1px solid #e5e5e5; border-radius: 0 0 30px 30px !important; background: #f5f5f5; color: #111;
+        box-shadow: 0 18px 25px -5px rgba(0, 0, 0, .12), 0 8px 10px -6px rgba(0, 0, 0, .1);
+    }
+    .sl-hit { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 8px; box-sizing: border-box; border-radius: 12px !important; color: #111 !important; text-decoration: none !important; -webkit-tap-highlight-color: transparent; }
+    .sl-hit:last-child { border-radius: 12px 12px 24px 24px !important; }
+    .sl-new .sl-hit { animation: sl-hit .2s ease-out both; }
+    .sl-hit:active, .sl-hit:hover { background: #fff; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, .1), 0 2px 4px -2px rgba(0, 0, 0, .1); }
+    .sl-th { flex: none; width: 40px; height: 40px; display: grid; place-items: center; overflow: hidden; border-radius: 10px !important; background: #fff; font-size: 22px; line-height: 1; }
+    .sl-th img { width: 100%; height: 100%; object-fit: cover; }
+    .sl-th svg { width: 24px !important; height: 24px !important; stroke-width: 1.5; }
+    .sl-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: start; }
+    .sl-tx b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; font-weight: 500; line-height: 19px; }
+    .sl-tx small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; line-height: 15px; opacity: .5; }
+    .sl-chev { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .28; }
+    .sl-hit:active .sl-chev, .sl-hit:hover .sl-chev { opacity: 1; }
+
+    @keyframes sl-in { from { opacity: 0; filter: blur(20px); transform: translateY(-10px) scale(1.06, 1.1); } to { opacity: 1; filter: blur(0); transform: none; } }
+    @keyframes sl-ph-in { from { opacity: 0; filter: blur(5px); transform: translateY(calc(-50% + 10px)); } to { opacity: 1; filter: blur(0); transform: translateY(-50%); } }
+    @keyframes sl-ph-out { from { opacity: 1; filter: blur(0); transform: translateY(-50%); } to { opacity: 0; filter: blur(5px); transform: translateY(calc(-50% - 10px)); } }
+    @keyframes sl-hit { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .sl-pill.sl-in, .sl-ph b, .sl-new .sl-hit { animation: none !important; } }
+}

@@ -41,10 +41,10 @@
         root.style.setProperty('--hq-y', y + 'px');
         root.style.setProperty('--hq-h', y + 33 + 'px');
         form.classList.add('is-set');
-        var r = row.getBoundingClientRect();
-        row.style.setProperty('--l', a.left - r.left - 12 + 'px');
-        row.style.setProperty('--r', r.right - a.right - 12 + 'px');
-        row.style.setProperty('--il', a.left - r.left - parseFloat(getComputedStyle(row).paddingLeft) + 'px');
+        var r = row.getBoundingClientRect(), mid = a.left + a.width / 2, iw = row.querySelector('.hq-ico').getBoundingClientRect().width;
+        row.style.setProperty('--l', mid - r.left - r.height / 2 + 'px');       // a circle around the magnifier
+        row.style.setProperty('--r', r.right - mid - r.height / 2 + 'px');
+        row.style.setProperty('--il', mid - iw / 2 - r.left - parseFloat(getComputedStyle(row).paddingLeft) + 'px');
         void row.offsetWidth; form.classList.remove('is-set');
     }
     function open() {
