@@ -2,7 +2,7 @@
    moravchick — the pages slider (home): Women, Men, Winter, Donations…
    each as its page's photo, the one in the middle large, its neighbours smaller
    at the sides behind frosted glass, on the same bottom line; the page's name in
-   large type on the photo's foot, over a line about it. One slide is four black bars that
+   large type at the head of the photo, a line about it at its foot. One slide is four black bars that
    come out of the screen's left edge, a page on each.
 
    Swiping: the sizes, the glass and the drift of the photos are tied to the
