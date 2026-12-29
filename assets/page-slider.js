@@ -2,7 +2,7 @@
    moravchick — the pages slider (home): Women, Men, Winter, Donations…
    each as its page's photo, the one in the middle large, its neighbours smaller
    at the sides behind frosted glass, on the same bottom line; the page's name in
-   large type over the photo's corner, a line about it on the photo's foot. One slide is four black bars that
+   large type on the photo's foot, over a line about it. One slide is four black bars that
    come out of the screen's left edge, a page on each.
 
    Swiping: the sizes, the glass and the drift of the photos are tied to the
@@ -156,13 +156,12 @@
         var PAGES = (isArt() ? PAGES_ART : PAGES_FASHION).slice();
         function photos(l) { return l.filter(function (p) { return !p.bars; }).length; }
         el.classList.add('pgs');
-        el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
-            '<div class="pgs-rail" role="list">' + PAGES_FASHION.concat(PAGES_ART).slice(0, Math.max(photos(PAGES_FASHION), photos(PAGES_ART))).map(function (p, i) {
+        el.innerHTML = '<div class="pgs-rail" role="list">' + PAGES_FASHION.concat(PAGES_ART).slice(0, Math.max(photos(PAGES_FASHION), photos(PAGES_ART))).map(function (p, i) {
                 return '<a class="pgs-c" role="listitem" data-i="' + i + '" draggable="false">' + INNER + '</a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><button type="button" class="pgs-go"></button></div>';
         var $ = function (s) { return el.querySelector(s); };
-        var rail = $('.pgs-rail'), cap = $('.pgs-cap'), num = $('.pgs-n'), goBtn = $('.pgs-go');
+        var rail = $('.pgs-rail'), num = $('.pgs-n'), goBtn = $('.pgs-go');
         var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(parts);
         // The slide of black bars: a link on each. It does not come in from the side: its place in the rail is empty, and
         // as soon as the slide before it is crossed the bars rise in the middle of the screen, one after the other (lift).
@@ -191,11 +190,17 @@
             cards.forEach(function (c, i) {
                 var p = PAGES[i]; if (p.bars) return;
                 c.el.setAttribute('href', dest(p)); c.el.setAttribute('aria-label', p.t + (p.d ? '. ' + p.d : ''));
-                c.words.textContent = p.d || ''; c.words.hidden = !p.d;
+                write(c.words, p);
                 var m = c.el.querySelector('.pgs-dme');
                 if (p.dme && !m) { m = document.createElement('span'); m.className = 'pgs-dme'; m.setAttribute('aria-hidden', 'true'); c.el.appendChild(m); }
                 if (!p.dme && m) m.remove();
                 if (warm) load(i);
+            });
+        }
+        function write(box, p) {
+            box.textContent = ''; box.classList.add('pgs-ink');
+            [['small', 'pgs-de', p.e], ['b', 'pgs-dt', p.t], ['span', 'pgs-dl', p.d]].forEach(function (w) {
+                if (!w[2]) return; var n = document.createElement(w[0]); n.className = w[1]; n.textContent = w[2]; box.appendChild(n);
             });
         }
         function load(i) {
@@ -262,13 +267,12 @@
         // what follows the page (the pieces under the slider, making it ready) waits until the slider rests (commit).
         var capT = 0, due = false;
         function name(still) {
-            var p = PAGES[want], t = $('.pgs-t');
+            var p = PAGES[want];
             el.classList.toggle('at-bars', !!p.bars);
-            if (p.bars && t.textContent) return;                             // over the bars the words fade out as they are
-            $('.pgs-e').textContent = p.e; t.textContent = p.t;
+            if (p.bars && num.textContent) return;                           // over the bars the words fade out as they are
             num.textContent = String(want + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
             goBtn.textContent = p.t + ' \u2192';
-            if (!still && !reduce && t.animate) [$('.pgs-e'), t, num, goBtn].forEach(function (n) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); });
+            if (!still && !reduce && num.animate) [num, goBtn].forEach(function (n) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); });
         }
         function commit() {
             var i = want, p = PAGES[i], changed = i !== cur; cur = i; due = false;
@@ -341,7 +345,7 @@
                 var f = [{ translate: '0 0', opacity: 1 }, { translate: (k < i ? -34 : 34) + 'vw 0', opacity: 0 }]; f[0].opacity = getComputedStyle(c.el).opacity;
                 out.push(c.el.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW * .8, easing: back ? 'cubic-bezier(.2,.7,.2,1)' : 'cubic-bezier(.5,0,.2,1)', fill: back ? 'none' : 'forwards' }));
             });
-            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
+            [num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
         // What is written on the photo clears over it while it flies out, and comes back once it is home.
