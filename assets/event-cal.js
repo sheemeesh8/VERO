@@ -1,7 +1,8 @@
 /* ------------------------------------------------------------------
    moravchick — the events calendar (events page, home's What's on).
-   Styles: assets/event-cal.css. Needs assets/events-data.js and
-   assets/event-day.js (+ event-day.css) for the event sheet.
+   Styles: assets/event-cal.css. Needs assets/events-data.js, assets/event-day.js
+   (+ event-day.css) for the event sheet, and assets/page-slider.js (+ page-slider.css):
+   the event cards are that slider's cards and move the same way (veroSlide).
 
      var c = VeroEventCal(el, {
          selected: '2026-12-13',   // optional; the next day with something on by default
@@ -9,14 +10,17 @@
          onOpen: function (iso, events) {}   // optional; in place of the sheet (the tapped event first)
      });
      c.select(iso, open)   c.setQuery(words)   c.next() → the next day with something on
-   A week as seven tall pills (swipe or the arrows for the others), a dot on
-   each day with an event; under it every coming event as a large photo card.
-   The two move together: a tap on a day brings its card, and swiping the cards
-   moves the chosen day. A tap on a card opens the event in a sheet from below.
+   The days are a wheel, as on the products page: the one in the middle is the
+   chosen one, large over a short line; a day with an event is red, with a dot under it.
+   Under it every coming event as a tall photo, the middle one large. The two move
+   together: turning the wheel brings that day's event, and swiping the events
+   turns the wheel. A tap on the middle event opens it in a sheet from below; the
+   arrows go to the event before and the one after.
    Colours follow .is-dark on el or any parent.
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
+    var S = null;                                                            // (veroSlide, once a calendar is made)
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
 
     // One sheet for the page: the chosen day's event(s) in full (assets/event-day.js).
@@ -46,11 +50,10 @@
 
     window.VeroEventCal = function (el, opts) {
         opts = opts || {};
-        var E = window.veroEvents; if (!E || !el) return null;
+        var E = window.veroEvents; S = window.veroSlide; if (!E || !S || !el) return null;
         var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
         var todayIso = E.iso(E.today()), q = '';
         function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
-        function weekOf(ds) { var d = E.parse(ds); return addDays(d, -d.getDay()); }
         function rel(ds) { var n = Math.round((E.parse(ds) - E.today()) / 864e5); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n > 0 ? 'in ' + n + ' days' : n === -1 ? 'yesterday' : -n + ' days ago'; }
         function label(ds) { var d = E.parse(ds); return E.DOWF[d.getDay()] + ' ' + d.getDate() + ' ' + E.MONF[d.getMonth()]; }
 
@@ -64,86 +67,132 @@
         var list = coming(), sel = opts.selected || (list[0] || {}).date || todayIso;
 
         el.classList.add('ecal');
-        el.innerHTML = '<div class="ecal-mh"><h2 class="ecal-month"></h2><div class="ecal-arr"><button type="button" data-w="-1" aria-label="Earlier week">' + chev(-1) + '</button><button type="button" data-w="1" aria-label="Later week">' + chev(1) + '</button></div></div>' +
-            '<div class="ecal-wk" role="group" aria-label="Days"></div><div class="ecal-cards" role="list" aria-label="Events"></div>' + (opts.dayEl ? '' : '<div class="ecal-day" aria-live="polite"></div>');
-        var strip = el.querySelector('.ecal-wk'), rail = el.querySelector('.ecal-cards'), arrows = el.querySelectorAll('.ecal-arr button'), line = opts.dayEl || el.querySelector('.ecal-day');
+        el.innerHTML = '<div class="ecal-mh"><h2 class="ecal-month"></h2><div class="ecal-arr"><button type="button" data-w="-1" aria-label="The event before">' + chev(-1) + '</button><button type="button" data-w="1" aria-label="The next event">' + chev(1) + '</button></div></div>' +
+            '<div class="ecal-wh" role="group" aria-label="Days"></div><i class="ecal-mk" aria-hidden="true"></i><div class="ecal-cards pgs-rail" role="list" aria-label="Events"></div>' + (opts.dayEl ? '' : '<div class="ecal-day" aria-live="polite"></div>');
+        var wheel = el.querySelector('.ecal-wh'), rail = el.querySelector('.ecal-cards'), month = el.querySelector('.ecal-month'), arrows = el.querySelectorAll('.ecal-arr button'), line = opts.dayEl || el.querySelector('.ecal-day');
         if (opts.dayEl) { line.classList.add('ecal-day'); line.setAttribute('aria-live', 'polite'); }
 
-        // ---- The weeks: from this one to a few after the last event ----
-        var from, weeks = 0;
+        // ---- The wheel of days: from today (or the chosen day, when it is a past one) to a month after the last event ----
+        var from, days = [], DW = 1;
         function build() {
             var last = E.all().reduce(function (m, e) { return e.date > m ? e.date : m; }, todayIso), h = '';
             if (sel > last) last = sel;
-            from = weekOf(sel < todayIso ? sel : todayIso);
-            weeks = Math.min(80, Math.round((weekOf(last) - from) / 6048e5) + 5);
-            for (var w = 0; w < weeks; w++) {
-                h += '<div class="ecal-w">';
-                for (var i = 0; i < 7; i++) {
-                    var d = addDays(from, w * 7 + i), ds = E.iso(d);
-                    h += '<button type="button" class="ecal-d' + (ds < todayIso ? ' past' : ds === todayIso ? ' today' : '') + '" data-d="' + ds + '"><small>' + E.DOW[i] + '</small><b>' + d.getDate() + '</b></button>';
-                }
-                h += '</div>';
+            from = E.parse(sel < todayIso ? sel : todayIso);
+            var n = Math.min(500, Math.round((E.parse(last) - from) / 864e5) + 31);
+            for (var i = 0; i < n; i++) {
+                var d = addDays(from, i), ds = E.iso(d);
+                h += '<button type="button" tabindex="-1" class="ecal-d' + (ds < todayIso ? ' past' : '') + '" data-d="' + ds + '"><b>' + d.getDate() + '</b><small>' + (ds === todayIso ? 'Today' : E.DOW[d.getDay()]) + '</small></button>';
             }
-            strip.innerHTML = h;
+            wheel.innerHTML = h; days = [].slice.call(wheel.children); drawn = []; at0 = -1;
+            DW = days[0].offsetWidth || DW;
         }
+        function dayAt() { return Math.max(0, Math.min(days.length - 1, Math.round(wheel.scrollLeft / DW))); }      // (the wheel's ends are padded: day i is in the middle at i days' width)
+        function nth(ds) { return Math.round((E.parse(ds) - from) / 864e5); }
+        // The day in the middle is the largest; it is smaller and fainter the further it stands from there.
+        var drawn = [], at0 = -1;
+        function paint() {
+            var x = wheel.scrollLeft / DW, i = Math.round(x), now = [];
+            for (var k = Math.max(0, i - 4); k <= Math.min(days.length - 1, i + 4); k++) {
+                var d = Math.min(1, Math.abs(k - x));
+                days[k].style.transform = 'scale(' + (1 - d * .42).toFixed(3) + ')'; days[k].style.opacity = (1 - d * (days[k].classList.contains('ev') ? .25 : .55)).toFixed(3); now.push(k);
+            }
+            drawn.forEach(function (k) { if (now.indexOf(k) < 0 && days[k]) days[k].style.transform = days[k].style.opacity = ''; });
+            drawn = now;
+            i = dayAt(); if (i === at0) return;
+            at0 = i; var t = addDays(from, i), m = E.MONF[t.getMonth()] + '<small>' + t.getFullYear() + '</small>';
+            if (month.innerHTML !== m) month.innerHTML = m;
+        }
+
+        // ---- The event cards ----
+        var made = {}, items = [], anims = [], warm = false, drawnKey = '';
+        function write(c, e) {
+            var d = E.parse(e.date);
+            c.words.innerHTML = (E.isGoing(e.id) ? '<i>Going</i>' : '') + '<small>' + esc(E.DOWF[d.getDay()] + ' ' + d.getDate() + (e.time ? ' · ' + e.time : '')) + '</small><b>' + esc(e.title) + '</b><small>' + esc(e.place || '') + '</small>';
+        }
+        function card(e) {
+            var c = made[e.id];
+            if (!c) {
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'pgs-c ecal-card'; b.setAttribute('role', 'listitem');
+                b.innerHTML = S.inner; c = made[e.id] = S.parts(b);
+            }
+            write(c, e);
+            var src = E.pic(e); if (c.src !== src) { c.src = src; c.shown = false; }
+            return c;
+        }
+        function load() { if (warm) items.forEach(function (c) { if (c.shown) return; c.shown = true; var u = c.src; S.show(c, u, function () { return c.src === u; }); }); }
         function cards() {
-            rail.innerHTML = list.length ? list.map(function (e, i) {
-                var d = E.parse(e.date);
-                return '<button type="button" role="listitem" class="ecal-card" data-i="' + i + '"><img src="' + esc(E.pic(e)) + '" alt="" decoding="async"' + (i > 1 ? ' loading="lazy"' : '') + ' draggable="false">' +
-                    (E.isGoing(e.id) ? '<i>Going</i>' : '') + '<span><small>' + esc(E.DOWF[d.getDay()] + ' ' + d.getDate() + (e.time ? ' · ' + e.time : '')) + '</small><b>' + esc(e.title) + '</b><small>' + esc(e.place || '') + '</small></span></button>';
-            }).join('') : '<p class="ecal-none">' + (q ? 'Nothing matching &ldquo;' + esc(q) + '&rdquo;.' : 'Nothing on yet.') + '</p>';
+            items = list.map(card); load();
+            var key = list.map(function (e) { return e.id; }).join('|') + (list.length ? '' : '/' + q);
+            if (key === drawnKey) return;                                    // the same events: only their words may have changed
+            drawnKey = key;
+            rail.innerHTML = list.length ? '' : '<p class="ecal-none">' + (q ? 'Nothing matching &ldquo;' + esc(q) + '&rdquo;.' : 'Nothing on yet.') + '</p>';
+            items.forEach(function (c, i) { c.el.dataset.i = i; rail.appendChild(c.el); });
+            bind();
         }
+        var CW = 1, GAP = 8, RW = 1, X0 = 0, tied = S.native;
+        function bind() {
+            anims.forEach(function (a) { a.cancel(); }); anims = [];
+            if (!items.length) return;
+            RW = rail.clientWidth || 1; CW = items[0].el.offsetWidth || 1; GAP = parseFloat(getComputedStyle(rail).columnGap) || 0; X0 = items[0].el.offsetLeft + CW / 2 - RW / 2;
+            if (tied && rail.clientWidth) try { var F = S.frames(RW, CW, GAP); items.forEach(function (c) { anims = anims.concat(S.tie(c, F)); }); } catch (e) { anims.forEach(function (a) { a.cancel(); }); anims = []; tied = false; }
+            still();
+        }
+        function still() { if (!tied) items.forEach(function (c, i) { S.set(c, i - (rail.scrollLeft - X0) / (CW + GAP)); }); }
+        function place(i) { return X0 + i * (CW + GAP); }
+        function front() { return Math.max(0, Math.min(list.length - 1, Math.round((rail.scrollLeft - X0) / (CW + GAP)))); }
 
         // ---- What is chosen ----
         function on(ds) { return list.filter(function (e) { return e.date === ds; }); }
+        function beside(way) { var l = list.filter(function (e) { return way < 0 ? e.date < sel : e.date > sel; }); return l[way < 0 ? l.length - 1 : 0]; }
         function mark() {
             var h = {}; list.forEach(function (e) { h[e.date] = (h[e.date] || 0) + 1; });
-            [].forEach.call(strip.querySelectorAll('.ecal-d'), function (b) {
+            days.forEach(function (b) {
                 var ds = b.dataset.d, n = h[ds] || 0;
-                b.classList.toggle('ev', !!n); b.classList.toggle('on', ds === sel); b.setAttribute('aria-pressed', ds === sel);
+                b.classList.toggle('ev', !!n); b.setAttribute('aria-pressed', ds === sel); b.classList.toggle('on', ds === sel); b.tabIndex = ds === sel ? 0 : -1;
                 b.setAttribute('aria-label', label(ds) + (n ? ', ' + n + (n > 1 ? ' events' : ' event') : ''));
             });
-            var nd = list.filter(function (e) { return e.date > sel; })[0];
+            arrows[0].disabled = !beside(-1); arrows[1].disabled = !beside(1);
+            var nd = beside(1);
             line.innerHTML = on(sel).length ? '<span class="ecal-dl">' + esc(label(sel)) + ' <em>· ' + rel(sel) + '</em></span>'
                 : list.length ? '<span class="ecal-dl"><em>Nothing on ' + esc(label(sel)) + '.</em>' + (nd ? ' Next: <a data-go="' + nd.date + '">' + esc(label(nd.date)) + '</a>' : '') + '</span>' : '';
             if (opts.onDraw) opts.onDraw();
         }
 
-        // ---- The week in view ----
-        function weekIn() { return Math.max(0, Math.min(weeks - 1, Math.round(strip.scrollLeft / (strip.clientWidth || 1)))); }
-        function head(w) {
-            var a = addDays(from, w * 7), s = E.parse(sel), d = weekOf(sel) - a === 0 ? s : addDays(a, 3);     // the chosen day's month when its week is in view
-            el.querySelector('.ecal-month').innerHTML = E.MONF[d.getMonth()] + '<small>' + d.getFullYear() + '</small>';
-            arrows[0].disabled = w <= 0; arrows[1].disabled = w >= weeks - 1;
+        // ---- The events follow the wheel, the wheel follows the events ----
+        // Each knows when it is the other that moves it (led), and then leaves the choice alone.
+        function leader(box) {
+            var t = 0, o = { led: false, start: function (ms) { o.led = true; clearTimeout(t); t = setTimeout(o.free, ms); }, free: function () { o.led = false; clearTimeout(t); } };
+            ['touchstart', 'pointerdown', 'wheel', 'keydown'].forEach(function (n) { box.addEventListener(n, o.free, { passive: true }); });
+            box.addEventListener('scroll', function () { if (o.led) o.start(400); }, { passive: true });          // still on its way
+            box.addEventListener('scrollend', function () { if (o.led) o.start(60); });                           // (its last step is drawn after this)
+            return o;
         }
-        function toWeek(w, still) { strip.scrollTo({ left: w * strip.clientWidth, behavior: still || reduce ? 'instant' : 'smooth' }); if (still) head(w); }
-        function showSel(still) { toWeek(Math.round((weekOf(sel) - from) / 6048e5), still); }
-        var raf = 0;
-        strip.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; head(weekIn()); }); }, { passive: true });
-
-        // ---- The cards follow the day, the day follows the cards ----
-        var led = false, ledT = 0;                                       // the cards are being moved by a tap on a day
-        function free() { led = false; clearTimeout(ledT); }
-        function place(i) { var c = rail.children[i]; return c ? Math.min(c.offsetLeft - rail.children[0].offsetLeft, rail.scrollWidth - rail.clientWidth) : 0; }
-        function toCard(i, still) {
+        var byRail = leader(wheel), byWheel = leader(rail), glide = S.glider(rail);
+        function turn(now) {
+            var x = nth(sel) * DW; if (Math.abs(wheel.scrollLeft - x) < 1) return paint();
+            byRail.start(now ? 80 : 1200);
+            if (now || reduce) { wheel.scrollTo({ left: x, behavior: 'instant' }); paint(); } else wheel.scrollTo({ left: x, behavior: 'smooth' });
+        }
+        var cur = 0;                                                         // the event in front: only another one in front changes the day
+        function bring(i, now) {
             if (i < 0 || !list.length) return;
-            if (Math.abs(rail.scrollLeft - place(i)) < 2) return;
-            led = true; clearTimeout(ledT); ledT = setTimeout(free, still ? 80 : 1200);
-            rail.scrollTo({ left: place(i), behavior: still || reduce ? 'instant' : 'smooth' });
+            cur = i; if (Math.abs(rail.scrollLeft - place(i)) < 2) return;
+            byWheel.start(now ? 80 : 1200);
+            if (now || reduce) { glide.jump(place(i)); still(); } else glide.to(place(i));
         }
-        function front() {                                               // the card in front; at the very end, the last one
-            if (rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 2 && list.length) return list.length - 1;
-            var b = 0, bd = 1e9; for (var i = 0; i < list.length; i++) { var d = Math.abs(place(i) - rail.scrollLeft); if (d < bd - 1) { bd = d; b = i; } } return b;
-        }
-        ['touchstart', 'pointerdown', 'wheel', 'keydown'].forEach(function (t) { rail.addEventListener(t, free, { passive: true }); });
-        rail.addEventListener('scrollend', free);
+        var raf = 0, settle = 0;
+        wheel.addEventListener('scroll', function () {
+            if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); });
+            clearTimeout(settle); if (byRail.led) return;
+            settle = setTimeout(function () { var ds = days[dayAt()].dataset.d; if (byRail.led || ds === sel) return; sel = ds; mark(); bring(cardOf(ds)); }, 140);
+        }, { passive: true });
         var raf2 = 0;
         rail.addEventListener('scroll', function () {
-            if (led || raf2) return;
-            raf2 = requestAnimationFrame(function () {
-                raf2 = 0; if (led || !list.length) return;
-                var ds = list[front()].date; if (ds === sel) return;
-                sel = ds; mark(); showSel();
+            if (!raf2) raf2 = requestAnimationFrame(function () {
+                raf2 = 0; still(); if (byWheel.led || !list.length) return;
+                var i = front(); if (i === cur) return;
+                cur = i; if (list[i].date === sel) return;
+                sel = list[i].date; mark(); turn();
             });
         }, { passive: true });
         function cardOf(ds) { for (var i = 0; i < list.length; i++) if (list[i].date >= ds) return i; return list.length - 1; }
@@ -152,33 +201,45 @@
             var l = on(ds); if (!l.length) l = E.on(ds); if (!l.length) return;
             if (opts.onOpen) opts.onOpen(ds, k ? [l[k]].concat(l.filter(function (x, i) { return i !== k; })) : l); else open(ds, k);
         }
-        function select(ds, openIt, still) {
+        function select(ds, openIt, now) {
             sel = ds;
-            var last = E.iso(addDays(from, weeks * 7 - 1)); if (ds < E.iso(from) || ds > last) build();
-            mark(); showSel(still); toCard(cardOf(ds), still);
+            if (nth(ds) < 0 || nth(ds) >= days.length) { build(); now = true; }
+            mark(); turn(now); bring(cardOf(ds), now);
             if (openIt) tell(ds, 0);
         }
         // Drawn anew ("I'm going" may have changed, or the search): the cards stay where they are.
-        function draw() { list = coming(); var x = rail.scrollLeft; led = true; clearTimeout(ledT); ledT = setTimeout(free, 80); cards(); rail.scrollLeft = x; mark(); head(weekIn()); }
+        function draw() { list = coming(); byWheel.start(80); cards(); cur = front(); mark(); }
 
-        strip.addEventListener('click', function (e) { var b = e.target.closest('.ecal-d'); if (b) select(b.dataset.d); });
+        wheel.addEventListener('click', function (e) {
+            var b = e.target.closest('.ecal-d'); if (!b) return;
+            if (b.dataset.d !== sel) select(b.dataset.d); else if (on(sel).length) tell(sel, 0);
+        });
+        wheel.addEventListener('keydown', function (e) {
+            var k = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, b = k && days[nth(sel) + k]; if (!b) return;
+            e.preventDefault(); select(b.dataset.d); b.focus({ preventScroll: true });
+        });
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.ecal-card'); if (!c) return;
-            var i = +c.dataset.i, v = list[i]; sel = v.date; mark(); showSel(); toCard(i);
-            tell(v.date, on(v.date).indexOf(v));
+            var i = +c.dataset.i, v = list[i], mid = i === front(); sel = v.date; mark(); turn();
+            if (mid) tell(v.date, on(v.date).indexOf(v)); else bring(i);      // one at the side comes to the middle first
         });
         line.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) select(g.dataset.go); });
-        el.querySelector('.ecal-arr').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'); if (b) toWeek(Math.max(0, Math.min(weeks - 1, weekIn() + +b.dataset.w))); });
+        el.querySelector('.ecal-arr').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'), v = b && beside(+b.dataset.w); if (v) select(v.date); });
         onClose.push(draw);   // "I'm going" may have changed in the sheet
 
-        build(); cards(); select(sel, false, true);
+        build(); cards(); select(sel, false, true); paint();
         // The width is known once it is on the page, and changes when the screen turns.
-        var w0 = strip.clientWidth;
-        var fit = function () { if (strip.clientWidth === w0) return; w0 = strip.clientWidth; if (w0) { showSel(true); toCard(cardOf(sel), true); } };
-        if ('ResizeObserver' in window) new ResizeObserver(fit).observe(strip); else window.addEventListener('resize', fit);
+        var w0 = wheel.clientWidth;
+        var fit = function () { if (wheel.clientWidth === w0) return; w0 = wheel.clientWidth; if (!w0) return; DW = days[0].offsetWidth || DW; bind(); turn(true); bring(cardOf(sel), true); };
+        if ('ResizeObserver' in window) new ResizeObserver(fit).observe(wheel); else window.addEventListener('resize', fit);
+        // The photos are fetched when the calendar is a couple of screens away; the cards rise in the first time they are seen.
+        if ('IntersectionObserver' in window) {
+            var far = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { far.disconnect(); warm = true; load(); } }, { rootMargin: '1600px 0px' }); far.observe(el);
+            if (!reduce && !window.__veroReturn) { var io = new IntersectionObserver(function (es) { if (!es.some(function (e) { return e.isIntersecting; })) return; io.disconnect(); S.rise(items, front()); }, { threshold: .22 }); io.observe(rail); }
+        } else { warm = true; load(); }
         return {
             select: select,
-            setQuery: function (t) { q = String(t || '').trim(); list = coming(); cards(); select((list[0] || {}).date || sel); },
+            setQuery: function (t) { q = String(t || '').trim(); list = coming(); byWheel.start(200); cards(); select((list[0] || {}).date || sel, false, true); },
             next: function () { return (list.filter(function (e) { return e.date >= todayIso; })[0] || {}).date; },
             redraw: draw,
             get selected() { return sel; }

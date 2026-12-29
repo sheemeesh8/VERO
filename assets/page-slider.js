@@ -2,7 +2,8 @@
    moravchick — the pages slider (home): Women, Men, Winter, Donations…
    each as its page's photo, the one in the middle large, its neighbours smaller
    at the sides behind frosted glass, on the same bottom line; the page's name in
-   large type over the photo's corner. One slide is four black bars with round ends, a page on each.
+   large type over the photo's corner, a line about it on the photo's foot. One slide is four black bars that
+   come out of the screen's left edge, a page on each.
 
    Swiping: the sizes, the glass and the drift of the photos are tied to the
    rail's own scroll (a ViewTimeline), so the browser moves them with the finger
@@ -12,36 +13,38 @@
    card to the whole screen and lands on the page's hero (assets/page-handoff.js,
    veroFly); Back flies it home into its card.
    Styles: assets/page-slider.css.     VeroPageSlider(el)
+
+   The event cards (assets/event-cal.js) are the same cards and move the same way: veroSlide, below.
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
     // Clothing: the genders, the collection, the magazine, Donations, then one slide of four black bars (a page on each).
     var PAGES_FASHION = [
-        { t: 'Women', e: 'For her', img: 'assets/hero/slide-gender-women.jpg?v=2', url: 'category.html?cat=women' },
-        { t: 'Men', e: 'For him', img: 'assets/hero/slide-gender-men.jpg?v=2', url: 'category.html?cat=men' },
-        { t: 'Unisex', e: 'For everyone', img: 'assets/hero/slide-gender-unisex.jpg?v=2', url: 'category.html?cat=unisex' },
-        { t: 'Kids', e: 'For the little ones', img: 'assets/hero/slide-gender-kids.jpg?v=2', url: 'category.html?cat=kids' },
-        { t: 'Winter', e: 'The season', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
-        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
-        { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
+        { t: 'Women', e: 'For her', d: 'Timeless elegance and modern style.', img: 'assets/hero/slide-gender-women.jpg?v=2', url: 'category.html?cat=women' },
+        { t: 'Men', e: 'For him', d: 'Tailoring, denim and outerwear.', img: 'assets/hero/slide-gender-men.jpg?v=2', url: 'category.html?cat=men' },
+        { t: 'Unisex', e: 'For everyone', d: 'Easy shapes in quiet colours, made to be shared.', img: 'assets/hero/slide-gender-unisex.jpg?v=2', url: 'category.html?cat=unisex' },
+        { t: 'Kids', e: 'For the little ones', d: 'Soft, sturdy and ready to play.', img: 'assets/hero/slide-gender-kids.jpg?v=2', url: 'category.html?cat=kids' },
+        { t: 'Winter', e: 'The season', d: 'Heavy knits, wool coats and deep, quiet tones.', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
+        { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and the pieces behind them.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
+        { t: 'Donations', e: 'Free to a good home', d: 'Good clothes, given away for free.', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
-            { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
-            { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
-            { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
-            { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
+            { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down pieces across the shop.', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
+            { t: 'New Arrivals', e: 'Just in', d: 'The latest pieces from our sellers.', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
+            { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and their pieces.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
+            { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
         ] }
     ];
     // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of black bars.
     var PAGES_ART = [
-        { t: 'Wall Art', e: 'Canvas & prints', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
-        { t: 'Sculpture', e: 'In the round', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
-        { t: 'Interiors', e: 'The collection', img: 'assets/hero/slide-art-interiors.jpg?v=2', url: 'category.html?cat=interiors' },
-        { t: 'Magazine', e: 'Editorial', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=art' },
+        { t: 'Wall Art', e: 'Canvas & prints', d: 'Paintings, prints and framed pieces.', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
+        { t: 'Sculpture', e: 'In the round', d: 'Carved, cast and hand-built pieces.', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
+        { t: 'Interiors', e: 'The collection', d: 'Lighting, furniture and objects for the home.', img: 'assets/hero/slide-art-interiors.jpg?v=2', url: 'category.html?cat=interiors' },
+        { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and the pieces behind them.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=art' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=art-sale', bars: [
-            { t: 'Sale', e: 'Up to 50% off', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
-            { t: 'New Arrivals', e: 'Just in', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
-            { t: 'Donations', e: 'Free to a good home', img: 'assets/hero/slide-art-donations.jpg', url: 'donations.html?side=art' },
-            { t: 'Plans', e: 'Free · Premium · Luxury', img: 'assets/hero/slide-art-plans.jpg', url: 'plans.html', dme: true }
+            { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down art and home pieces.', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
+            { t: 'New Arrivals', e: 'Just in', d: 'The latest art and home pieces.', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
+            { t: 'Donations', e: 'Free to a good home', d: 'Good pieces, given away for free.', img: 'assets/hero/slide-art-donations.jpg', url: 'donations.html?side=art' },
+            { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-art-plans.jpg', url: 'plans.html', dme: true }
         ] }
     ];
     var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
@@ -87,6 +90,67 @@
         } catch (e) { return null; }
     }
 
+    // ---- A card on its rail: { el, img, ph, pic, soft, frost, words }, words = what is written on the photo ----
+    var native = 'ViewTimeline' in window && 'animate' in document.documentElement;
+    // Every look on the way across a rail RW wide, for cards CW wide with GAP between them.
+    function frames(RW, CW, GAP) {
+        var N = 48, half = (RW + CW) / 2 / (CW + GAP), F = { D: [], A: [], B: [], C: [], P: [], W: [] };
+        for (var k = 0; k <= N; k++) {
+            var s = look(F.D[k] = half * (1 - 2 * k / N));
+            F.A.push({ transform: tCard(s), opacity: s.op }); F.B.push({ transform: tPic(s) }); F.C.push({ opacity: s.glass }); F.P.push({ opacity: under(s) }); F.W.push({ opacity: words(s) });
+        }
+        return F;
+    }
+    function words(s) { return Math.max(0, 1 - s.glass * 1.8); }             // gone before the glass is there
+    function under(s) { return s.glass > .97 ? 0 : 1; }                      // the photo goes once its soft copy covers it: it would show as a thin line round it
+    // The card's looks tied to the rail's scroll; beside(sd) dims it further.
+    function tie(c, F, beside) {
+        var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
+        return [c.el.animate(beside ? F.A.map(function (f, k) { return { transform: f.transform, opacity: f.opacity * beside(F.D[k]) }; }) : F.A, o),
+            c.pic.animate(F.B, o), c.soft.animate(F.C, o), c.frost.animate(F.C, o), c.ph.animate(F.P, o), c.words.animate(F.W, o)];
+    }
+    // The same for one moment, where there are no timelines.
+    function set(c, sd, dim) {
+        var s = look(sd);
+        c.el.style.transform = tCard(s); c.el.style.opacity = s.op * (dim == null ? 1 : dim); c.pic.style.transform = tPic(s); c.soft.style.opacity = c.frost.style.opacity = s.glass; c.ph.style.opacity = under(s); c.words.style.opacity = words(s);
+    }
+    // Shown only once decoded: a photo never paints in halves, and a switch of mode never shows an empty card.
+    function show(c, src, still) {
+        var n = new Image(); n.src = src;
+        (n.decode ? n.decode() : new Promise(function (r) { n.onload = r; })).catch(function () {}).then(function () {
+            if (still && !still()) return;
+            c.img.src = src; c.el.classList.add('has');
+            var s = softOf({ img: src }, n);
+            c.el.classList.toggle('bare', !s);                               // (no soft copy: the photo stays)
+            if (s) { c.soft.width = s.el.width; c.soft.height = s.el.height; c.soft.getContext('2d').drawImage(s.el, 0, 0); c.el.style.setProperty('--pc', s.c); }
+        });
+    }
+    // The first time on the screen the cards rise into their places from a slight zoom, the middle one (at) first.
+    function rise(cards, at) {
+        cards.forEach(function (c, i) {
+            var d = i - at; if (Math.abs(d) > 1) return;
+            c.el.animate([{ translate: d * 12 + '% ' + (34 + 22 * Math.abs(d)) + 'px', scale: 1.1 + .06 * Math.abs(d) }, { translate: '0 0', scale: 1 }],
+                { duration: 1100, delay: 70 * Math.abs(d), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+        });
+    }
+    // To a card at the side. The snapping rests until it is there: it would aim at the card where it stands now,
+    // pulled in and smaller, and stop beside the middle.
+    function glider(rail) {
+        var t = 0;
+        function on() { clearTimeout(t); rail.style.scrollSnapType = ''; rail.removeEventListener('scrollend', on); }
+        rail.addEventListener('touchstart', on, { passive: true });
+        return {
+            to: function (x) { on(); rail.style.scrollSnapType = 'none'; rail.addEventListener('scrollend', on); t = setTimeout(on, 1100); rail.scrollTo({ left: x, behavior: 'smooth' }); },
+            jump: function (x) { on(); rail.style.scrollSnapType = 'none'; rail.scrollLeft = x; rail.style.scrollSnapType = ''; }
+        };
+    }
+    var INNER = '<span class="pgs-pic"><span class="pgs-ph"><img alt="" decoding="async" draggable="false"></span><canvas class="pgs-soft" width="1" height="1"></canvas></span><span class="pgs-frost" aria-hidden="true"></span><span class="pgs-d"></span>';
+    function parts(el) {
+        var q = function (s) { return el.querySelector(s); };
+        return { el: el, pic: q('.pgs-pic'), ph: q('.pgs-ph'), img: q('img'), soft: q('.pgs-soft'), frost: q('.pgs-frost'), words: q('.pgs-d') };
+    }
+    window.veroSlide = { native: native, inner: INNER, parts: parts, frames: frames, tie: tie, set: set, show: show, rise: rise, glider: glider };
+
     window.VeroPageSlider = function (el) {
         if (!el) return;
         var PAGES = (isArt() ? PAGES_ART : PAGES_FASHION).slice();
@@ -94,21 +158,19 @@
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
             '<div class="pgs-rail" role="list">' + PAGES_FASHION.concat(PAGES_ART).slice(0, Math.max(photos(PAGES_FASHION), photos(PAGES_ART))).map(function (p, i) {
-                return '<a class="pgs-c" role="listitem" data-i="' + i + '" draggable="false"><span class="pgs-pic"><img alt="" decoding="async" draggable="false"><canvas class="pgs-soft" width="1" height="1"></canvas></span><span class="pgs-frost" aria-hidden="true"></span></a>';
+                return '<a class="pgs-c" role="listitem" data-i="' + i + '" draggable="false">' + INNER + '</a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><button type="button" class="pgs-go"></button></div>';
         var $ = function (s) { return el.querySelector(s); };
         var rail = $('.pgs-rail'), cap = $('.pgs-cap'), num = $('.pgs-n'), goBtn = $('.pgs-go');
-        var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(function (c) {
-            return { el: c, pic: c.querySelector('.pgs-pic'), img: c.querySelector('img'), soft: c.querySelector('.pgs-soft'), frost: c.querySelector('.pgs-frost') };
-        });
+        var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(parts);
         // The slide of black bars: a link on each. It does not come in from the side: its place in the rail is empty, and
         // as soon as the slide before it is crossed the bars rise in the middle of the screen, one after the other (lift).
         function barsCard(p) {
             if (p.card) return p.card;
             var d = document.createElement('div'); d.className = 'pgs-c pgs-bars'; d.setAttribute('role', 'listitem'); d.setAttribute('aria-label', p.t);
             d.innerHTML = '<div class="pgs-rise">' + p.bars.map(function (q, k) {
-                return '<a class="pgs-bar" style="--k:' + k + ';--n:' + (p.bars.length - k) + '" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b></span><em aria-hidden="true">&rarr;</em></a>';
+                return '<a class="pgs-bar" style="--k:' + k + ';--n:' + (p.bars.length - k) + '" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b><u>' + q.d + '</u></span><em aria-hidden="true">&rarr;</em></a>';
             }).join('') + '</div>';
             return (p.card = { el: d, rise: d.firstChild });
         }
@@ -128,7 +190,8 @@
         function fill() {
             cards.forEach(function (c, i) {
                 var p = PAGES[i]; if (p.bars) return;
-                c.el.setAttribute('href', dest(p)); c.el.setAttribute('aria-label', p.t);
+                c.el.setAttribute('href', dest(p)); c.el.setAttribute('aria-label', p.t + (p.d ? '. ' + p.d : ''));
+                c.words.textContent = p.d || ''; c.words.hidden = !p.d;
                 var m = c.el.querySelector('.pgs-dme');
                 if (p.dme && !m) { m = document.createElement('span'); m.className = 'pgs-dme'; m.setAttribute('aria-hidden', 'true'); c.el.appendChild(m); }
                 if (!p.dme && m) m.remove();
@@ -138,19 +201,12 @@
         function load(i) {
             var c = cards[i], p = PAGES[i]; if (p.bars) return;
             if (c.img.getAttribute('src') === p.img && c.soft.width > 1) return;
-            var n = new Image(); n.src = p.img;
-            // shown only once decoded: a photo never paints in halves, and a switch of mode never shows an empty card
-            (n.decode ? n.decode() : new Promise(function (r) { n.onload = r; })).catch(function () {}).then(function () {
-                if (PAGES[i] !== p) return;
-                c.img.src = p.img; c.el.classList.add('has');
-                var s = softOf(p, n);
-                if (s) { c.soft.width = s.el.width; c.soft.height = s.el.height; c.soft.getContext('2d').drawImage(s.el, 0, 0); c.el.style.setProperty('--pc', s.c); }
-            });
+            show(c, p.img, function () { return PAGES[i] === p; });
         }
         function warmUp() { if (warm) return; warm = true; var o = cur < 0 ? 0 : cur; cards.map(function (_, i) { return i; }).sort(function (a, b) { return Math.abs(a - o) - Math.abs(b - o); }).forEach(load); }
 
         // ---- The motion of a swipe ---------------------------------------------------
-        var CW = 1, GAP = 8, RW = 1, CX = [], anims = [], native = 'ViewTimeline' in window && 'animate' in el;
+        var CW = 1, GAP = 8, RW = 1, CX = [], anims = [], tied = native;
         function geo() {
             RW = rail.clientWidth || 1; CW = cards[0].el.offsetWidth || 1; GAP = parseFloat(getComputedStyle(rail).columnGap) || 0;
             CX = cards.map(function (c) { return c.el.offsetLeft + CW / 2; });
@@ -162,12 +218,8 @@
         }
         function bind() {
             anims.forEach(function (a) { a.cancel(); }); anims = [];
-            if (!native) return frame();
-            var N = 48, D = [], A = [], B = [], C = [], half = (RW + CW) / 2 / (CW + GAP);
-            for (var k = 0; k <= N; k++) {
-                var s = look(D[k] = half * (1 - 2 * k / N));
-                A.push({ transform: tCard(s), opacity: s.op }); B.push({ transform: tPic(s) }); C.push({ opacity: s.glass });
-            }
+            if (!tied) return frame();
+            var F = frames(RW, CW, GAP);
             try {
                 cards.forEach(function (c, i) {
                     // the bars keep to the middle of the screen while the rail moves under them
@@ -175,22 +227,20 @@
                         var at = center(i), end = rail.scrollWidth - RW;
                         return anims.push(c.rise.animate([{ transform: 'translateX(' + -at + 'px)' }, { transform: 'translateX(' + (end - at) + 'px)' }], { timeline: new ScrollTimeline({ source: rail, axis: 'x' }), fill: 'both', easing: 'linear' }));
                     }
-                    var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
-                    anims.push(c.el.animate(A.map(function (f, k) { return { transform: f.transform, opacity: f.opacity * beside(i, D[k]) }; }), o), c.pic.animate(B, o), c.soft.animate(C, o), c.frost.animate(C, o));
+                    anims = anims.concat(tie(c, F, function (sd) { return beside(i, sd); }));
                 });
-            } catch (e) { anims.forEach(function (a) { a.cancel(); }); anims = []; native = false; frame(); }
+            } catch (e) { anims.forEach(function (a) { a.cancel(); }); anims = []; tied = false; frame(); }
         }
         function best() { var mid = rail.scrollLeft + RW / 2, b = 0, bd = 1e9; CX.forEach(function (x, i) { var d = Math.abs(x - mid); if (d < bd) { bd = d; b = i; } }); return b; }
         var raf = 0;
         function ask() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; frame(); }); }
         function frame() {
             if (opening) return;
-            if (!native) {
+            if (!tied) {
                 var mid = rail.scrollLeft + RW / 2;
                 cards.forEach(function (c, i) {
                     if (c.rise) return;
-                    var sd = (CX[i] - mid) / (CW + GAP), s = look(sd);
-                    c.el.style.transform = tCard(s); c.el.style.opacity = s.op * beside(i, sd); c.pic.style.transform = tPic(s); c.soft.style.opacity = c.frost.style.opacity = s.glass;
+                    var sd = (CX[i] - mid) / (CW + GAP); set(c, sd, beside(i, sd));
                 });
             }
             var b = best(); lift(b); setCap(b);
@@ -252,7 +302,7 @@
         }
 
         // ---- Coming into view ------------------------------------------------------------
-        // The cards rise into their places from a slight zoom, the middle one first; the name is there from the start.
+        // The cards rise into their places; the name is there from the start.
         var near = false, seen = !!window.__veroReturn || reduce || !('IntersectionObserver' in window);
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(function (es) { near = es[es.length - 1].isIntersecting; if (near) { warmUp(); ready(); } }, { rootMargin: '1600px 0px' }).observe(el);
@@ -260,12 +310,7 @@
                 var io = new IntersectionObserver(function (es) {
                     if (!es.some(function (e) { return e.isIntersecting; })) return;
                     io.disconnect(); if (seen) return; seen = true;
-                    var at = best();
-                    cards.forEach(function (c, i) {
-                        var d = i - at; if (Math.abs(d) > 1) return;
-                        c.el.animate([{ translate: d * 12 + '% ' + (34 + 22 * Math.abs(d)) + 'px', scale: 1.1 + .06 * Math.abs(d) }, { translate: '0 0', scale: 1 }],
-                            { duration: 1100, delay: 70 * Math.abs(d), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
-                    });
+                    rise(cards, best());
                 }, { threshold: .22 });
                 io.observe(el);
             }
@@ -299,6 +344,15 @@
             [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
+        // What is written on the photo clears over it while it flies out, and comes back once it is home.
+        function ghost(c) {
+            if (c.words.hidden) return;
+            var g = c.words.cloneNode(true), r = c.el.getBoundingClientRect();
+            g.setAttribute('aria-hidden', 'true');
+            g.style.cssText = 'position:fixed;inset:auto;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;z-index:2147483201;box-sizing:border-box';
+            document.documentElement.appendChild(g);
+            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }).onfinish = function () { g.remove(); };
+        }
         var moved = [], live = null;
         function open(i) {
             if (opening) return;
@@ -310,6 +364,7 @@
                 var L = live = k.L; L.set(flight(c, p).at);
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
                 document.documentElement.appendChild(L.el);
+                ghost(c);
                 c.el.classList.add('gone');
                 document.documentElement.classList.add('pgs-opening');
                 moved = aside(i, false);
@@ -352,7 +407,7 @@
                 if (live !== L) return;
                 hold.forEach(function (a) { a.play(); });
                 L.to(flight(c, PAGES[i]).at, HOME, [.4, 0, .1, 1], function () {
-                    c.el.classList.remove('gone');
+                    c.el.classList.remove('gone'); c.words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease' });
                     requestAnimationFrame(function () { requestAnimationFrame(function () { L.remove(); if (live === L) live = null; opening = false; frame(); }); });
                 });
             });
@@ -372,17 +427,8 @@
         });
 
         // ---- Touch -----------------------------------------------------------------------------
-        // To a card at the side. The snapping rests until it is there: it would aim at the card where it stands now,
-        // pulled in and smaller, and stop beside the middle.
-        var snapT = 0;
-        function snapOn() { clearTimeout(snapT); rail.style.scrollSnapType = ''; rail.removeEventListener('scrollend', snapOn); }
-        function slide(i) {
-            if (reduce) return jump(i);
-            snapOn(); rail.style.scrollSnapType = 'none';
-            rail.addEventListener('scrollend', snapOn); snapT = setTimeout(snapOn, 1100);
-            rail.scrollTo({ left: center(i), behavior: 'smooth' });
-        }
-        rail.addEventListener('touchstart', snapOn, { passive: true });
+        var glide = glider(rail);
+        function slide(i) { if (reduce) jump(i); else glide.to(center(i)); }
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.pgs-c'); if (!c || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
             e.preventDefault(); e.stopPropagation();
