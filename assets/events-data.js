@@ -156,8 +156,15 @@
         meetup: ['assets/hero/whats-on.jpg', 'assets/hero/women-editorial.jpg', 'assets/hero/men-light.jpg'],
         popup:  ['assets/hero/slider-events.jpg', 'assets/hero/men-blazer.jpg', 'assets/hero/women-dress.jpg']
     };
+    // The site's own events each have a photo of theirs, one that fills a card.
+    var BY_ID = {
+        e1: 'slide-art-interiors.jpg', e8: 'slide-art-interiors.jpg', e2: 'slide-fashion-magazine.jpg', e3: 'slide-art-wall-art.jpg',
+        e4: 'hero-clothing-film-poster.jpg', e5: 'slide-fashion-donations.jpg', e9: 'slide-gender-men.jpg', e6: 'slide-fashion-events.jpg',
+        e7: 'slide-art-sculpture.jpg', e10: 'slide-gender-women.jpg'
+    };
     function pic(e) {
         if (e && e.img) return e.img;
+        if (e && !e.own && BY_ID[e.id]) return 'assets/hero/' + BY_ID[e.id];
         var l = PICS[e && e.type] || PICS.popup;
         return l[hash(e && (e.id || e.title)) % l.length];
     }
