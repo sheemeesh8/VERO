@@ -200,7 +200,7 @@
             cards.forEach(function (c, k) {
                 if (!c.rise || c.el.classList.contains('up') === (k === i)) return;
                 c.el.classList.toggle('now', !!now || reduce); c.el.classList.toggle('up', k === i);
-                if (k === i) el.classList.add('at-bars');       // the words go at once; they come back with the next slide's name (commit)
+                if (k === i) el.classList.add('at-bars');       // the words go at once; they come back with the next slide's name (name)
             });
         }
         rail.addEventListener('scroll', ask, { passive: true });
@@ -208,25 +208,33 @@
         window.addEventListener('resize', function () { if (rail.clientWidth === rw0 || !rail.clientWidth) return; rw0 = rail.clientWidth; geo(); bind(); setCap(best()); });
 
         // ---- The name, the counter, the link -------------------------------------------
-        // The name goes as soon as the slider moves on, and the new one comes once the slide has arrived.
-        var capT = 0;
+        // The new name is there as soon as its slide is the nearest to the middle (name), so it arrives with the photo;
+        // what follows the page (the pieces under the slider, making it ready) waits until the slider rests (commit).
+        var capT = 0, due = false;
+        function name(still) {
+            var p = PAGES[want], t = $('.pgs-t');
+            el.classList.toggle('at-bars', !!p.bars);
+            if (p.bars && t.textContent) return;                             // over the bars the words fade out as they are
+            $('.pgs-e').textContent = p.e; t.textContent = p.t;
+            num.textContent = String(want + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
+            goBtn.textContent = p.t + ' \u2192';
+            if (!still && !reduce && t.animate) [$('.pgs-e'), t, num, goBtn].forEach(function (n) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); });
+        }
         function commit() {
-            var i = want, p = PAGES[i], changed = i !== cur; cur = i;
+            var i = want, p = PAGES[i], changed = i !== cur; cur = i; due = false;
             cards.forEach(function (c, k) { c.el.classList.toggle('on', k === i); });
             if (changed) {
                 // Tell the feed which page is in front, so the pieces slider under it can follow.
                 window.__pgsCur = p.url; try { window.dispatchEvent(new CustomEvent('vero:page', { detail: { i: i, url: p.url, t: p.t } })); } catch (e) {}
-                num.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
-                goBtn.textContent = p.t + ' \u2192'; goBtn.style.visibility = p.bars ? 'hidden' : ''; el.classList.toggle('at-bars', !!p.bars);
             }
-            $('.pgs-e').textContent = p.e; $('.pgs-t').textContent = p.t; cap.classList.remove('out');
             ready();
         }
         function setCap(i) {
-            var first = cur < 0; if (!first && i === want && !cap.classList.contains('out')) return;
-            want = i; clearTimeout(capT);
+            var first = cur < 0; if (!first && i === want && !due) return;
+            if (first || i !== want) { want = i; name(first); }
+            clearTimeout(capT);
             if (first || reduce) return commit();
-            cap.classList.add('out'); capT = setTimeout(commit, 220);
+            due = true; capT = setTimeout(commit, 220);
         }
 
         // The page in front is made ready while the slide rests: the app's frame asks for its latest
@@ -244,16 +252,14 @@
         }
 
         // ---- Coming into view ------------------------------------------------------------
-        // The cards rise into their places from a slight zoom, the middle one first, and the name after them.
+        // The cards rise into their places from a slight zoom, the middle one first; the name is there from the start.
         var near = false, seen = !!window.__veroReturn || reduce || !('IntersectionObserver' in window);
-        if (!seen) el.classList.add('pre');
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(function (es) { near = es[es.length - 1].isIntersecting; if (near) { warmUp(); ready(); } }, { rootMargin: '1600px 0px' }).observe(el);
             if (!seen) {
                 var io = new IntersectionObserver(function (es) {
                     if (!es.some(function (e) { return e.isIntersecting; })) return;
                     io.disconnect(); if (seen) return; seen = true;
-                    el.classList.remove('pre');
                     var at = best();
                     cards.forEach(function (c, i) {
                         var d = i - at; if (Math.abs(d) > 1) return;
@@ -328,7 +334,7 @@
         }
 
         // ---- Home again ------------------------------------------------------------------------
-        function jump(i) { rail.style.scrollSnapType = 'none'; rail.scrollLeft = center(i); rail.style.scrollSnapType = ''; want = i; clearTimeout(capT); cap.classList.remove('out'); lift(i, true); commit(); }
+        function jump(i) { rail.style.scrollSnapType = 'none'; rail.scrollLeft = center(i); rail.style.scrollSnapType = ''; want = i; clearTimeout(capT); lift(i, true); name(true); commit(); }
         function find(img) { for (var i = 0; i < PAGES.length; i++) if (PAGES[i].img === img) return i; return -1; }
         // The photo is where the page left had it (L, or made here); it flies into its card.
         function flyHome(bk, L) {
@@ -386,7 +392,7 @@
             else if (!PAGES[i].bars) open(i);
             else { var b = e.target.closest('.pgs-bar'); if (b) { keepPlace(i); location.href = dest(PAGES[i].bars[+b.dataset.k]); } }
         });
-        goBtn.addEventListener('click', function () { if (cur >= 0) open(cur); });
+        goBtn.addEventListener('click', function () { if (cur >= 0 && !PAGES[want].bars) open(want); });
 
         // Clothing / Art switch: the cards take the other mode's pages, from the first one.
         function refresh() {
