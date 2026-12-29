@@ -11,7 +11,7 @@
      });
      c.select(iso, open)   c.setQuery(words)   c.next() → the next day with something on
    The days are a wheel, as on the products page: the one in the middle is the
-   chosen one, large over a short line; a day with an event is red, with a dot under it.
+   chosen one, large over a short line; a day with an event is darker, with a dot under it.
    Under it every coming event as a tall photo, the middle one large. The two move
    together: turning the wheel brings that day's event, and swiping the events
    turns the wheel. A tap on the middle event opens it in a sheet from below; the
@@ -68,7 +68,10 @@
 
         el.classList.add('ecal');
         el.innerHTML = '<div class="ecal-mh"><h2 class="ecal-month"></h2><div class="ecal-arr"><button type="button" data-w="-1" aria-label="The event before">' + chev(-1) + '</button><button type="button" data-w="1" aria-label="The next event">' + chev(1) + '</button></div></div>' +
-            '<div class="ecal-wh" role="group" aria-label="Days"></div><i class="ecal-mk" aria-hidden="true"></i><div class="ecal-cards pgs-rail" role="list" aria-label="Events"></div>' + (opts.dayEl ? '' : '<div class="ecal-day" aria-live="polite"></div>');
+            '<div class="ecal-wh" role="group" aria-label="Days"></div><i class="ecal-mk" aria-hidden="true"></i><div class="ecal-stage"><div class="ecal-cards pgs-rail" role="list" aria-label="Events"></div>' +
+            '<div class="ecal-none-day" aria-live="polite"><div class="ecal-nd"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>' +
+            '<p class="ecal-nd-t">No events on this day</p><p class="ecal-nd-d"></p><button type="button" class="ecal-nd-go"></button></div></div></div>' + (opts.dayEl ? '' : '<div class="ecal-day" aria-live="polite"></div>');
+        var ndDay = el.querySelector('.ecal-nd-d'), ndGo = el.querySelector('.ecal-nd-go');
         var wheel = el.querySelector('.ecal-wh'), rail = el.querySelector('.ecal-cards'), month = el.querySelector('.ecal-month'), arrows = el.querySelectorAll('.ecal-arr button'), line = opts.dayEl || el.querySelector('.ecal-day');
         if (opts.dayEl) { line.classList.add('ecal-day'); line.setAttribute('aria-live', 'polite'); }
 
@@ -152,9 +155,10 @@
                 b.setAttribute('aria-label', label(ds) + (n ? ', ' + n + (n > 1 ? ' events' : ' event') : ''));
             });
             arrows[0].disabled = !beside(-1); arrows[1].disabled = !beside(1);
-            var nd = beside(1);
-            line.innerHTML = on(sel).length ? '<span class="ecal-dl">' + esc(label(sel)) + ' <em>· ' + rel(sel) + '</em></span>'
-                : list.length ? '<span class="ecal-dl"><em>Nothing on ' + esc(label(sel)) + '.</em>' + (nd ? ' Next: <a data-go="' + nd.date + '">' + esc(label(nd.date)) + '</a>' : '') + '</span>' : '';
+            var has = !!on(sel).length, none = !has && !!list.length, nx = beside(1), to = nx || beside(-1);
+            el.classList.toggle('is-empty', none);                  // nothing on that day: say so where the cards were
+            if (none) { ndDay.textContent = label(sel); ndGo.textContent = nx ? 'Go to the next event' : 'Go to the last event'; ndGo.dataset.go = to.date; }
+            line.innerHTML = has ? '<span class="ecal-dl">' + esc(label(sel)) + ' <em>· ' + rel(sel) + '</em></span>' : '';
             if (opts.onDraw) opts.onDraw();
         }
 
@@ -223,7 +227,7 @@
             var i = +c.dataset.i, v = list[i], mid = i === front(); sel = v.date; mark(); turn();
             if (mid) tell(v.date, on(v.date).indexOf(v)); else bring(i);      // one at the side comes to the middle first
         });
-        line.addEventListener('click', function (e) { var g = e.target.closest('[data-go]'); if (g) select(g.dataset.go); });
+        ndGo.addEventListener('click', function () { select(ndGo.dataset.go); });
         el.querySelector('.ecal-arr').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'), v = b && beside(+b.dataset.w); if (v) select(v.date); });
         onClose.push(draw);   // "I'm going" may have changed in the sheet
 
