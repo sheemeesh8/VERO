@@ -2,7 +2,7 @@
    moravchick — the pages slider (home): Women, Men, Winter, Donations…
    each as its page's photo, the one in the middle large, its neighbours smaller
    at the sides behind frosted glass, on the same bottom line; the page's name in
-   large type over the photo's corner, a line about it on the photo's foot. One slide is four black bars that
+   large type over the photo's corner, a line about it on the photo's foot. One slide is four rows that
    come out of the screen's left edge, a page on each.
 
    Swiping: the sizes, the glass and the drift of the photos are tied to the
@@ -18,7 +18,7 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
-    // Clothing: the genders, the collection, the magazine, Donations, then one slide of four black bars (a page on each).
+    // Clothing: the genders, the collection, the magazine, Donations, then one slide of four rows (a page on each).
     var PAGES_FASHION = [
         { t: 'Women', e: 'For her', d: 'Timeless elegance and modern style.', img: 'assets/hero/slide-gender-women.jpg?v=2', url: 'category.html?cat=women' },
         { t: 'Men', e: 'For him', d: 'Tailoring, denim and outerwear.', img: 'assets/hero/slide-gender-men.jpg?v=2', url: 'category.html?cat=men' },
@@ -34,7 +34,7 @@
             { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
         ] }
     ];
-    // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of black bars.
+    // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of rows.
     var PAGES_ART = [
         { t: 'Wall Art', e: 'Canvas & prints', d: 'Paintings, prints and framed pieces.', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', d: 'Carved, cast and hand-built pieces.', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
@@ -164,13 +164,13 @@
         var $ = function (s) { return el.querySelector(s); };
         var rail = $('.pgs-rail'), cap = $('.pgs-cap'), num = $('.pgs-n'), goBtn = $('.pgs-go');
         var ALL = [].slice.call(el.querySelectorAll('.pgs-c')).map(parts);
-        // The slide of black bars: a link on each. It does not come in from the side: its place in the rail is empty, and
+        // The slide of rows: a link on each. It does not come in from the side: its place in the rail is empty, and
         // as soon as the slide before it is crossed the bars rise in the middle of the screen, one after the other (lift).
         function barsCard(p) {
             if (p.card) return p.card;
             var d = document.createElement('div'); d.className = 'pgs-c pgs-bars'; d.setAttribute('role', 'listitem'); d.setAttribute('aria-label', p.t);
             d.innerHTML = '<div class="pgs-rise">' + p.bars.map(function (q, k) {
-                return '<a class="pgs-bar" style="--k:' + k + ';--n:' + (p.bars.length - k) + '" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b><u>' + q.d + '</u></span><em aria-hidden="true">&rarr;</em></a>';
+                return '<a class="pgs-bar" style="--k:' + k + ';--n:' + (p.bars.length - k) + '" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b><u>' + q.d + '</u></span><em aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M14 6l6 6-6 6"/></svg></em></a>';
             }).join('') + '</div>';
             return (p.card = { el: d, rise: d.firstChild });
         }
