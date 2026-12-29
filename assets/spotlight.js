@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — every search row as a Spotlight bar: a rounded grey pill with a
    large field, a word that blurs in and out of it, round shortcuts that pour out
-   of it while it is empty, and, in the site's search, the first finds listed
+   of its end and stand on its own line while it is empty, and, in the site's search, the first finds listed
    inside it while one types. Styles: assets/spotlight.css.
 ------------------------------------------------------------------ */
 (function () {
@@ -61,33 +61,25 @@
     }
 
     /* ---- what stands open under a pill: the shortcuts, or the first finds ---- */
-    var SIZE = 60, GAP = 14, open = null;        // one at a time
+    var open = null;        // one at a time
+    function shows(input) { return input.getClientRects().length > 0; }      // (its width may pass through nothing while the pill opens up)
 
-    function room(f, on) {
-        if (f.o.header) { if (f.o.global) document.documentElement.classList.toggle('sl-cuts-open', on); return; }
-        var el = f.pill, up = el.parentElement;
-        if (up && up !== document.body) {
-            var cs = getComputedStyle(up);
-            if (cs.display.indexOf('flex') >= 0 && cs.flexDirection.indexOf('row') === 0) el = up;
-        }
-        if (on) {
-            if (f.roomEl || getComputedStyle(f.pill).position === 'fixed' || getComputedStyle(el).position === 'fixed') return;
-            f.roomEl = el; f.roomWas = [el.style.marginBottom, el.style.getPropertyPriority('margin-bottom')];
-            var m = parseFloat(getComputedStyle(el).marginBottom) || 0;
-            el.style.setProperty('transition', 'margin-bottom .4s cubic-bezier(.22,1,.36,1)', 'important');
-            void el.offsetWidth;
-            el.style.setProperty('margin-bottom', (m + SIZE + 20) + 'px', 'important');
-        } else if (f.roomEl) {
-            var r = f.roomEl; f.roomEl = null;
-            if (f.roomWas[0]) r.style.setProperty('margin-bottom', f.roomWas[0], f.roomWas[1]); else r.style.removeProperty('margin-bottom');
-        }
+    // How many shortcuts stand on the field's own line, and how large: the field keeps room for its glass,
+    // the word "Search" and any button of its own.
+    function fit(pill) {
+        var w = pill.offsetWidth, gap = w < 360 ? 6 : 8, keep = w < 360 ? 100 : 110, n = 4;
+        [].forEach.call(pill.querySelectorAll('button:not(.usearch-close)'), function (b) {
+            if (b.offsetWidth) keep += b.classList.contains('hq-x') ? 30 : b.offsetWidth + 6;
+        });
+        while (n && w - n * (42 + gap) < keep - 4) n--;
+        return { n: n, gap: gap, size: n ? Math.max(42, Math.min(52, Math.floor((w - keep - n * gap) / n))) : 0 };
     }
 
     function close(now) {
         var s = open; if (!s) return;
         open = null; cancelAnimationFrame(s.raf);
         s.f.pill.classList.remove('sl-open');
-        if (s.kind === 'cuts') { room(s.f, false); s.f.say(s.f.input.placeholder); }
+        if (s.kind === 'cuts') { s.f.pill.classList.remove('sl-side'); s.f.say(s.f.input.placeholder); }
         if (s.mo) s.mo.disconnect();
         if (now || calm || s.kind !== 'cuts' || !s.items[0].animate) { s.el.remove(); return; }
         s.el.classList.add('sl-going');
@@ -104,7 +96,7 @@
         (function step() {
             if (open !== s) return;
             var r = s.f.pill.getBoundingClientRect(), key = [r.left, r.top, r.width, r.height, window.innerHeight].join();
-            if (!r.width || !s.f.input.offsetWidth) { close(true); return; }
+            if (!r.width || !shows(s.f.input)) { close(true); return; }
             if (key !== last) { last = key; s.place(r); }
             s.raf = requestAnimationFrame(step);
         })();
@@ -113,9 +105,13 @@
     function openCuts(f) {
         if (open && open.f === f && open.kind === 'cuts') return;
         close(true); goo();
-        var keys = placesFor(f.o), n = keys.length;
+        var size = fit(f.pill), SIZE = size.size, GAP = size.gap, keys = placesFor(f.o).slice(0, size.n), n = keys.length;
+        if (!n) return;
+        var WIDE = n * (SIZE + GAP);                    // what the field gives up, at its right end
         var el = document.createElement('div'), blobs = document.createElement('div');
         el.className = 'sl-cuts'; blobs.className = 'sl-goo'; blobs.setAttribute('aria-hidden', 'true');
+        el.style.setProperty('--sl-s', SIZE + 'px');
+        f.pill.style.setProperty('--sl-w', WIDE + 'px'); f.pill.style.setProperty('--sl-h', SIZE + 'px');
         el.appendChild(blobs);
         var seed = document.createElement('i'); seed.className = 'sl-seed'; blobs.appendChild(seed);
         var items = keys.map(function (k) {
@@ -124,29 +120,26 @@
             a.addEventListener('mousedown', function (e) { e.preventDefault(); });      // the field keeps the keyboard
             a.addEventListener('pointerdown', function () { f.say(p[0]); });
             a.addEventListener('pointerenter', function () { f.say(p[0]); });
-            a.addEventListener('pointerleave', function () { f.say(f.input.placeholder); });
+            a.addEventListener('pointerleave', function () { f.say('Search'); });
             a.addEventListener('click', function (e) { e.preventDefault(); f.input.blur(); go(p[1]); });
             blobs.appendChild(blob); el.appendChild(a);
             return { els: [blob, a], a: a, blob: blob, from: '' };
         });
         document.body.appendChild(el);
         var s = open = { kind: 'cuts', f: f, el: el, items: items, raf: 0 };
-        room(f, true);
+        f.pill.classList.toggle('sl-narrow', f.pill.offsetWidth < 360); f.pill.classList.add('sl-side'); f.say('Search');
         s.place = function (r) {
-            var vh = window.visualViewport ? visualViewport.height + visualViewport.offsetTop : innerHeight;
-            var w = n * SIZE + (n - 1) * GAP, right = Math.min(r.right, innerWidth - 8);
-            var up = r.bottom + 12 + SIZE > vh - 4 && r.top - 12 - SIZE > 0;
-            var x0 = r.width >= w ? right - w : (innerWidth - w) / 2, y = up ? r.top - 12 - SIZE : r.bottom + 12;   // (a narrow pill: in the middle)
-            var sx = right - SIZE, sy = r.top + (r.height - SIZE) / 2;
-            var gl = Math.min(x0, sx) - 30, gt = Math.min(y, sy) - 30;
+            var end = r.right - WIDE, x0 = end + GAP, y = r.top + (r.height - SIZE) / 2, sx = end - SIZE;
+            var gl = sx - 30, gt = y - 30;
             blobs.style.left = gl + 'px'; blobs.style.top = gt + 'px';
-            blobs.style.width = (Math.max(right, x0 + w) + 30 - gl) + 'px'; blobs.style.height = (Math.max(y, sy) + SIZE + 30 - gt) + 'px';
-            seed.style.left = (sx - gl) + 'px'; seed.style.top = (sy - gt) + 'px';
+            blobs.style.width = (r.right + 30 - gl) + 'px'; blobs.style.height = (SIZE + 60) + 'px';
+            blobs.style.clipPath = 'inset(0 0 0 ' + (end - gl - 1) + 'px)';      // the join shows beyond the pill's end, not over it
+            seed.style.left = (sx - gl) + 'px'; seed.style.top = (y - gt) + 'px';
             items.forEach(function (it, i) {
                 var x = x0 + i * (SIZE + GAP);
                 it.blob.style.left = (x - gl) + 'px'; it.blob.style.top = (y - gt) + 'px';
                 it.a.style.left = x + 'px'; it.a.style.top = y + 'px';
-                it.from = 'translate(' + (sx - x) + 'px,' + (sy - y) + 'px)';
+                it.from = 'translate(' + (sx - x) + 'px,0px)';
             });
         };
         s.place(f.pill.getBoundingClientRect());
@@ -209,7 +202,7 @@
     }
 
     function update(f) {
-        var focused = document.activeElement === f.input && f.input.offsetWidth > 0;
+        var focused = document.activeElement === f.input && shows(f.input);
         var q = f.input.value.trim();
         if (focused && !q && !f.o.noCuts) openCuts(f);
         else if (focused && q && f.o.global) openHits(f);
@@ -258,11 +251,11 @@
         function arrive() {
             if (calm || pill.classList.contains('hq-row')) return;
             pill.classList.remove('sl-in'); void pill.offsetWidth; pill.classList.add('sl-in');
-            say(input.placeholder, true);
+            say(pill.classList.contains('sl-side') ? 'Search' : input.placeholder, true);
         }
         pill.addEventListener('animationend', function (e) { if (e.animationName === 'sl-in') pill.classList.remove('sl-in'); });
         function look() {
-            var v = input.offsetWidth > 0;
+            var v = shows(input);
             if (v && !seen) arrive();
             if (!v && open && open.f === f) close(true);
             seen = v; place(); filled();
@@ -275,7 +268,11 @@
 
         input.addEventListener('focus', function () { place(); filled(); update(f); });
         input.addEventListener('input', function () { filled(); update(f); });
-        input.addEventListener('blur', function () { setTimeout(function () { filled(); update(f); }, 180); });
+        input.addEventListener('blur', function () {
+            setTimeout(function () { filled(); update(f); }, 180);
+            // The header's search closing: its shortcuts must not linger over the header's own icons.
+            setTimeout(function () { if (open && open.f === f && pill.classList.contains('hq-row') && !document.documentElement.classList.contains('hq-on')) close(true); }, 0);
+        });
         // A value set by the page itself (a cross, a word picked from the results) shows no event.
         pill.addEventListener('click', function () { setTimeout(function () { filled(); if (document.activeElement === input) update(f); }, 30); });
         document.addEventListener('vero:searchtext', function () { setTimeout(function () { filled(); update(f); }, 30); });
