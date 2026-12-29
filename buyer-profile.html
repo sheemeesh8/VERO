@@ -879,6 +879,7 @@
             color: rgba(255,255,255,0.85); text-shadow: 0 1px 12px rgba(0,0,0,0.3); }
     </style>
     <script src="media-store.js"></script>
+    <script src="assets/store-layout.js?v=20261229a"></script>
     <script src="assets/back-button.js?v=20261228a"></script>
     <script src="assets/footer.js?v=20261228a"></script>
     <script src="username.js"></script>
@@ -1050,12 +1051,12 @@ h3, h4, h5, h6, p,
             <div class="pfx-sec-head"><span>Shop by gender</span></div>
             <!-- Edit the slides: their names and the pieces in each (store-slides.html). -->
             <a class="pfx-gedit" href="store-slides.html" aria-label="Edit the slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></a>
-            <!-- Add a banner or a slider with lines of text (store-blocks.html). -->
-            <a class="pfx-gedit pfx-gadd" href="store-blocks.html" aria-label="Add a banner or a slider"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+            <!-- Edit the store: add parts, move, hide (store-edit.html). -->
+            <a class="pfx-gedit pfx-gadd" href="store-edit.html#add" aria-label="Edit your store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
             <div class="pfx-rail pfx-gender-rail" id="pfxGenderRail"></div>
         </section>
-        <!-- The seller's own banners and sliders, each a picture with text on it. -->
-        <div class="pfx-blocks" id="pfxBlocks" hidden></div>
+        <!-- The parts the seller added come here (renderBlocks), and all of them stand in
+             the order set in store-edit.html (assets/store-layout.js). -->
 
         <!-- FEED — every product in one grid, with a banner after every six. -->
         <div class="feed-head" id="feedHead">
@@ -1068,6 +1069,7 @@ h3, h4, h5, h6, p,
         </div>
         <!-- Kept empty so older scripts that look for it still find it. -->
         <div class="feed" id="feedMore" style="display:none"></div>
+        <i id="pfxEnd" hidden></i>
     </div>
 
     <!-- Under the page header, fixed with it: the store's search line (part of the main
@@ -1231,6 +1233,8 @@ h3, h4, h5, h6, p,
             Object.keys(so).forEach(k => { if (shown[k] === false) delete so[k]; });
             BUYER.socials = so;
             document.documentElement.classList.add('pfx-seller');
+            // The small phone in store-edit.html shows this page without the seller's own buttons.
+            if (/[?&]preview=1\b/.test(location.search)) document.documentElement.classList.add('pfx-preview');
         })();
 
 
@@ -1545,7 +1549,7 @@ h3, h4, h5, h6, p,
         // ---- Gender slider: photo tiles ----
         let pfxGenderSel = 'all', pfxCatSel = 'all';
         // The pencil opens the editor on the slide that's showing.
-        document.addEventListener('click', e => { const a = e.target.closest('.pfx-gedit'); if (a) a.href = 'store-slides.html#slide=' + (pfxGenderSel === 'all' ? 'women' : pfxGenderSel); }, true);
+        document.addEventListener('click', e => { const a = e.target.closest('.pfx-gedit:not(.pfx-gadd)'); if (a) a.href = 'store-slides.html#slide=' + (pfxGenderSel === 'all' ? 'women' : pfxGenderSel); }, true);
         // The bars under the header turn solid with it (page-header.js sets .ph-stuck).
         (function () {
             const bars = document.getElementById('pfxBars'), hdr = document.querySelector('.page-header');
@@ -1613,31 +1617,94 @@ h3, h4, h5, h6, p,
         // Back from editing the slides: show the new names and pieces.
         window.addEventListener('pageshow', e => { if (e.persisted) { try { renderFeed(); } catch (x) {} } });
         window.addEventListener('storage', e => { if (e.key === 'vero_store_slides') { try { renderFeed(); } catch (x) {} } });
-        // ---- The seller's banners and sliders (store-blocks.html → vero_store_blocks) ----
-        function renderBlocks() {
-            const host = document.getElementById('pfxBlocks'); if (!host) return;
-            let list = []; try { list = JSON.parse(localStorage.getItem('vero_store_blocks')) || []; } catch (e) {}
-            if (!PFX_SELLER || !Array.isArray(list)) list = [];
-            const e = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-            const shown = list.map(b => Object.assign({}, b, { slides: (b.slides || []).filter(s => s && (s.img || s.title || s.text)) })).filter(b => b.slides.length);
-            host.hidden = !shown.length;
-            host.innerHTML = shown.map(b => {
-                const many = b.type === 'slider' && b.slides.length > 1;
-                return '<section class="pfx-bk-wrap" aria-label="' + (b.type === 'slider' ? 'Slider' : 'Banner') + '"><div class="pfx-bk-rail' + (many ? ' is-many' : '') + '">' +
-                    b.slides.map(s => '<a class="pfx-bk' + (s.img ? '' : ' no-pic') + '" href="#feed"' + (s.img ? ' style="background-image:url(\'' + e(s.img) + '\')"' : '') + '>' +
-                        '<div class="pfx-bk-t">' + (s.title ? '<b>' + e(s.title) + '</b>' : '') + (s.text ? '<span>' + e(s.text) + '</span>' : '') + (s.link ? '<i>' + e(s.link) + '</i>' : '') + '</div></a>').join('') +
-                    '</div>' + (many ? '<div class="pfx-bk-dots">' + b.slides.map((x, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('') + '</div>' : '') + '</section>';
-            }).join('');
-            [].forEach.call(host.querySelectorAll('.pfx-bk-rail.is-many'), rail => {
-                const dots = rail.nextElementSibling;
-                rail.addEventListener('scroll', () => {
-                    const w = rail.firstElementChild.offsetWidth + 10, k = Math.round(rail.scrollLeft / w);
-                    [].forEach.call(dots.children, (d, i) => d.classList.toggle('on', i === k));
-                }, { passive: true });
-            });
+        // ---- The parts the seller added (store-edit.html → vero_store_blocks): banners,
+        // sliders, texts and rows of chosen pieces, each in its own .pfx-blocks ----
+        function blockHTML(b) {
+            const e = escAttr;
+            if (b.type === 'text') {
+                if (!b.title && !b.text) return '';
+                return '<div class="pfx-tx' + (b.align === 'left' ? '' : ' is-mid') + '">' + (b.title ? '<b class="pfx-tx-h" dir="auto">' + e(b.title) + '</b>' : '') +
+                    (b.text ? '<p class="pfx-tx-p" dir="auto">' + e(b.text).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
+            }
+            if (b.type === 'pieces') {
+                const own = (b.items || []).map(k => PRODUCTS.find(p => slideKey(p) === k)).filter(Boolean);
+                if (!own.length) return '';
+                return (b.title ? '<b class="pfx-tx-h pfx-pc-h" dir="auto">' + e(b.title) + '</b>' : '') + '<div class="pfx-pc-rail">' + own.map(duoCard).join('') + '</div>';
+            }
+            const slides = (b.slides || []).filter(s => s && (s.img || s.title || s.text));
+            if (!slides.length) return '';
+            const many = slides.length > 1;
+            return '<div class="pfx-bk-rail' + (many ? ' is-many' : '') + '">' + slides.map(s => {
+                const to = String(s.to || ''), one = to.indexOf('p:') === 0 ? PRODUCTS.find(p => slideKey(p) === to.slice(2)) : null;
+                const href = to === 'events' ? 'events.html' : one ? (/href="([^"]*)"/.exec(card(one)) || [])[1] : '#feed';
+                const u = veroStoreLayout.known(s.img);
+                return '<a class="pfx-bk' + (s.img ? '' : ' no-pic') + '" href="' + href + '"' + (/^[gc]:/.test(to) ? ' data-to="' + e(to) + '"' : '') +
+                    (u ? ' style="background-image:url(\'' + e(u) + '\')"' : s.img ? ' data-pic="' + e(s.img) + '"' : '') + '>' +
+                    '<div class="pfx-bk-t">' + (s.title ? '<b dir="auto">' + e(s.title) + '</b>' : '') + (s.text ? '<span dir="auto">' + e(s.text) + '</span>' : '') + (s.link ? '<i>' + e(s.link) + '</i>' : '') + '</div></a>';
+            }).join('') + '</div>' + (many ? '<div class="pfx-bk-dots">' + slides.map((x, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('') + '</div>' : '');
         }
+        const blockEls = {};
+        function renderBlocks() {
+            if (!PFX_SELLER || document.documentElement.classList.contains('pfx-embed')) return;
+            const end = document.getElementById('pfxEnd'), feed = document.getElementById('feed'), live = {};
+            veroStoreLayout.blocks().forEach(b => {
+                const el = blockEls[b.id] || (blockEls[b.id] = document.createElement('section')), h = blockHTML(b);
+                live[b.id] = 1;
+                if (!el.parentNode) { el.className = 'pfx-blocks'; feed.parentNode.insertBefore(el, end); }
+                if (el.__h !== h) {
+                    el.__h = h; el.innerHTML = h;
+                    [].forEach.call(el.querySelectorAll('[data-pic]'), a => veroStoreLayout.pic(a.dataset.pic).then(u => { if (u) a.style.backgroundImage = `url('${u}')`; }));
+                    const rail = el.querySelector('.pfx-bk-rail.is-many');
+                    if (rail) rail.addEventListener('scroll', () => {
+                        const w = rail.firstElementChild.offsetWidth + 10, k = Math.round(rail.scrollLeft / w);
+                        [].forEach.call(rail.nextElementSibling.children, (d, i) => d.classList.toggle('on', i === k));
+                    }, { passive: true });
+                }
+                el.hidden = !h;
+            });
+            Object.keys(blockEls).forEach(id => { if (!live[id]) { blockEls[id].remove(); delete blockEls[id]; } });
+            placeSections();
+        }
+        // Every part in its place, top to bottom, the hidden ones out of sight.
+        function sectionEls(id) {
+            const by = { events: ['sfEvents'], new: ['pfxPromo'], gender: ['pfxGender'], grid: ['feedHead', 'feed', 'feedEmpty', 'feedMore'] }[id];
+            return by ? by.map(i => document.getElementById(i)).filter(Boolean) : blockEls[id] ? [blockEls[id]] : [];
+        }
+        function placeSections() {
+            const end = document.getElementById('pfxEnd'), want = [];
+            veroStoreLayout.list().forEach((s, i) => sectionEls(s.id).forEach(e => {
+                want.push(e);
+                e.classList.toggle('pfx-off', s.off && s.id !== 'gender');
+                e.classList.toggle('pfx-first', !i);
+            }));
+            const now = [].filter.call(end.parentNode.children, e => want.indexOf(e) > -1);
+            if (!now.some((e, i) => e !== want[i])) return;
+            // Moving an element sends its slider back to the start: put each back where it stood.
+            const at = [].map.call(end.parentNode.querySelectorAll('.pfx-duo, .pfx-rail, .pfx-bk-rail, .pfx-pc-rail'), r => [r, r.scrollLeft]);
+            want.forEach(e => end.parentNode.insertBefore(e, end));
+            at.forEach(x => { if (x[1]) x[0].scrollTo({ left: x[1], behavior: 'instant' }); });
+        }
+        // Bring a part into view (store-edit.html, after a change to it).
+        window.veroShowSection = function (id) {
+            const e = sectionEls(id).filter(x => x.offsetHeight)[0];
+            const y = id === 'top' || !e ? 0 : e.getBoundingClientRect().top + window.scrollY - 40;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        };
+        // A banner that leads to a gender or to a kind of piece: the pieces, filtered.
+        document.addEventListener('click', e => {
+            const a = e.target.closest('.pfx-bk[data-to]'); if (!a) return;
+            e.preventDefault();
+            const to = a.dataset.to, v = to.slice(2);
+            if (to.charAt(0) === 'g') { pfxGenderSel = v; pfxCatSel = 'all'; } else { pfxGenderSel = 'all'; pfxCatSel = v; }
+            renderFeed();
+            gCenterOn(pfxGenderSel, false);
+            window.scrollTo({ top: document.getElementById('feed').getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' });
+        });
         window.addEventListener('pageshow', e => { if (e.persisted) renderBlocks(); });
-        window.addEventListener('storage', e => { if (e.key === 'vero_store_blocks') renderBlocks(); });
+        window.addEventListener('storage', e => {
+            if (e.key === 'vero_store_layout') { try { renderFeed(); } catch (x) {} }
+            if (e.key === 'vero_store_blocks' || e.key === 'vero_store_layout') renderBlocks();
+        });
         document.addEventListener('DOMContentLoaded', renderBlocks);
         function slidesCfg() { try { return JSON.parse(localStorage.getItem('vero_store_slides')) || {}; } catch (e) { return {}; } }
         function slideKey(p) { const r = p.raw || {}; return String(r.id || r.listingId || p.name || ''); }
@@ -1809,7 +1876,7 @@ h3, h4, h5, h6, p,
         }
         // ---- Banner (dropped into the grid after every six pieces) ----
         function bannerData(list) {
-            if (!list.length) return null;
+            if (!list.length || (PFX_SELLER && veroStoreLayout.plain())) return null;
             if (BUYER.banner && BUYER.banner.enabled) return [{ img: BUYER.banner.image, kicker: BUYER.banner.kicker || '', title: BUYER.banner.title || '' }];
             const out = [];
             const off = list.map(p => Number((p.raw || {}).discount) || Number((p.raw || {}).salePercent) || 0).filter(d => d > 0 && d < 100);
@@ -2347,14 +2414,31 @@ h3, h4, h5, h6, p,
     /* ---- The seller's banners and sliders: a picture, darkened at the foot, with
        the title, a line and a link word on it; a slider snaps picture by picture. ---- */
     .pfx-blocks { display: none; }
-    html.pfx-seller:not(.pfx-embed) .pfx-blocks:not([hidden]) { display: flex; flex-direction: column; gap: 22px; margin: 30px 0 10px; }
+    html.pfx-seller:not(.pfx-embed) .pfx-blocks:not([hidden]) { display: block; margin: 68px 0 0; }
+    html.pfx-seller:not(.pfx-embed) .pfx-blocks.pfx-first:not([hidden]) { margin-top: 30px; }
+    html.pfx-seller:not(.pfx-embed) .sf-events:not([hidden]):not(.pfx-first) { margin-top: 68px !important; }
+    @layer store-parts { .pfx-off { display: none !important; } }
+    /* A few lines of the seller's own. */
+    .pfx-tx { max-width: 720px; margin: 0 auto; padding: 0 30px; text-align: start; }
+    .pfx-tx.is-mid { text-align: center; }
+    .pfx-tx-h:not(#a):not(#b):not(#c) { display: block; font-size: 26px; font-weight: 300; line-height: 1.15; letter-spacing: 0; text-transform: none; color: #16150f; }
+    .pfx-tx-p:not(#a):not(#b):not(#c) { margin: 14px 0 0; font-size: 14px; font-weight: 300; line-height: 1.65; color: rgba(22,21,15,.78); overflow-wrap: anywhere; }
+    /* A row of pieces the seller chose. */
+    .pfx-pc-h:not(#a):not(#b):not(#c) { padding: 0 22px; margin-bottom: 20px; }
+    .pfx-pc-rail { display: flex; gap: 14px; overflow-x: auto; padding: 0 22px; scroll-padding-inline: 22px; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .pfx-pc-rail::-webkit-scrollbar { display: none; }
+    .pfx-pc-rail .pfx-duo-card { flex: 0 0 44%; max-width: 240px; scroll-snap-align: start; }
+    /* The small phone in store-edit.html: what buyers see, without the seller's buttons. */
+    html.pfx-preview:not(#a) :is(.pfx-gedit, .pfx-bars, #pfxGender.pfx-goff) { display: none !important; }
+    html.pfx-preview .wrap { animation: none !important; }
+    html.pfx-preview:not(#a) #pfxGender.pfx-sec:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h) { padding-bottom: 0 !important; }
     .pfx-bk-rail { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .pfx-bk-rail::-webkit-scrollbar { display: none; }
     .pfx-bk { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 5; max-height: 72vh; overflow: hidden; background: #e9e7e3 center / cover; scroll-snap-align: start; color: #fff; text-decoration: none; }
     .pfx-bk-rail.is-many .pfx-bk { flex-basis: 86%; }
     .pfx-bk::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.5)); }
     .pfx-bk.no-pic { background: #16150f; }
-    .pfx-bk-t { position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 24px; display: flex; flex-direction: column; gap: 8px; }
+    .pfx-bk-t { box-sizing: border-box; position: absolute; z-index: 1; left: 22px; right: 22px; bottom: 24px; display: flex; flex-direction: column; gap: 8px; }
     .pfx-bk-t b:not(#a):not(#b):not(#c) { font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 26px; font-weight: 300; line-height: 1.1; letter-spacing: 0; text-transform: none; color: #fff; }
     .pfx-bk-t span:not(#a):not(#b) { font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 12.5px; font-weight: 300; line-height: 1.5; color: rgba(255,255,255,.9); }
     .pfx-bk-t i:not(#a):not(#b) { align-self: flex-start; margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid #fff; font-style: normal; font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 9px; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: #fff; }

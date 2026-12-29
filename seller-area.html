@@ -467,7 +467,7 @@ h3, h4, h5, h6, p,
     <link rel="stylesheet" href="assets/area-look/subnav-text.css?v=20261228a">
 <link rel="stylesheet" href="assets/area-headings.css?v=20261227a">
 <link rel="stylesheet" href="assets/area-look/hero-editorial.css?v=20261228a"><link rel="stylesheet" href="assets/area-look/choice-tabs.css?v=20261228a">
-<link rel="stylesheet" href="assets/area-look/look.css?v=20261228c">
+<link rel="stylesheet" href="assets/area-look/look.css?v=20261229a">
 <link rel="stylesheet" href="assets/nav-slider.css?v=20261228a">
 </head>
 <body class="is-seller">
@@ -508,7 +508,7 @@ h3, h4, h5, h6, p,
 
         <!-- ==================== SECTION 2 — SETTINGS ("My Shop") ==================== -->
         <section class="sa-section sa-settings" id="saSettings">
-            <div class="view-front-wrap"><iframe class="front-preview" id="frontPreview" src="buyer-profile.html?for=seller&embed=hero" title="Your store" scrolling="no" loading="eager"></iframe><div class="front-actions"><a class="view-front" href="buyer-profile.html?for=seller">Full website<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><button type="button" class="edit-front" onclick="var i=document.getElementById('saHeroFile');i.value='';i.click();"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14"/><path d="M3 16l5-5 4 4 3-3 6 6"/></svg><span>Change cover</span></button></div></div>
+            <div class="view-front-wrap"><iframe class="front-preview" id="frontPreview" src="buyer-profile.html?for=seller&embed=hero" title="Your store" scrolling="no" loading="eager"></iframe><div class="front-actions"><a class="view-front" href="buyer-profile.html?for=seller">Full website<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><button type="button" class="edit-front" onclick="document.querySelector('.sa-tab[data-id=edit]').click()"><span>Edit store</span></button></div></div>
             <!-- The shop is an add-on to the member's account: personal details and login
                  live in the personal area only (vero_profile / vero_users), so they are
                  not repeated here. This tab holds only the shop's own settings. -->
@@ -522,6 +522,7 @@ h3, h4, h5, h6, p,
         <!-- SECTION 2 (alt) — other tabs load their page here, BELOW the hero, so the
              hero is never covered. Only one of settings / this shows at a time. -->
         <div class="sa-overlay" id="saOverlay">
+            <div class="sa-panel" data-id="edit"><iframe title="Edit store" data-src="store-edit.html?embed=1&from=seller"></iframe></div>
             <div class="sa-panel" data-id="products"><iframe title="My Products" data-src="my-products.html?embed=1&from=seller"></iframe></div>
             <div class="sa-panel" data-id="chats"><iframe title="Buyers Chat" data-src="chats.html?from=seller"></iframe></div>
             <div class="sa-panel" data-id="offers"><iframe title="Negotiation" data-src="offers.html?embed=1&from=seller"></iframe></div>
@@ -537,6 +538,7 @@ h3, h4, h5, h6, p,
     <nav class="sa-nav" id="saNav">
         <span class="sa-ind" id="saInd"></span>
         <button class="sa-tab is-active" type="button" data-id="shop">My Store</button>
+        <button class="sa-tab" type="button" data-id="edit">Edit store</button>
         <button class="sa-tab" type="button" data-id="stats">Statistics</button>
         <button class="sa-tab" type="button" data-id="growth">Growth</button>
         <button class="sa-tab" type="button" data-id="products">Products</button>
@@ -681,7 +683,7 @@ h3, h4, h5, h6, p,
             // The products tab carries the store's choice: Art Pieces / Clothing / Products.
             var PROD_NAME = window.veroSells ? veroSells.title(veroSells.get('seller'), true) : 'Products';
             (function () { var t = document.querySelector('.sa-tab[data-id="products"]'); if (t) t.textContent = PROD_NAME; })();
-            var TAB_TITLES = { stats: 'Statistics', growth: 'Growth', products: PROD_NAME,
+            var TAB_TITLES = { edit: 'Edit store', stats: 'Statistics', growth: 'Growth', products: PROD_NAME,
                                chats: 'Chat', offers: 'Offers', plans: 'Plans', settings: 'Settings', shop: 'My Store' };
             // A tap on another tab: the page slides sideways (assets/tab-slide.js).
             function slideTo(id) {
@@ -780,9 +782,12 @@ h3, h4, h5, h6, p,
         data.payments = data.payments || [];
         // Visibility flags for the storefront. Default ON when never set.
         data.show = data.show || {};
-        ['bio', 'location', 'instagram', 'tiktok', 'facebook', 'twitter', 'youtube', 'pinterest', 'whatsapp', 'website'].forEach(function (k) {
-            if (typeof data.show[k] !== 'boolean') data.show[k] = true;
-        });
+        var showAll = function () {
+            ['bio', 'location', 'instagram', 'tiktok', 'facebook', 'twitter', 'youtube', 'pinterest', 'whatsapp', 'website'].forEach(function (k) {
+                if (typeof data.show[k] !== 'boolean') data.show[k] = true;
+            });
+        };
+        showAll();
 
         var host = document.getElementById('sssInner');
 
@@ -960,8 +965,9 @@ h3, h4, h5, h6, p,
         // ---- Multi-select chips (payments) ----
         host.querySelectorAll('.sss-chips').forEach(function (grp) {
             var key = grp.getAttribute('data-chip');
-            var arr = data[key] = data[key] || [];
+            data[key] = data[key] || [];
             var paint = function () {
+                var arr = data[key] || [];
                 grp.querySelectorAll('button').forEach(function (b) {
                     b.classList.toggle('on', arr.indexOf(b.getAttribute('data-val')) !== -1);
                 });
@@ -969,7 +975,7 @@ h3, h4, h5, h6, p,
             paint();
             grp.querySelectorAll('button').forEach(function (b) {
                 b.addEventListener('click', function () {
-                    var v = b.getAttribute('data-val'), i = arr.indexOf(v);
+                    var arr = data[key] = data[key] || [], v = b.getAttribute('data-val'), i = arr.indexOf(v);
                     if (i === -1) arr.push(v); else arr.splice(i, 1);
                     save(); flagSaved(); paint();
                 });
@@ -1082,6 +1088,29 @@ h3, h4, h5, h6, p,
             };
             updateMeter();
         })();
+        // Edited elsewhere (the Edit store tab, store-edit.html): take it in, so the next
+        // change here doesn't write the old details back over it.
+        window.addEventListener('storage', function (e) {
+            if (e.key === SKEY) {
+                store = readS(); store.hours = store.hours || {};
+                host.querySelectorAll('.hours-row').forEach(function (row) {
+                    var h = store.hours[row.getAttribute('data-hday')];
+                    row.querySelector('input[data-hopen]').checked = !!h; row.classList.toggle('closed', !h);
+                    if (h) { row.querySelector('input[data-htime="open"]').value = h.open; row.querySelector('input[data-htime="close"]').value = h.close; }
+                });
+            } else if (e.key === KEY) {
+                data = readP(); data.socials = data.socials || {}; data.payments = data.payments || []; data.show = data.show || {}; showAll();
+                host.querySelectorAll('input[data-k], textarea[data-k]').forEach(function (el) { if (el !== document.activeElement) el.value = data[el.getAttribute('data-k')] || ''; });
+                host.querySelectorAll('input[data-s]').forEach(function (el) { if (el !== document.activeElement) el.value = data.socials[el.getAttribute('data-s')] || ''; });
+                host.querySelectorAll('input[data-show]').forEach(function (el) {
+                    el.checked = data.show[el.getAttribute('data-show')];
+                    var f = host.querySelector('[data-field="' + el.getAttribute('data-show') + '"]'); if (f) f.classList.toggle('is-hidden', !el.checked);
+                });
+                var v = host.querySelector('input[data-flag="vacation"]'); if (v) v.checked = !!data.vacation;
+                if (window.veroSaPeek) window.veroSaPeek();
+            } else return;
+            updateMeter();
+        });
         // Keep the meter live: every autosave recomputes it.
         var _flagSaved = flagSaved;
         flagSaved = function () { _flagSaved(); if (updateMeter) updateMeter(); };
@@ -1133,6 +1162,7 @@ h3, h4, h5, h6, p,
         // the tab bar sit over the cover, and the cover inside grows by their height so
         // none of the picture is hidden behind them.
         function fit() {
+            fr.style.setProperty('transition', 'none', 'important');   // with Reduce Motion on, a margin just cleared would still measure as it was
             fr.style.marginTop = ''; fr.style.marginLeft = ''; fr.style.width = '';
             var bar = document.querySelector('.page-header');
             var r = fr.getBoundingClientRect();
@@ -1153,7 +1183,7 @@ h3, h4, h5, h6, p,
         function refresh() { clearTimeout(t); t = setTimeout(function () { veroFrameSwap(fr, base + '&_ts=' + Date.now(), function (n) { fr = n; if (n.__h) n.style.height = n.__h + 'px'; n.addEventListener('load', fit); fit(); }); }, 700); }
         window.veroFrontRefresh = refresh;
         // Only for what the preview shows: the embedded pages write to the storage too, on every visit.
-        window.addEventListener('storage', function (e) { if (!e.key || (e.oldValue !== e.newValue && /profile|buyer|seller|store|cover|avatar|banner|config|tier|settings|social|biz/i.test(e.key) && !/seeded|^vero_active|^veroEditorReset/.test(e.key))) refresh(); });
+        window.addEventListener('storage', function (e) { if (!e.key || (e.oldValue !== e.newValue && /profile|buyer|seller|store|cover|avatar|banner|config|tier|settings|social|biz/i.test(e.key) && !/seeded|^vero_active|^veroEditorReset|^vero_store_(layout|blocks|slides)$/.test(e.key))) refresh(); });
         document.addEventListener('change', function (e) { if (!fr.contains(e.target)) refresh(); }, true);
         document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
     })();
