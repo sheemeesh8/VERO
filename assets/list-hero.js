@@ -12,8 +12,8 @@
     if (document.documentElement.classList.contains('embed')) return;   // in the personal area: its own hero
     var kind = document.body.getAttribute('data-list') === 'wishlist' ? 'wishlist' : 'cart';
     var C = {
-        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair.jpg?v=20261230b',     rail: 'You may also like' },
-        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair.jpg?v=20261230a', rail: 'You may also like' }
+        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair.jpg?v=20261230d',     rail: 'You may also like' },
+        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair.jpg?v=20261230d', rail: 'You may also like' }
     }[kind];
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var items = [];
@@ -52,8 +52,8 @@
 
     var wrap = document.querySelector('.wrap');
     if (!wrap) return;
-    // As on the home page: one photograph (the chair) whole on the light-grey ground,
-    // the words centred above it and a row of text links at its foot.
+    // As on the home page: one photograph (the chair) fills the hero as it was taken,
+    // the words above it and a row of text links at its foot.
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter'], ['#list', 'your pieces \u2193']];
     var hero = document.createElement('section');
     hero.className = 'lh-hero lh-photo'; hero.id = 'lhHero';
