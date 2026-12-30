@@ -164,15 +164,11 @@
     if (hdr) { hdr.classList.add('ph-overlay', 'ph-float'); hdr.setAttribute('data-hero', '#lhHero'); }
 
     // "You may also like": pieces not already in the list, best rated first (collections.js).
-    function card(vc, p) {
+    function piece(vc, p) {
         var d = vc.discountOf(p._raw) || {};
-        var pct = d.onSale ? '<span class="lh-pct">-' + d.percent + '%</span>' : '';
-        var inner = p.cover ? '<img src="' + esc(p.cover) + '" alt="' + esc(p.name) + '" loading="lazy">' : '<span class="lh-card-emoji">' + esc(p.icon || '🛍️') + '</span>';
-        var price = d.onSale ? '<span class="lh-was">' + vc.money(d.original) + '</span>' + vc.money(d.price) : vc.money(p.price);
         var data = JSON.stringify({ name: p.name, price: vc.toNum(d.onSale ? d.price : d.original), icon: p.icon, cover: p.cover || '', category: p.category || '', seller: p.seller });
-        return '<a class="lh-card' + (d.onSale ? ' is-sale' : '') + '" href="product-showcase.html?product=' + esc(encodeURIComponent(data)) + '">' +
-            '<div class="lh-card-img">' + pct + inner + '</div>' +
-            '<div class="lh-cap"><div class="lh-brand">' + esc(p.seller || '') + '</div><div class="lh-name">' + esc(p.name) + '</div><div class="lh-price">' + price + '</div></div></a>';
+        return { href: 'product-showcase.html?product=' + encodeURIComponent(data), name: p.name, seller: p.seller || '', cover: p.cover, icon: p.icon,
+            price: vc.money(d.onSale ? d.price : p.price), was: d.onSale ? vc.money(d.original) : '', off: d.onSale ? d.percent : '' };
     }
     function rail() {
         var vc = window.veroCollections; if (!vc) return false;
@@ -182,11 +178,20 @@
             return rb - ra || (b.createdAt || 0) - (a.createdAt || 0);
         }).slice(0, 10);
         var el = document.getElementById('lhRail');
-        if (list.length) el.innerHTML = list.map(function (p) { return card(vc, p); }).join('');
+        if (list.length) veroTopRail(el, list.map(function (p) { return piece(vc, p); }));
         else { el.remove(); var hd = document.querySelector('#lhHero .lh-rail-head, .lh-rail-head'); if (hd) hd.remove(); }
         return true;
     }
-    loadCollections(rail);
+    // Drawn as the home page's first slider (assets/top-rail.js).
+    loadTopRail(function () { loadCollections(rail); });
+
+    function loadTopRail(fn) {
+        if (window.veroTopRail) return fn();
+        var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'assets/top-rail.css?v=20261230a';
+        document.head.appendChild(css);
+        var s = document.createElement('script'); s.src = 'assets/top-rail.js?v=20261230a'; s.onload = fn;
+        document.body.appendChild(s);
+    }
 
     function loadCollections(fn) {
         if (fn()) return;

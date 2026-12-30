@@ -67,25 +67,9 @@
             background: #fff; outline: none; transition: border-color .2s; }
         .cat-search input:focus { border-color: #1b1916; }
 
-        /* "Most liked" slider inside the band (transparent product cards). */
+        /* "Most liked": the first slider, drawn as on the home page (assets/top-rail.css). */
         .cat-rail-head { font-family: Involve, GoogleSansHe, sans-serif; font-size: 9.35px; letter-spacing: 1.5px;
             text-transform: uppercase; color: #3c3935; text-align: center; margin: 0; }
-        .rail-trans { display: flex; gap: 16px; overflow-x: auto; padding: 2px 0; margin: 0 -4px;
-            scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; }
-        .rail-trans::-webkit-scrollbar { display: none; }
-        /* Two pieces per view, snapping — matches the feed sliders. */
-        .rt-card { flex: 0 0 calc(50% - 8px); width: calc(50% - 8px); scroll-snap-align: start; text-decoration: none; color: #1b1916; }
-        .rt-img { position: relative; width: 100%; aspect-ratio: 1.1; background: transparent;
-            display: flex; align-items: center; justify-content: center; overflow: hidden; }
-        .rt-img img { width: 100%; height: 100%; object-fit: contain; }
-        .rt-emoji { font-size: 39.1px; opacity: .5; }
-        .rt-pct { position: absolute; top: 4px; right: 8px; z-index: 3; height: 20px; display: inline-flex; align-items: center; padding: 0 7px; border-radius: 5px; background: #6e1f2a; color: #fff; font-family: Involve, GoogleSansHe, sans-serif; font-size: 8.5px; font-weight: 800; }
-        .rt-cap { text-align: center; margin-top: 6px; }
-        .rt-brand { font-family: Involve, GoogleSansHe, sans-serif; font-size: 9.35px; letter-spacing: 1px; text-transform: uppercase; color: #3c3935; }
-        .rt-name { font-family: Involve, GoogleSansHe, sans-serif; font-size: 10.2px; letter-spacing: .4px; text-transform: uppercase; color: #1b1916; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .rt-price { font-family: Involve, GoogleSansHe, sans-serif; font-size: 10.2px; color: #1b1916; margin-top: 3px; }
-        .rt-card.is-sale .rt-price { color: #6e1f2a; }
-        .rt-was { font-family: Involve, GoogleSansHe, sans-serif; font-size: 8.92px; color: #44423d; text-decoration: line-through; margin-right: 5px; }
 
         /* ===== Grid ===== */
         /* The Magazine page: the photo, with the magazine's tabs showing under it, then the magazine itself. No list of pieces, so no filters. */
@@ -156,10 +140,11 @@
     <link rel="stylesheet" href="assets/editorial.css?v=20261227a">
 <link rel="stylesheet" href="assets/hero-home.css?v=20261228a">
 <link rel="stylesheet" href="assets/noir.css?v=20261228a">
-<link rel="stylesheet" href="assets/flow.css?v=20261228a">
+<link rel="stylesheet" href="assets/flow.css?v=20261230a">
 <link rel="stylesheet" href="assets/page-header.css?v=20261228a">
 <link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script><link rel="stylesheet" href="assets/hero-editorial.css?v=20261228a">
-<link rel="stylesheet" href="assets/card-size.css?v=2">
+<link rel="stylesheet" href="assets/card-size.css?v=3">
+<link rel="stylesheet" href="assets/top-rail.css?v=20261230a"><script src="assets/top-rail.js?v=20261230a"></script>
 <link rel="stylesheet" href="assets/spotlight.css?v=20261229e"><script src="assets/spotlight.js?v=20261229e" defer></script>
 </head>
 <body>
@@ -376,23 +361,13 @@
 
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
 
-        // Transparent product card for the "Most liked" slider (no background).
-        function transCard(vc, p) {
-            var d = vc.discountOf(p._raw);
-            var pct = d && d.onSale ? '<span class="rt-pct">-' + d.percent + '%</span>' : '';
-            var inner = p.cover ? '<img src="' + esc(p.cover) + '" alt="' + esc(p.name) + '" loading="lazy">'
-                                : '<span class="rt-emoji">' + esc(p.icon || '🛍️') + '</span>';
-            var price = d && d.onSale
-                ? '<span class="rt-was">' + vc.money(d.original) + '</span>' + vc.money(d.price)
-                : vc.money(p.price);
+        // A piece of the "Most liked" slider, drawn as on the home page (assets/top-rail.js).
+        function railPiece(vc, p) {
+            var d = vc.discountOf(p._raw) || {};
             var productData = JSON.stringify({ name: p.name, price: vc.toNum(d.onSale ? d.price : d.original),
                 icon: p.icon, cover: p.cover || '', category: p.category || '', seller: p.seller });
-            var href = 'product-showcase.html?product=' + encodeURIComponent(productData);
-            return '<a class="rt-card' + (d && d.onSale ? ' is-sale' : '') + '" href="' + esc(href) + '" title="' + esc(p.name) + '">' +
-                '<div class="rt-img">' + pct + inner + '</div>' +
-                '<div class="rt-cap"><div class="rt-brand">' + esc(p.seller) + '</div>' +
-                '<div class="rt-name">' + esc(p.name) + '</div>' +
-                '<div class="rt-price">' + price + '</div></div></a>';
+            return { href: 'product-showcase.html?product=' + encodeURIComponent(productData), name: p.name, seller: p.seller, cover: p.cover, icon: p.icon,
+                price: vc.money(d.onSale ? d.price : p.price), was: d.onSale ? vc.money(d.original) : '', off: d.onSale ? d.percent : '' };
         }
 
         // Fill the "Most liked" slider — the category's most popular pieces
@@ -406,7 +381,7 @@
                 if (rb !== ra) return rb - ra;
                 return (b.createdAt || 0) - (a.createdAt || 0);
             }).slice(0, 10);
-            if (liked.length) { rail.innerHTML = liked.map(function (p) { return transCard(vc, p); }).join(''); railDrawn = true; }
+            if (liked.length) { veroTopRail(rail, liked.map(function (p) { return railPiece(vc, p); })); railDrawn = true; }
         }
 
         // The Magazine page holds the magazine itself (magazine.js) in place of the list of pieces:
@@ -493,6 +468,6 @@
     })();
     </script>
 <script src="assets/card-flip.js?v=20261228a" defer></script>
-<script src="assets/flow.js?v=20261227d"></script>
+<script src="assets/flow.js?v=20261230a"></script>
 <script>document.getElementById("catHeroGo").addEventListener("click",function(){var g=document.getElementById("magRoot")||document.getElementById("catGrid");if(g)g.scrollIntoView({behavior:"smooth",block:"start"});});</script></body>
 </html>
