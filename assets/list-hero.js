@@ -1,9 +1,9 @@
 /* ------------------------------------------------------------------
-   moravchick — List hero for the cart and the wishlist (styles: assets/list-hero.css).
-   Opens the page like every page with a photograph (assets/hero-caption.css): the
-   chair, the figures of the list, its title and a sentence low on the left;
-   then the page, a white sheet over the photo's foot: the
-   Cart / Wishlist switch, the links, a "You may also like" slider and the list.
+   moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
+   It is the home page's own (assets/hero-caption.css, hx-mid): the film of the mode
+   the home page was left in, at the same size, with the site's name and slogan in
+   the middle. In the strip under it, where the home page has its bar, stands the
+   Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
      <link rel="stylesheet" href="assets/hero-caption.css">
@@ -13,56 +13,26 @@
     'use strict';
     if (document.documentElement.classList.contains('embed')) return;   // in the personal area: its own hero
     var kind = document.body.getAttribute('data-list') === 'wishlist' ? 'wishlist' : 'cart';
-    var C = {
-        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair-floor.jpg?v=20261230i', floor: '#e7e8e3', rail: 'You may also like' },
-        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair-floor.jpg?v=20261230i', floor: '#e6e7e2', rail: 'You may also like' }
-    }[kind];
+    var C = { key: kind === 'cart' ? 'vero_cart' : 'vero_wishlist', rail: 'You may also like' };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var items = [];
     try { items = JSON.parse(localStorage.getItem(C.key)) || []; } catch (e) {}
     if (!Array.isArray(items)) items = [];
-    var n = items.reduce(function (s, i) { return s + ((i && i.qty) || 1); }, 0);
-    var total = items.reduce(function (s, i) { var p = parseFloat(String((i && i.price) || 0).replace(/[^\d.]/g, '')) || 0; return s + p * ((i && i.qty) || 1); }, 0);
-
-    // The lines the hero's slider cycles through, from what is in this list.
-    var money = function (v) { return '₪' + Math.round(v).toLocaleString('en-US'); };
-    var priceOf = function (i) { return parseFloat(String((i && i.price) || 0).replace(/[^\d.]/g, '')) || 0; };
-    var ART_CATS = ['Acrylic','Oil','Watercolor','Mixed Media','Digital','Gouache','Pastel','Epoxy','Stone Sculpture','Metal Sculpture','Ceramic','Photography','Sculpture','Painting'];
-    var isArt = function (i) { return i.type === 'art' || (i.type !== 'clothing' && ART_CATS.indexOf(i.category) >= 0); };
-    var stats = [];
-    var real = items.filter(Boolean);
-    if (!real.length) {
-        stats.push(kind === 'cart' ? 'Nothing in your cart yet' : 'Nothing saved yet');
-        stats.push(kind === 'cart' ? 'Pieces you add from the feed appear here' : 'Tap the heart on a piece you love');
-    } else {
-        stats.push(n + (n === 1 ? ' piece' : ' pieces') + (total ? ' \u00b7 ' + money(total) : kind === 'cart' ? ' in your cart' : ' you love'));
-        var sellers = {}; real.forEach(function (i) { if (i.seller) sellers[i.seller] = 1; });
-        var ns = Object.keys(sellers).length;
-        if (ns) stats.push('From ' + ns + (ns === 1 ? ' seller' : ' sellers'));
-        var art = real.filter(isArt).length, clo = real.length - art;
-        if (art && clo) stats.push(clo + ' clothing · ' + art + ' art');
-        else stats.push(art ? art + ' art ' + (art === 1 ? 'piece' : 'pieces') : clo + ' clothing ' + (clo === 1 ? 'piece' : 'pieces'));
-        var dear = real.slice().sort(function (a, b) { return priceOf(b) - priceOf(a); })[0];
-        if (dear && priceOf(dear) && dear.name) stats.push('Top piece · ' + dear.name);
-        var last = real.slice().sort(function (a, b) { return (b.addedAt || 0) - (a.addedAt || 0); })[0];
-        if (last && last.addedAt && last.name && last !== dear) stats.push('Latest · ' + last.name);
-        if (total && real.length > 1) stats.push('Average ' + money(total / n));
-    }
 
     var wrap = document.querySelector('.wrap');
     if (!wrap) return;
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter']];
+    // The home page's two films and their first frames (feed.html, hm-hero-suit), by its mode.
+    var art = true;
+    try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
+    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['assets/hero/hero-clothing-film.mp4?v=3', 'assets/hero/hero-clothing-film-poster.jpg?v=3', 'center top'];
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
-    hero.className = 'lh-hero lh-photo hx'; hero.id = 'lhHero';
-    hero.setAttribute('data-ink', 'dark'); hero.setAttribute('data-head', 'dark');
-    hero.style.setProperty('--hx-floor', C.floor);
+    hero.className = 'lh-top hx hx-mid'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
     hero.innerHTML =
-        '<div class="lh-pic" aria-hidden="true" style="background-image:url(\'' + C.img + '\')"></div>' +
-        // The small line over the title fades through the figures of this list.
-        '<div class="hx-cap">' +
-            '<p class="hx-k lhc-stats" aria-live="off">' + stats.map(function (t, k) { return '<span class="lhc-stat' + (k ? '' : ' on') + '">' + esc(t) + '</span>'; }).join('') + '</p>' +
-            '<h1 class="hx-t">' + esc(C.title) + '</h1>' +
-            '<p class="hx-d">' + esc(C.desc) + '</p></div>' +
+        '<div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
+            (still ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div>' +
+        '<div class="hx-cap"><p class="hx-t">MORAVCHICK</p><p class="hx-k">Straight fashion</p></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
@@ -75,25 +45,37 @@
         '<nav class="lh-links" aria-label="Shortcuts">' + links.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('') + '</nav>';
     var fl = row.querySelector('.lh-links a[href="#filter"]');
     if (fl) fl.addEventListener('click', function (e) { e.preventDefault(); if (window.openFilters) window.openFilters(); });
-    document.documentElement.classList.add('has-lh', 'has-lh-light');
-    // The figures fade one into the next.
-    (function () {
-        var els = hero.querySelectorAll('.lhc-stat');
-        if (els.length < 2 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-        var k = 0;
-        setInterval(function () {
-            if (document.hidden) return;
-            els[k].classList.remove('on'); k = (k + 1) % els.length; els[k].classList.add('on');
-        }, 3200);
+    document.documentElement.classList.add('has-lh');
+    // The film plays only while the hero is on the screen.
+    var film = hero.querySelector('video');
+    if (film) (function () {
+        var inView = false;
+        film.muted = film.defaultMuted = true;
+        film.addEventListener('playing', function () { if (!film.seeking) film.classList.add('on'); });
+        film.addEventListener('seeked', function () { film.classList.add('on'); });
+        function sync() { if (!inView || document.hidden) { film.pause(); return; } var p = film.play(); if (p && p.catch) p.catch(function () {}); }
+        if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { inView = en[en.length - 1].isIntersecting; sync(); }, { threshold: 0.02 }).observe(hero);
+        else { inView = true; sync(); }
+        document.addEventListener('visibilitychange', sync);
     })();
-    // Cart ↔ Wishlist: the home hero's swap. This page's photo and words leave, then
-    // the other page opens with its photo and words coming in.
-    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // At the top the strip under the film is the switch's; the floating bar comes in as the page starts to
+    // move, and the words leave before they reach the header's own.
+    var cap = hero.querySelector('.hx-cap');
+    function top() {
+        var y = Math.max(0, window.scrollY);
+        document.documentElement.classList.toggle('lh-at-top', y < 60);
+        cap.style.opacity = Math.max(0, 1 - y / (cap.offsetHeight * .3));
+    }
+    addEventListener('scroll', top, { passive: true }); top();
+    // Cart / Wishlist: the hero is the same on both, so it stays as it is: the words are there at once and
+    // the film goes on from where it was, over the frame it was left on; only the line under the two names slides across.
     try {
-        if (sessionStorage.getItem('vero_lh_swap')) {
+        var from = JSON.parse(sessionStorage.getItem('vero_lh_swap') || 'null');
+        if (from) {
             sessionStorage.removeItem('vero_lh_swap');
-            hero.classList.add('lh-in');
-            setTimeout(function () { hero.classList.remove('lh-in'); }, 1400);
+            hero.classList.add('lh-same');
+            if (from.pic) hero.querySelector('.lh-film').style.backgroundImage = 'url(' + from.pic + ')';
+            if (film && from.t) film.addEventListener('loadedmetadata', function () { film.currentTime = from.t; }, { once: true });
         }
     } catch (e) {}
     [].forEach.call(row.querySelectorAll('.lh-modes a:not(.on)'), function (a) {
@@ -105,9 +87,19 @@
                 row.style.setProperty('--lh-shift', (a.offsetLeft - on.offsetLeft) + 'px');
                 row.style.setProperty('--lh-scale', (a.offsetWidth / on.offsetWidth).toFixed(3));
             }
-            try { sessionStorage.setItem('vero_lh_swap', '1'); } catch (x) {}
-            hero.classList.add('lh-out'); row.classList.add('lh-out');
-            setTimeout(function () { location.href = a.getAttribute('href'); }, 520);
+            row.classList.add('lh-out');
+            setTimeout(function () {
+                var keep = { t: 0, pic: '' };
+                try {
+                    if (film && film.classList.contains('on')) {
+                        var c = document.createElement('canvas'), k = Math.min(1, 1000 / film.videoHeight);
+                        c.width = film.videoWidth * k; c.height = film.videoHeight * k; c.getContext('2d').drawImage(film, 0, 0, c.width, c.height);
+                        keep = { t: film.currentTime, pic: c.toDataURL('image/jpeg', .8) };
+                    }
+                    sessionStorage.setItem('vero_lh_swap', JSON.stringify(keep));
+                } catch (x) {}
+                location.href = a.getAttribute('href');
+            }, 420);
         });
     });
     // As on the home page: the search + filter row right under the hero (top of

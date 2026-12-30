@@ -24,7 +24,7 @@
         if (film && film.parentNode.contains(hx) && film.videoWidth) { im = el = film; pos = getComputedStyle(film).objectPosition; }
         else if (im) pos = getComputedStyle(im).objectPosition;
         else {
-            el = hx.querySelector('.lh-pic') || hx;
+            el = hx;
             var cs = getComputedStyle(el), u = (cs.backgroundImage.match(/url\((["']?)(.*?)\1\)/) || [])[2]; if (!u) return null;
             pos = cs.backgroundPosition;
             im = loaded[u]; if (!im) { im = loaded[u] = new Image(); im.onload = look; im.src = u; }
