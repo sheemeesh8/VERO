@@ -84,12 +84,15 @@
                 L.set(L.full());
             },
             set: function (s) { L.at = s; var c = css(s); o.style.transform = c[0]; i.style.transform = c[1]; o.style.borderRadius = c[2]; return L; },
-            // the frame on one curve, the photo in it on a slightly slower one: the frame opens onto the photo
-            to: function (s, ms, ease, done) {
+            // the frame on one curve, the photo in it on a slightly slower one: the frame opens onto the photo.
+            // swell: how much the photo comes forward (and dips) half way, settling back as it lands
+            to: function (s, ms, ease, done, swell) {
                 var a = L.at, A = [], C = [], R = [], ra = a.r || 0, rb = s.r || 0, N = 56, fb = bezier.apply(null, ease), fp = bezier(ease[0], ease[1], Math.max(0, ease[2] - .06), 1);
                 for (var k = 0; k <= N; k++) {
                     var t = k / N, p = fb(t), q = fp(t), m = function (u, v, e) { return u.map(function (n, j) { return n + (v[j] - n) * e; }); };
-                    var c = css({ box: m(a.box, s.box, p), pic: m(a.pic, s.pic, q), r: ra + (rb - ra) * p });
+                    var pic = m(a.pic, s.pic, q);
+                    if (swell) { var lift = Math.sin(Math.PI * t), z = 1 + swell * lift; pic = [pic[0] + pic[2] * (1 - z) / 2, pic[1] + pic[3] * ((1 - z) / 2 + swell * .3 * lift), pic[2] * z, pic[3] * z]; }
+                    var c = css({ box: m(a.box, s.box, p), pic: pic, r: ra + (rb - ra) * p });
                     A.push({ transform: c[0] }); C.push({ transform: c[1] }); R.push({ borderRadius: c[2] });
                 }
                 var opt = { duration: ms, easing: 'linear', fill: 'both' }, x = o.animate(A, opt), y = i.animate(C, opt),
