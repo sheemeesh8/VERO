@@ -74,14 +74,14 @@
                 ((s.r || 0) / sx).toFixed(2) + 'px / ' + ((s.r || 0) / sy).toFixed(2) + 'px'];
         }
         var L = {
-            el: o, img: i, at: null, S: S,
+            el: o, img: i, at: null, S: S, z: d.z || 1,       // how far into the photo (full screen)
             full: function (z) { return { box: S.slice(), pic: cover(S, d.ar || .67, .5, .5, z) }; },
             // the screen turned out to be another size (a turned phone, the app's frame): full is full again
             fit: function () {
                 var n = screenBox(); if (Math.abs(n[2] - S[2]) < 1 && Math.abs(n[3] - S[3]) < 1) return;
                 S = L.S = n; B = cover([0, 0, S[2], S[3]], d.ar || .67);
                 o.style.width = S[2] + 'px'; o.style.height = S[3] + 'px'; i.style.width = B[2] + 'px'; i.style.height = B[3] + 'px';
-                L.set(L.full());
+                L.set(L.full(L.z));
             },
             set: function (s) { L.at = s; var c = css(s); o.style.transform = c[0]; i.style.transform = c[1]; o.style.borderRadius = c[2]; return L; },
             // the frame on one curve, the photo in it on a slightly slower one: the frame opens onto the photo.
@@ -108,8 +108,8 @@
             },
             // while something is awaited under it: the photo comes slowly nearer instead of standing still
             drift: function (z, ms) {
-                var an = i.animate([{ transform: css(L.full())[1] }, { transform: css(L.full(z))[1] }], { duration: ms, easing: 'linear', fill: 'forwards' });
-                return { stop: function () { var p = Math.min(1, (an.currentTime || 0) / ms); an.cancel(); L.set(L.full(1 + (z - 1) * p)); } };
+                var z0 = L.z, an = i.animate([{ transform: css(L.full(z0))[1] }, { transform: css(L.full(z0 * z))[1] }], { duration: ms, easing: 'linear', fill: 'forwards' });
+                return { stop: function () { var p = Math.min(1, (an.currentTime || 0) / ms); an.cancel(); L.z = z0 * (1 + (z - 1) * p); L.set(L.full(L.z)); } };
             },
             // the dark wash the landing place lays over its photo (its ::after), coming on during the flight
             shade: function (place, ms) {
@@ -157,7 +157,7 @@
         // The app's frame opened straight on such a page (Events, from a browser): the photo holds the
         // screen here until the page inside has it too.
         if (d && !reduce && matchMedia('(max-width: 460px), (pointer: coarse)').matches) {
-            var sl = layer(d); sl.set(sl.full()); root.appendChild(sl.el);
+            var sl = layer(d); sl.set(sl.full(sl.z)); root.appendChild(sl.el);
             window.__pgsShellDone = function () { setTimeout(sl.remove, 60); window.__pgsShellDone = null; };
             setTimeout(function () { if (window.__pgsShellDone) window.__pgsShellDone(); }, 4000);
         }
@@ -168,7 +168,7 @@
     function arrive(d) {
         if (reduce) return;
         root.classList.add('pgs-arriving', 'pgs-still');
-        var L = layer(d); L.set(L.full()); root.appendChild(L.el);
+        var L = layer(d); L.set(L.full(L.z)); root.appendChild(L.el);
         // The app's frame shows this page once the photo has finished growing on the page before it.
         var left = Math.max(0, d.t + (d.dur || 0) + 30 - Date.now());
         var up = Promise.all([new Promise(function (r) { setTimeout(r, left); }), L.img.decode ? L.img.decode().catch(function () {}) : 0]);
@@ -182,7 +182,7 @@
         var built = new Promise(function (r) { if (document.readyState !== 'loading') r(); else addEventListener('DOMContentLoaded', r); });
         built.then(L.fit);
         var drift = null, gone = false;
-        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.05, 2600); }); });
+        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.06, 2400); }); });
         var cap = new Promise(function (r) { setTimeout(r, 4500); });
         Promise.race([cap, Promise.all([up, shown, vt, built]).then(function () {
             var im = hero(d.img);
@@ -192,15 +192,52 @@
             if (gone) return; gone = true; if (drift) drift.stop(); L.fit();
             var im = hero(d.img), box = im && im.closest('.cat-hero, .lh-hero');
             var end = function () { root.classList.remove('pgs-arriving'); };
-            if (!im || !box || scrollY > 4) { end(); L.fade(520, null, 1.05); return; }    // a page with no such photo: it clears into the page
-            // the hero's slow drift waits where it is, so the two photos meet exactly
-            var an = im.getAnimations ? im.getAnimations() : []; an.forEach(function (a) { try { a.pause(); } catch (e) {} });
-            L.shade(box, 640);
-            L.to({ box: rect(box), pic: picOf(im, d.ar) }, 640, [.32, 0, .12, 1], function () {
-                an.forEach(function (a) { try { a.play(); } catch (e) {} });
-                end(); L.fade(260);
-            });
+            var next = box && [].filter.call(box.parentNode.children, function (el) { return box.compareDocumentPosition(el) & 4 && el.getClientRects().length; });
+            var H = L.S[3], top = next && next.length ? next[0].getBoundingClientRect().top : H;
+            if (!im || !box || !next.length || scrollY > 4 || H - top < 24) {
+                // no photo of its own to stay in: on into the picture as it clears, and the page comes up
+                end(); L.fade(560, null, 1.12); rise([document.querySelector('main')], 90, 0, true); return;
+            }
+            // We are inside the picture now: the page's photo is set exactly as the flying one (still, no
+            // stepping back), and the rest of the site comes up over it from below.
+            var an = [];
+            [].forEach.call(box.querySelectorAll('.cat-hero-img, .lh-pic'), function (m) { an = an.concat(m.getAnimations ? m.getAnimations() : []); });
+            an.forEach(function (a) { try { a.pause(); } catch (e) {} });
+            match(box, im, L.at.pic, d.ar);
+            an.forEach(function (a) { try { a.play(); } catch (e) {} });
+            // the flying photo goes into the hero, behind its words, so that they can come up over it at once
+            var words = [].slice.call(box.querySelectorAll('.cat-hero-copy > *, .cat-hero-go'));
+            words.forEach(function (w) { w.style.animation = 'none'; });
+            box.insertBefore(L.el, box.querySelector('.cat-hero-copy')); L.el.style.zIndex = 1;
+            L.shade(box, RISE * .8);
+            end();
+            rise(next, H - top, 0);
+            rise([].slice.call(next[0].children), 46, 150);
+            rise(words, 40, 170, true);
+            var head = document.querySelector('.page-header, #siteHeader');
+            if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 200, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
+            var out = false, leave = function () { if (out) return; out = true; removeEventListener('scroll', leave); L.fade(160); };
+            addEventListener('scroll', leave, { passive: true });
+            L.to({ box: [0, 0, L.S[2], top], pic: L.at.pic }, RISE, UP, leave);
         }
+    }
+    // The page's parts come up from below into their places, one a little after the other.
+    var RISE = 820, UP = [.32, 0, .12, 1];
+    function rise(list, by, delay, fade) {
+        if (reduce) return;
+        list.filter(function (el) { return el && el.animate && el.getClientRects().length && getComputedStyle(el).position !== 'fixed'; }).slice(0, 8).forEach(function (el, k) {
+            var from = { translate: '0 ' + by + 'px' }, to = { translate: '0 0' };
+            if (fade) { from.filter = 'opacity(0)'; to.filter = 'opacity(1)'; }      // (some words hold their opacity with !important)
+            el.animate([from, to], { duration: RISE, delay: delay + k * 60, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
+        });
+    }
+    // The hero's picture (cover in its box) moved and scaled to lie exactly where the flying one is. By `transform`,
+    // which the page's own slow drift (`scale`) and scroll parallax (`translate`) go on working on top of.
+    function match(box, im, want, ar) {
+        var cur = picOf(im, ar), r = im.getBoundingClientRect(), a = r.width / (im.offsetWidth || r.width), s = want[3] / cur[3];
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var x = (want[0] + want[2] / 2 - cx - s * (cur[0] + cur[2] / 2 - cx)) / a, y = (want[1] + want[3] / 2 - cy - s * (cur[1] + cur[3] / 2 - cy)) / a;
+        [].forEach.call(box.querySelectorAll('.cat-hero-img, .lh-pic'), function (m) { m.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + s.toFixed(5) + ')'; });
     }
     // The page's hero photo, if it is the slider's.
     function hero(src) {

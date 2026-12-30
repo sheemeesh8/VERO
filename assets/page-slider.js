@@ -51,7 +51,7 @@
     var FLY = window.veroFly || null;
     var reduce = FLY ? FLY.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
     var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-    var GROW = 700, HOME = 620;
+    var GROW = 780, HOME = 620, DIVE = 1.16;     // DIVE: how far into the photo the way in goes
 
     // The page a card opens, carrying the card's own photo (ph=) so the page's hero is that same photo.
     function dest(p) { return p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'ph=' + encodeURIComponent(p.img); }
@@ -372,8 +372,8 @@
                 moved = aside(i, false);
                 keepPlace(i);
                 // The page starts loading at once in the app (behind this one); in a browser, as the photo lands.
-                FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW });
-                L.to(L.full(), GROW, [.5, 0, .1, 1]);
+                FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: DIVE });
+                L.to(L.full(DIVE), GROW, [.5, 0, .1, 1]);
                 if (framed) requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { location.href = u; }, 30); }); }); else setTimeout(function () { leave(p, u); }, GROW - 30);
                 setTimeout(function () { if (opening && live === L && document.visibilityState === 'visible') reset(); }, 14000);    // the page never came (no network): the slider is back
             });
