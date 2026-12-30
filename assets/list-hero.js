@@ -25,7 +25,7 @@
     // The home page's two pictures (feed.html, hm-hero-suit), by its mode: a film and its first frame, or a photo alone.
     var art = true;
     try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
-    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['', 'assets/hero/home-clothing-chair.jpg?v=1', 'center 45%'];
+    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['', 'assets/hero/home-clothing-chair.jpg?v=2', 'center 52%'];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
