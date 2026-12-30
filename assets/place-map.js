@@ -81,10 +81,19 @@
         var k = key(place), have = known(place);
         if (!k || have) return Promise.resolve(have);
         if (asking[k]) return asking[k];
-        var one = turn.then(function () {
+        function ask(q) {
             var limit = window.AbortSignal && AbortSignal.timeout ? { signal: AbortSignal.timeout(8000) } : {};
-            return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(place), limit)
-                .then(function (r) { return r.ok ? r.json() : []; })
+            // a place in Israel is preferred (the viewbox is a preference, not a fence: abroad still answers)
+            return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&viewbox=34.2,33.4,35.9,29.4&q=' + encodeURIComponent(q), limit)
+                .then(function (r) { return r.ok ? r.json() : []; });
+        }
+        var one = turn.then(function () {
+            // "Some Hall, Florentin, Tel Aviv": when the whole line is unknown, ask once more without its first part
+            var rest = String(place).split(',').slice(1).join(',').trim();
+            return ask(place).then(function (list) {
+                if (list.length || !rest || CITIES[key(rest)]) return list;      // a bare city is already the fallback
+                return new Promise(function (go) { setTimeout(go, 1100); }).then(function () { return ask(rest); });
+            })
                 .then(function (list) {
                     var p = list && list[0]; if (!p) return null;
                     var spot = { xy: [+p.lat, +p.lon], bb: (p.boundingbox || []).map(Number) }, all = kept();
