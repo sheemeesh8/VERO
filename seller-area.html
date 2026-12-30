@@ -231,6 +231,14 @@
         .sss-meter-bar { height: 4px; border-radius: 999px; background: #ececec; overflow: hidden; }
         .sss-meter-fill { height: 100%; width: 0; background: #16150f; border-radius: 999px; transition: width 0.6s cubic-bezier(0.22,1,0.36,1); }
 
+        /* ---- The Social links tab: a row with a chevron, its links under a tap ---- */
+        html:not(#f1):not(#f2):not(#f3) .sss-group.sss-fold { border-block: 1px solid #e4e3df !important; }
+        html:not(#f1):not(#f2):not(#f3) .sss-fold .sss-head { display: flex !important; align-items: center !important; border: 0 !important; justify-content: space-between !important; min-height: 66px !important; margin: 0 !important; padding: 0 2px !important; cursor: pointer !important; }
+        html:not(#f1):not(#f2):not(#f3) .sss-fold .sss-title { margin: 0 !important; font-size: 15px !important; font-weight: 500 !important; }
+        html:not(#f1):not(#f2):not(#f3) .sss-fold .sss-chev { display: block !important; flex: none; width: 20px; height: 20px; transition: transform .35s cubic-bezier(.22,1,.36,1); }
+        html:not(#f1):not(#f2):not(#f3) .sss-fold.open .sss-chev { transform: rotate(180deg); }
+        html:not(#f1):not(#f2):not(#f3) .sss-fold:not(.open) .sss-body { display: none !important; }
+
         /* ---- Accordion category group ---- */
         .sss-group { border-top: 1px solid #ececec; }
         .sss-group:first-of-type { border-top: none; }
@@ -367,7 +375,7 @@ h3, h4, h5, h6, p,
     <script src="assets/nav-bar.js?v=20261227j" defer></script>
     <link rel="stylesheet" href="assets/area-look/switch.css?v=20261228a">
     <!-- Shared shell of the personal + seller areas: hero band, section rules, forms. -->
-    <link rel="stylesheet" href="assets/area.css?v=20261227j">
+    <link rel="stylesheet" href="assets/area.css?v=20261230a">
     <link rel="stylesheet" href="assets/area-motion.css?v=20261113m">
     <script src="assets/area-motion.js?v=20261228a" defer></script>
     <link rel="stylesheet" href="assets/area-look/site-font.css?v=20261228a"><link rel="stylesheet" href="assets/name-font.css?v=20261228a">
@@ -569,7 +577,9 @@ h3, h4, h5, h6, p,
     <script src="assets/tab-slide.js?v=2"></script>
     <script src="assets/nav-slider.js?v=20261228a"></script>
     <script src="media-store.js"></script>
-    <script src="assets/area-peek.js?v=20261115b"></script>
+    <link rel="stylesheet" href="assets/social-links.css?v=20261230a">
+    <script src="assets/social-links.js?v=20261230a"></script>
+    <script src="assets/area-peek.js?v=20261230a"></script>
     <script>
     /* ---- Followers and reach on the cover photo: figures come from the
            dashboard (embedded below), with the last known copy shown first. ---- */
@@ -849,15 +859,8 @@ h3, h4, h5, h6, p,
             // ---------- Social links (the shop's own networks) ----------
             '<div class="sss-group">' +
               '<h2 class="sss-title">Social links</h2>' +
-              '<p class="sss-cap">The shop’s networks — toggle each to show it on your storefront</p>' +
-              field('Instagram', 'data-s', 'instagram', { type: 'url', ph: 'https://instagram.com/…', toggle: 'instagram' }) +
-              field('TikTok', 'data-s', 'tiktok', { type: 'url', ph: 'https://tiktok.com/@…', toggle: 'tiktok' }) +
-              field('Facebook', 'data-s', 'facebook', { type: 'url', ph: 'https://facebook.com/…', toggle: 'facebook' }) +
-              field('X (Twitter)', 'data-s', 'twitter', { type: 'url', ph: 'https://x.com/…', toggle: 'twitter' }) +
-              field('YouTube', 'data-s', 'youtube', { type: 'url', ph: 'https://youtube.com/@…', toggle: 'youtube' }) +
-              field('Pinterest', 'data-s', 'pinterest', { type: 'url', ph: 'https://pinterest.com/…', toggle: 'pinterest' }) +
-              field('WhatsApp', 'data-s', 'whatsapp', { type: 'tel', ph: 'Number or wa.me link', toggle: 'whatsapp' }) +
-              field('Website', 'data-s', 'website', { type: 'url', ph: 'https://…', toggle: 'website' }) +
+              '<p class="sss-cap">The shop’s networks — the switch shows a link on your storefront</p>' +
+              '<div id="sssSocials"></div>' +
             '</div>' +
             // ---------- Opening hours ----------
             '<div class="sss-group">' +
@@ -931,6 +934,14 @@ h3, h4, h5, h6, p,
                 data.socials[k] = el.value.trim(); save(); flagSaved();
             });
         });
+        // The networks side by side, with the ✓ for a link that reads right (assets/social-links.js).
+        var social = window.veroSocial ? window.veroSocial.mount(host.querySelector('#sssSocials'), {
+            nets: ['instagram', 'tiktok', 'facebook', 'twitter', 'youtube', 'pinterest', 'whatsapp', 'website'],
+            get: function (k) { return data.socials[k]; },
+            set: function (k, v) { data.socials[k] = v; save(); flagSaved(); },
+            shown: function (k) { return data.show[k] !== false; },
+            setShown: function (k, on) { data.show[k] = on; save(); flagSaved(); }
+        }) : null;
         // ---- Visibility toggles (data.show[*]) ----
         host.querySelectorAll('input[data-show]').forEach(function (el) {
             var k = el.getAttribute('data-show');
@@ -1102,7 +1113,7 @@ h3, h4, h5, h6, p,
             } else if (e.key === KEY) {
                 data = readP(); data.socials = data.socials || {}; data.payments = data.payments || []; data.show = data.show || {}; showAll();
                 host.querySelectorAll('input[data-k], textarea[data-k]').forEach(function (el) { if (el !== document.activeElement) el.value = data[el.getAttribute('data-k')] || ''; });
-                host.querySelectorAll('input[data-s]').forEach(function (el) { if (el !== document.activeElement) el.value = data.socials[el.getAttribute('data-s')] || ''; });
+                if (social) social.refresh();
                 host.querySelectorAll('input[data-show]').forEach(function (el) {
                     el.checked = data.show[el.getAttribute('data-show')];
                     var f = host.querySelector('[data-field="' + el.getAttribute('data-show') + '"]'); if (f) f.classList.toggle('is-hidden', !el.checked);
@@ -1134,6 +1145,7 @@ h3, h4, h5, h6, p,
                 group.appendChild(head);
                 group.appendChild(body);
                 if (idx === 0) group.classList.add('open');   // first panel open
+                if (group.querySelector('#sssSocials')) group.classList.add('sss-fold');   // the Social links tab: folds, as in the personal area
                 head.addEventListener('click', function () { group.classList.toggle('open'); });
             });
         })();

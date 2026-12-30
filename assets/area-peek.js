@@ -29,6 +29,7 @@
     // A full link stays as typed; a bare handle (@name / name) goes on the network's address.
     function link(key, raw) {
         var v = String(raw || '').trim(); if (!v) return '';
+        if (global.veroSocial) { var got = global.veroSocial.parse(key, v); return got.ok ? got.url : ''; }   // assets/social-links.js
         if (/^https?:\/\//i.test(v)) return v;
         if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v)) return 'https://' + v;         // typed without the scheme
         return NETS[key].base + encodeURIComponent(v.replace(/^@/, ''));

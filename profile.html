@@ -513,22 +513,6 @@
         .ps-gender:hover { background: #efefef; }
         .ps-gender.on { background: #2A331B; color: #fff; }
 
-        /* Socials — three columns: icon, label, url input */
-        .ps-socials { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-        .ps-social { display: flex; flex-direction: column; align-items: center; text-align: center; }
-        .ps-social-ico {
-            width: 46px; height: 46px; border-radius: 50%;
-            border: 1.4px solid #000; background: #fff; color: #1c1c1c;
-            display: grid; place-items: center; margin-bottom: 10px;
-        }
-        .ps-social-ico svg { width: 20px; height: 20px; }
-        .ps-social-lbl { font-size: 11.5px; letter-spacing: .01em; text-transform: none; color: #41403c; margin-bottom: 8px; }
-        .ps-social > input {
-            width: 100%; border: 1px solid #cfcbc3; border-radius: 999px;
-            background: transparent; font-family: inherit; font-size: 11px; color: #1c1c1c;
-            padding: 8px 12px; text-align: center; transition: border-color 0.2s;
-        }
-        .ps-social > input:focus { outline: none; border-color: #000; }
 
         /* Password fields — full rounded pill inputs */
         .ps-field > input.ps-pill {
@@ -2396,10 +2380,12 @@ h3, h4, h5, h6, p,
     <script src="assets/nav-bar.js?v=20261227j" defer></script>
     <link rel="stylesheet" href="assets/area-look/switch.css?v=20261228a">
     <!-- Shared shell of the personal + seller areas: hero band, section rules, forms. -->
-    <link rel="stylesheet" href="assets/area.css?v=20261227j">
+    <link rel="stylesheet" href="assets/area.css?v=20261230a">
     <link rel="stylesheet" href="assets/area-motion.css?v=20261113m">
     <script src="assets/area-motion.js?v=20261228a" defer></script>
-    <script src="assets/area-peek.js?v=20261115b"></script>
+    <link rel="stylesheet" href="assets/social-links.css?v=20261230a">
+    <script src="assets/social-links.js?v=20261230a"></script>
+    <script src="assets/area-peek.js?v=20261230a"></script>
     <link rel="stylesheet" href="assets/area-look/site-font.css?v=20261228a"><link rel="stylesheet" href="assets/name-font.css?v=20261228a">
     <!-- No hero: the area opens straight on its tabs. The hero markup stays
          (hidden) because the settings scripts still read and write its fields. -->
@@ -2618,23 +2604,7 @@ h3, h4, h5, h6, p,
                 <p class="ar-cap">Shown on your public profile when filled in</p>
 
                 <div class="ps-field">
-                    <div class="ps-socials">
-                        <div class="ps-social">
-                            <span class="ps-social-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></span>
-                            <span class="ps-social-lbl">Instagram URL</span>
-                            <input id="psInstagram" type="url">
-                        </div>
-                        <div class="ps-social">
-                            <span class="ps-social-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.1 3c.3 2.2 1.7 3.9 3.9 4.2v2.6c-1.4 0-2.8-.5-3.9-1.2v5.7a5.3 5.3 0 1 1-5.3-5.3c.3 0 .6 0 .9.1v2.7a2.6 2.6 0 1 0 1.8 2.5V3h2.6z"/></svg></span>
-                            <span class="ps-social-lbl">TikTok URL</span>
-                            <input id="psTiktok" type="url">
-                        </div>
-                        <div class="ps-social">
-                            <span class="ps-social-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.2c-1.2 0-1.6.75-1.6 1.5V12h2.7l-.43 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg></span>
-                            <span class="ps-social-lbl">Facebook URL</span>
-                            <input id="psFacebook" type="url">
-                        </div>
-                    </div>
+                    <div id="psSocials"></div>
                 </div>
 
                 <h2 class="ps-title ps-title--sub">Change Password</h2>
@@ -2797,12 +2767,17 @@ h3, h4, h5, h6, p,
 
             // -- Text fields --
             var fields = { psName:'name', psLast:'lastName', psBio:'bio', psEmail:'email',
-                           psPhone:'phone', psLocation:'location',
-                           psInstagram:'instagram', psTiktok:'tiktok', psFacebook:'facebook' };
+                           psPhone:'phone', psLocation:'location' };
             Object.keys(fields).forEach(function (id) {
                 var el = document.getElementById(id); if (!el) return;
                 if (data[fields[id]] != null) el.value = data[fields[id]];
                 el.addEventListener('input', function () { data[fields[id]] = el.value; save(); if (window.refreshArtistHero) window.refreshArtistHero(); });
+            });
+            // -- Social links: kept flat on the profile (data.instagram …), as the public profile reads them --
+            if (window.veroSocial) window.veroSocial.mount(document.getElementById('psSocials'), {
+                nets: ['instagram', 'tiktok', 'facebook'],
+                get: function (k) { return data[k] != null ? data[k] : (data.socials || {})[k]; },
+                set: function (k, v) { data[k] = v; if (data.socials) delete data.socials[k]; save(); if (window.refreshArtistHero) window.refreshArtistHero(); }
             });
 
             // -- Username (Instagram-style, unique) --
