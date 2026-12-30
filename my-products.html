@@ -273,10 +273,17 @@
         // What this account sells (assets/sells.js, set in onboarding and Settings):
         // one kind → only those pieces, under "My Art Pieces" / "My Clothing";
         // both → an Art · Clothing switch above the list.
-        const SELLS = window.veroSells ? veroSells.get(OWNER === 'store' ? 'seller' : 'buyer') : 'both';
         const kindOf = p => window.veroSells ? veroSells.kindOf(p) : (p && p.category === 'art' ? 'art' : 'fashion');
+        // This account's pieces, newest first: a piece that was listed must never be out of sight.
+        const OWN = ['vero_listings', 'vero_drafts'].reduce((all, k) => {
+            let list; try { list = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+            return all.concat(Array.isArray(list) ? list.filter(mine) : []);
+        }, []).sort((a, b) => (b.listedAt || b.createdAt || 0) - (a.listedAt || a.createdAt || 0));
+        let SELLS = window.veroSells ? veroSells.get(OWNER === 'store' ? 'seller' : 'buyer') : 'both';
+        if (SELLS !== 'both' && OWN.some(p => kindOf(p) !== SELLS)) SELLS = 'both';      // it has the other kind too
         let kind = SELLS;
-        if (SELLS === 'both') { kind = 'art'; try { kind = sessionStorage.getItem('vero_mp_kind') || 'art'; } catch (e) {} }
+        // Both kinds: the one just listed (or picked last), else the newest piece's.
+        if (SELLS === 'both') { kind = OWN[0] ? kindOf(OWN[0]) : 'art'; try { kind = sessionStorage.getItem('vero_mp_kind') || kind; } catch (e) {} }
         const inKind = p => kindOf(p) === kind;
         (function nameThePage() {
             const name = window.veroSells ? veroSells.title(SELLS) : 'My Products';

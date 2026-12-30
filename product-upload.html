@@ -555,6 +555,7 @@ h3, h4, h5, h6, p,
         data.style = data.style || [];
         data.photos = data.photos || {};
         var save = function () { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+        var coverJob = null, coverRaw = null;        // the cover while it is being cut out: a save waits for it
 
         var track = document.getElementById('puTrack');
         var slides = track.querySelectorAll('.pu-slide');
@@ -969,8 +970,9 @@ h3, h4, h5, h6, p,
                     var note = function (m) { var h = document.getElementById('coverNote'); if (h) { h.textContent = m; h.hidden = !m; } };
                     note('');
                     var pose = data.itemType === 'Watches' ? 'watch' : '';
+                    var ready; coverRaw = raw; coverJob = new Promise(function (ok) { ready = ok; });
                     var done = function (url, cut) {
-                        data.photos.cover = url; data.coverCut = !!cut; data.coverPose = cut ? pose : ''; save();
+                        data.photos.cover = url; data.coverCut = !!cut; data.coverPose = cut ? pose : ''; save(); ready(); coverJob = null;
                         slot.style.backgroundImage = 'url("' + url + '")'; slot.classList.add('filled'); slot.classList.remove('working');
                         renderCard();   // the cut may finish after the seller has moved on to the preview
                     };
@@ -1133,6 +1135,21 @@ h3, h4, h5, h6, p,
         // listings already saved are moved out too, and the save is tried again.
         function keepListing(listKey, status, state, btn) {
             btn.disabled = true;
+            var label = btn.innerHTML;
+            if (coverJob) btn.textContent = 'Preparing photo\u2026';
+            coverReady().then(function () { btn.innerHTML = label; keep(listKey, status, state, btn); });
+        }
+        // The first cut-out has an engine to download, which can take long: after a while the photo
+        // goes in as it is, so that a listing is never saved without its picture.
+        function coverReady() {
+            if (!coverJob) return Promise.resolve();
+            var late = new Promise(function (ok) { setTimeout(function () { ok('late'); }, 15000); });
+            return Promise.race([coverJob, late]).then(function (r) {
+                if (r !== 'late') return;
+                return shrinkPhoto(coverRaw, PHOTO_MAX, PHOTO_Q).then(function (url) { data.photos.cover = url; });
+            }).catch(function () {});
+        }
+        function keep(listKey, status, state, btn) {
             var built = buildListing(status);
             // Where it was uploaded from: the store (seller area) or the personal area
             // (set by My products' Upload button). The two profiles each show their own.
@@ -1150,6 +1167,7 @@ h3, h4, h5, h6, p,
                     return;
                 }
                 try { localStorage.removeItem(KEY); } catch (e) {}
+                try { sessionStorage.setItem('vero_mp_kind', 'fashion'); } catch (e) {}      // My products opens on it
                 location.href = 'listing-done.html?state=' + state + (r.trimmed ? '&trimmed=1' : '');
             });
         }
