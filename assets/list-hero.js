@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
-   It is the home page's own (assets/hero-caption.css, hx-wall): the name of the site,
-   the film or photo of the mode the home page was left in, in its frame, the slogan and the
-   way to the shop. In the strip under it, where the home page has its bar, stands the
+   It is the home page's own (assets/hero-caption.css, hx-home): the film or
+   photo of the mode the home page was left in, the name of the site and the slogan on it,
+   and the way to the shop. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -25,15 +25,15 @@
     // The home page's two pictures (feed.html, hm-hero-suit), by its mode: a film and its first frame, or a photo alone.
     var art = true;
     try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
-    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['', 'assets/hero/home-clothing-chair.jpg?v=1', 'center bottom'];
+    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['', 'assets/hero/home-clothing-chair.jpg?v=1', 'center 45%'];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
-    hero.className = 'lh-top hx hx-wall'; hero.setAttribute('data-head', 'dark'); hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
+    hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
+    if (!art) { hero.setAttribute('data-ink', 'dark'); hero.setAttribute('data-head', 'dark'); hero.style.setProperty('--hx-floor', '#cbc7c0'); }   // a pale photo: dark words, dark header
     hero.innerHTML =
-        '<div class="hx-cap"><p class="hx-k">' + (art ? 'Art &amp; Home' : 'Clothing') + '</p><p class="hx-t">MORAVCHICK</p></div>' +
-        '<div class="hx-frame"><div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
-            (still || !FILM[0] ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div></div>' +
-        '<div class="hx-foot"><p class="hx-d">Straight fashion</p><a class="hx-a" href="feed.html">Shop</a></div>' +
+        '<div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
+            (still || !FILM[0] ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div>' +
+        '<div class="hx-cap"><p class="hx-k">' + (art ? 'Art &amp; Home' : 'Clothing') + '</p><p class="hx-t">MORAVCHICK</p><p class="hx-d">Straight fashion</p></div><a class="hx-a" href="feed.html">Shop</a>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
@@ -102,7 +102,7 @@
     var band = hero.querySelector('.lh-band'), controls = wrap.querySelector('.list-controls');
     if (controls && controls.nextSibling) wrap.insertBefore(band, controls.nextSibling); else wrap.insertBefore(band, wrap.firstChild);
     wrap.insertBefore(row, wrap.firstChild);
-    // The page header is clear over the white of the hero, solid as soon as the page moves (page-header.js).
+    // The page header is clear over the hero, solid as soon as the page moves (page-header.js).
     var hdr = document.querySelector('.page-header');
     if (hdr) { hdr.classList.add('ph-overlay', 'ph-float'); hdr.setAttribute('data-hero', '#lhHero'); hdr.setAttribute('data-stick', 'scroll'); hdr.setAttribute('data-brand', ''); }
 

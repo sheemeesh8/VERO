@@ -538,8 +538,8 @@
             if (document.body.classList.contains('zp-head-out')) return false;   // the picture is still opening
             return feed.getBoundingClientRect().top <= (head ? head.offsetHeight : 0) + 4;
         };
-        // The hero is white (the film lies in a frame on it), so the header is always the solid white one.
-        window.veroHeaderScrolled = function () { return true; };
+        // Clear over the hero, solid from the first bit of scroll, so the hero's words never show through the bar.
+        window.veroHeaderScrolled = function () { return (window.scrollY || document.documentElement.scrollTop || 0) >= 4; };
     </script>
     <!-- On the feed the header carries the wishlist heart and the cart (header.js). -->
     <script>document.documentElement.classList.add('vero-feed-head');</script>
@@ -555,7 +555,7 @@
          slide. The root keeps id="hmHeroCap" so the feed's data-act / data-mode
          click delegation still drives the caption's links and button. -->
     <div id="feedHeroWrap" class="hs-om">
-        <section class="hero-slider hm-lu hx hx-wall" data-fixed id="hmHeroCap" aria-label="moravchick">
+        <section class="hero-slider hm-lu hx hx-home" data-fixed id="hmHeroCap" aria-label="moravchick">
             <div class="hm-lu-pic" id="hmLumina" hidden></div>
             <!-- Layout B — editorial: the words low on the left, the photo left open. -->
             <div class="hm-hero-cap hm-lu-cap">
@@ -610,22 +610,18 @@
                     <button type="button" class="is-art" data-g="sculpture" aria-label="Sculpture"><img src="assets/hero/layer-sculpture.webp?v=20261227a" alt="" decoding="async"><img class="gs-lit" src="assets/hero/layer-sculpture-light.webp?v=20261227a" alt="" decoding="async"></button>
                 </div>
             </div>
-            <!-- The section the page is in and the name of the site, on the white page; under them, in a frame, the two pictures
-                 one over the other: the photo of the two and the leather chair (Clothing) and the film of the swans (Art); the bar at the foot of the
-                 screen fades the one into the other. Then the slogan, and the way down to the pieces
-                 (assets/hero-caption.css, hx-wall; the cart and the wishlist open with the same). -->
+            <!-- The two pictures, one over the other: the photo of the two and the leather chair (Clothing) and the film of the
+                 swans (Art); the bar at the foot of the screen fades the one into the other. At their top the section the page
+                 is in, the name of the site and its slogan, and at the foot the way down to the pieces
+                 (assets/hero-caption.css, hx-home; the cart and the wishlist open with the same). -->
+            <div class="hm-pic hm-pic-rack" aria-hidden="true"></div>
+            <div class="hm-pic hm-pic-art" aria-hidden="true"><video class="hm-mv" data-for="art" src="assets/hero/hero-art-swans.mp4?v=1" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video></div>
             <div class="hx-cap">
                 <p class="hx-k hm-hx-for"><span data-for="fashion">Clothing</span><span data-for="art">Art &amp; Home</span></p>
                 <h1 class="hx-t">MORAVCHICK</h1>
-            </div>
-            <div class="hx-frame">
-                <div class="hm-pic hm-pic-rack" aria-hidden="true"></div>
-                <div class="hm-pic hm-pic-art" aria-hidden="true"><video class="hm-mv" data-for="art" src="assets/hero/hero-art-swans.mp4?v=1" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1"></video></div>
-            </div>
-            <div class="hx-foot">
                 <p class="hx-d">Straight fashion</p>
-                <a class="hx-a" href="#hmHeroRail" data-act="shop">Shop</a>
             </div>
+            <a class="hx-a" href="#hmHeroRail" data-act="shop">Shop</a>
             <div class="hm-band" id="hmBand" aria-label="Shortcuts">
                 <div class="hm-band-track" id="hmBandTrack"></div>
             </div>
@@ -2393,11 +2389,18 @@
 })();
 </script>
 <style id="hm-hero-words">
-    /* The home hero ends where the bar at the foot of the screen begins (assets/hero-caption.css, hx-wall), and the page goes on straight under it. */
+    /* The home hero ends where the bar at the foot of the screen begins (assets/hero-caption.css, hx-home), and the page goes on straight under it. */
     @layer hero-caption {
         main.hm { position: relative !important; z-index: 2; margin-top: 0 !important; background: #fff !important; border-radius: 0 !important; }
+        /* The photo of Clothing is pale: the words on it and the header over it are dark. (On the film of Art they are white.) */
+        html:not([data-hero-pic="art"]) #hmHeroCap { --hx-ink: #131313; --hx-floor: #cbc7c0; --hx-shade: none; }
+        html:not([data-hero-pic="art"]) #siteHeader:not(.scrolled) :is(.logo, .logo-script, .header-left > a, .icon-btn, .vero-hamburger, .vero-hamburger *) { color: #16150f !important; }
+        html:not([data-hero-pic="art"]) #siteHeader:not(.scrolled) :is(.icon-btn, .vero-hamburger) svg { stroke: #16150f !important; }
+        html:not([data-hero-pic="art"]) #siteHeader:not(.scrolled) .vero-hamburger :is(span, i) { background: #16150f !important; }
+        html:not([data-hero-pic="art"]) #siteHeader:not(.scrolled) .logo .logo-script::after { color: #8d2a38 !important; }
     }
-    html.pgs-still #hmHeroCap :is(.hx-cap, .hx-foot) > * { animation: none; }
+    #hmHeroCap :is(.hx-k, .hx-t, .hx-d, .hx-a) { transition: color .5s ease; }
+    html.pgs-still #hmHeroCap :is(.hx-cap > *, .hx-a) { animation: none; }
     .hm-hx-for span { transition: opacity .5s ease; }
     .hm-hx-for span[data-for="art"] { position: absolute; left: 0; top: 0; white-space: nowrap; opacity: 0; }
     html[data-hero-pic="art"] .hm-hx-for span[data-for="art"] { opacity: 1; }
@@ -2422,7 +2425,7 @@
        first frame (the still shows until the film runs, and stays in its place with reduced motion). */
     .hm-pic-rack { background-image: url('assets/hero/home-clothing-chair.jpg?v=1'); transform: translateX(0); }
     .hm-pic-art { background-image: url('assets/hero/hero-art-swans-poster.jpg?v=1'); transform: translateX(100%); }
-    .hm-pic-rack, .hm-pic-art { background-size: cover; background-position: center bottom; }
+    .hm-pic-rack, .hm-pic-art { background-size: cover; background-position: center 45%; }
     .hm-pic-art { background-position: center; }
     #hmHeroCap .hm-mv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; opacity: 0; transition: opacity .9s ease; }
     #hmHeroCap .hm-mv[data-for="art"] { object-position: center; }
@@ -2436,10 +2439,6 @@
     html[data-hero-pic="art"] .hm-pic-art { opacity: 1; }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) #hmHeroCap > *:not(.hm-pic):not(#zz) { display: none !important; }
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) #hmHeroCap .hm-pic { animation: none; }   /* the picture rests: no slow drift (flow.css) */
-    /* Over the photo the header's row sits a little lower; it rises to its place as the page starts to scroll. */
-    #siteHeader > * { transition: transform .4s cubic-bezier(.22,1,.36,1); }
-    html:not(#om0) #siteHeader:not(.scrolled) > * { transform: translateY(18px); }
-    @media (prefers-reduced-motion: reduce) { #siteHeader > * { transition: none; } }
     /* The header over it: white. The name as in zanzullie: small semi-bold letters closed by a coloured dot, wine red here. */
     html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7):not(#om8):not(#om9) #siteHeader .logo .logo-script { font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 18px !important; font-weight: 600 !important; line-height: 1.2 !important;
         letter-spacing: 0 !important; text-transform: lowercase !important; direction: ltr; }
@@ -2544,9 +2543,9 @@ document.documentElement.classList.add('hm-nav-in');   // the page is built: its
 <script src="assets/flow.js?v=20261230k"></script>
 <link rel="stylesheet" href="assets/home-bar.css?v=20261230a">
 <script src="assets/wox-classic.js?v=20261230e"></script>
-<link rel="stylesheet" href="assets/hero-caption.css?v=20261230m"><link rel="stylesheet" href="assets/search-page.css?v=20261230g"><link rel="stylesheet" href="assets/header-search.css?v=20261228b">
+<link rel="stylesheet" href="assets/hero-caption.css?v=20261230p"><link rel="stylesheet" href="assets/search-page.css?v=20261230g"><link rel="stylesheet" href="assets/header-search.css?v=20261228b">
 <link rel="stylesheet" href="assets/top-rail.css?v=20261230a"><script src="assets/top-rail.js?v=20261230a"></script><script src="assets/search-page.js?v=20261230g"></script><script src="assets/header-search.js?v=20261229c"></script>
 <script>document.documentElement.classList.remove('hm-coming'); window.__veroHomeAt && window.__veroHomeAt();</script><i id="feedEnd" hidden></i>
-<script src="assets/hero-zoom.js?v=20261230m"></script>
+<script src="assets/hero-zoom.js?v=20261230p"></script>
 </body>
 </html>
