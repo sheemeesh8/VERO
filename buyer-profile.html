@@ -229,7 +229,7 @@
             transition: background 0.2s, border-color 0.2s;
         }
         .soc-links a:hover { background: #f6f6f3; border-color: #000; }
-        .soc-links svg { width: 22px; height: 22px; fill: currentColor; display: block; flex: none; }
+        .soc-links svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.2px; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
         .hero-stat {
             position: absolute; right: 0; bottom: 0; text-align: right;
             display: flex; flex-direction: column; gap: 6px;
@@ -1262,20 +1262,20 @@ h3, h4, h5, h6, p,
                 const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
                 const h = hours[d];
                 const o = h && toMin(h.open), c = h && toMin(h.close);
-                if (h && o != null && c != null && mins >= o && mins < c) {
-                    parts.push('<span class="psl-status">Open</span><span class="psl-dim">until ' + esc(h.close) + '</span>');
-                } else {
-                    let next = '';
-                    if (h && o != null && mins < o) next = 'opens ' + esc(h.open);
-                    else for (let k = 1; k <= 7; k++) {
-                        const n = hours[(d + k) % 7];
-                        if (n) { next = 'opens ' + (k === 1 ? 'tomorrow ' : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][(d + k) % 7] + ' ') + esc(n.open); break; }
-                    }
-                    parts.push('<span class="psl-status is-closed">Closed</span>' + (next ? '<span class="psl-dim">' + next + '</span>' : ''));
-                }
+                const isOpen = h && o != null && c != null && mins >= o && mins < c;
+                parts.push('<span class="psl-status' + (isOpen ? '">Open' : ' is-closed">Closed') + '</span>');
             }
-            const showLoc = !(sell.show && sell.show.location === false);
-            if (sell.location && showLoc) parts.push('<span class="psl-loc">' + esc(sell.location) + '</span>');
+            // Where the shop is: its own place, else the owner's; a tap opens the map. With neither filled in,
+            // the line is where to add it. (Not shown when the seller switched the location off.)
+            if (!(sell.show && sell.show.location === false)) {
+                let me = {};
+                try { me = JSON.parse(localStorage.getItem('vero_profile')) || {}; } catch (e) {}
+                const place = String(sell.location || store.city || store.location || me.location || me.city || '').trim();
+                const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+                parts.push(place
+                    ? '<a class="psl-loc" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) + '" target="_blank" rel="noopener">' + pin + '<span>' + esc(place) + '</span></a>'
+                    : '<a class="psl-loc" href="store-edit.html#about">' + pin + '<span>Add location</span></a>');
+            }
             host.innerHTML = parts.join('');
             host.hidden = !parts.length;
         })();
@@ -1911,14 +1911,14 @@ h3, h4, h5, h6, p,
         // inline SVG so nothing loads from outside.
         (function buildSocials(){
             const ICON = {
-                instagram: '<svg viewBox="0 0 24 24"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41C8.42 2.17 8.8 2.16 12 2.16Zm0 1.62c-3.15 0-3.5.01-4.74.07-.9.04-1.38.19-1.71.32-.43.17-.74.37-1.06.69-.32.32-.52.63-.69 1.06-.13.33-.28.81-.32 1.71-.06 1.24-.07 1.59-.07 4.74s.01 3.5.07 4.74c.04.9.19 1.38.32 1.71.17.43.37.74.69 1.06.32.32.63.52 1.06.69.33.13.81.28 1.71.32 1.24.06 1.59.07 4.74.07s3.5-.01 4.74-.07c.9-.04 1.38-.19 1.71-.32.43-.17.74-.37 1.06-.69.32-.32.52-.63.69-1.06.13-.33.28-.81.32-1.71.06-1.24.07-1.59.07-4.74s-.01-3.5-.07-4.74c-.04-.9-.19-1.38-.32-1.71a2.85 2.85 0 0 0-.69-1.06 2.85 2.85 0 0 0-1.06-.69c-.33-.13-.81-.28-1.71-.32-1.24-.06-1.59-.07-4.74-.07Zm0 2.76a5.3 5.3 0 1 1 0 10.6 5.3 5.3 0 0 1 0-10.6Zm0 8.74a3.44 3.44 0 1 0 0-6.88 3.44 3.44 0 0 0 0 6.88Zm6.74-8.94a1.24 1.24 0 1 1-2.48 0 1.24 1.24 0 0 1 2.48 0Z"/></svg>',
-                tiktok:    '<svg viewBox="0 0 24 24"><path d="M16.6 5.82a4.28 4.28 0 0 1-1.06-2.82h-3.3v13.4a2.53 2.53 0 0 1-2.53 2.36 2.53 2.53 0 1 1 .7-4.96V8.4a5.9 5.9 0 0 0-.7-.04A5.86 5.86 0 1 0 15.5 14.2V8.9a7.53 7.53 0 0 0 4.4 1.4V7a4.28 4.28 0 0 1-3.3-1.18Z"/></svg>',
-                website:   '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm6.93 6h-2.95a15.7 15.7 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.93 8ZM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96ZM4.26 14a7.99 7.99 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26Zm.81 2h2.95c.34 1.27.8 2.47 1.38 3.56A8.03 8.03 0 0 1 5.07 16Zm2.95-8H5.07a8.03 8.03 0 0 1 4.33-3.56A15.7 15.7 0 0 0 8.02 8ZM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96ZM14.34 14H9.66a14.7 14.7 0 0 1 0-4h4.68a14.7 14.7 0 0 1 0 4Zm.28 5.56c.58-1.09 1.04-2.29 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56ZM16.36 14a16.5 16.5 0 0 0 0-4h3.38a7.99 7.99 0 0 1 0 4h-3.38Z"/></svg>',
-                youtube:   '<svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15.1V8.9L15.5 12l-5.7 3.1Z"/></svg>',
-                pinterest: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.6 19.3c-.1-.8-.2-2 0-2.9l1.3-5.4s-.3-.7-.3-1.6c0-1.5.9-2.6 2-2.6.9 0 1.4.7 1.4 1.5 0 .9-.6 2.3-.9 3.6-.3 1.1.5 2 1.6 2 1.9 0 3.4-2 3.4-4.9 0-2.6-1.9-4.4-4.5-4.4-3.1 0-4.9 2.3-4.9 4.7 0 .9.4 1.9.8 2.5.1.1.1.2.1.3l-.3 1.2c0 .2-.2.3-.4.2-1.4-.6-2.2-2.6-2.2-4.2 0-3.4 2.5-6.6 7.2-6.6 3.8 0 6.7 2.7 6.7 6.3 0 3.8-2.4 6.8-5.7 6.8-1.1 0-2.2-.6-2.5-1.3l-.7 2.6c-.3 1-.9 2.2-1.4 2.9A10 10 0 1 0 12 2Z"/></svg>',
-                whatsapp:  '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3Z"/></svg>',
-                twitter:   '<svg viewBox="0 0 24 24"><path d="M17.5 3h3l-6.6 7.6L21.8 21h-6l-4.3-5.6L6.5 21h-3l7.1-8.1L2.4 3h6.1l3.9 5.2L17.5 3zm-1.1 16.1h1.7L8 4.8H6.2l10.2 14.3z"/></svg>',
-                facebook:  '<svg viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.2c-1.2 0-1.6.75-1.6 1.5V12h2.7l-.43 2.9h-2.3v7A10 10 0 0 0 22 12z"/></svg>',
+                instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></svg>',
+                tiktok:    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M13.5 3.5c.4 2.6 2.3 4.5 5 4.8"/></svg>',
+                website:   '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.6 5.3 3.6 8.5S14.4 18.1 12 20.5c-2.4-2.4-3.6-5.3-3.6-8.5S9.6 5.9 12 3.5z"/></svg>',
+                youtube:   '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="M10.3 9.6v4.8l4.2-2.4z"/></svg>',
+                pinterest: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M11.6 10.5l-2.4 9.6M9.2 13.6a3.6 3.6 0 1 1 6.4-2.2c0 2.2-1.2 3.8-2.8 3.8-.9 0-1.6-.5-1.9-1.2"/></svg>',
+                whatsapp:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 0 0-7.3 12.8l-1.2 4.2 4.3-1.1A8.5 8.5 0 1 0 12 3.5z"/><path d="M9 8.6c-.3 2.8 3.6 6.8 6.4 6.4l.8-1.3-2-1-.9.9c-1.2-.4-2.2-1.4-2.6-2.6l.9-.9-1-2z"/></svg>',
+                twitter:   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h3.6l11.4 15h-3.6zM4.8 19.5l5.8-6.4M13.6 10.8l5.6-6.3"/></svg>',
+                facebook:  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 8.5V7a1.5 1.5 0 0 1 1.5-1.5h1.5v-3H15A4 4 0 0 0 11 6.5v2H8.5v3H11v10h3.5v-10h2.6l.4-3z"/></svg>',
             };
             const LABEL = { instagram:'Instagram', tiktok:'TikTok', website:'Website', twitter:'Twitter / X', facebook:'Facebook',
                             youtube:'YouTube', pinterest:'Pinterest', whatsapp:'WhatsApp' };
@@ -2140,7 +2140,7 @@ h3, h4, h5, h6, p,
     .pfx-soc { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
         border: 1px solid #e2e2df; color: #111; text-decoration: none; transition: background .2s; }
     .pfx-soc:hover { background: #f2f2f0; }
-    .pfx-soc svg { width: 17px; height: 17px; fill: currentColor; }
+    .pfx-soc svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.2px; stroke-linecap: round; stroke-linejoin: round; }
     /* Events (if any) sit under the description; the empty-state line is not needed. */
     .pfx-ev-empty:not(#zz) { display: none !important; }
     .sf-events:not([hidden]) { max-width: 720px; margin: 18px auto 0 !important; padding: 0 22px; }
@@ -2209,9 +2209,8 @@ h3, h4, h5, h6, p,
     .psl-status.is-closed { color: #9a9a96; }
     .psl-dim { color: #8a8a87; margin-left: -4px; }
     .psl-loc { display: inline-flex; align-items: center; gap: 5px; }
-    .psl-loc::before { content: ""; width: 10px; height: 12px; background: currentColor;
-        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'/%3E%3C/svg%3E") center / contain no-repeat;
-                mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'/%3E%3C/svg%3E") center / contain no-repeat; }
+    a.psl-loc { color: inherit; text-decoration: none; pointer-events: auto; }
+    .psl-loc svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4px; stroke-linecap: round; stroke-linejoin: round; }
     .psl-status + .psl-dim + .psl-loc, .psl-status + .psl-loc { padding-left: 10px; border-left: 1px solid #deded9; }
     /* Keep the order: name → store line → stats → bio → buttons → socials. */
     .pfx .pfx-stats:not(#zz) { order: 2; }
@@ -2378,7 +2377,7 @@ h3, h4, h5, h6, p,
     html.pfx-seller:not(.pfx-embed) .sf-hbio:not(#a):not(#b) { margin: 2px 0 0; font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 13px; font-weight: 300; line-height: 1.55; color: #fff; text-transform: none; letter-spacing: 0; }
     html.pfx-seller:not(.pfx-embed) .sf-hsoc { display: flex; justify-content: center; gap: 18px; margin-top: 8px; pointer-events: auto; }
     html.pfx-seller:not(.pfx-embed) .sf-hsoc a { display: inline-grid; place-items: center; width: 24px; height: 24px; color: #fff !important; background: none !important; border: 0 !important; }
-    html.pfx-seller:not(.pfx-embed) .sf-hsoc svg { width: 19px; height: 19px; stroke: #fff; color: #fff; }
+    html.pfx-seller:not(.pfx-embed) .sf-hsoc svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.15px !important; stroke-linecap: round; stroke-linejoin: round; color: #fff; }
     html.pfx-seller:not(.pfx-embed) .sf-hsoc span { display: none; }
     html.pfx-seller:not(.pfx-embed) .sf-hstat { position: relative; height: 26px; width: 100%; margin-top: 16px; overflow: hidden; pointer-events: auto; cursor: pointer; }
     html.pfx-seller:not(.pfx-embed) .sf-hs {

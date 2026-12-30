@@ -501,4 +501,5 @@
     window.addEventListener('storage', function (e) { if (/^vero_(seller_profile|store_|event_booths)/.test(e.key || '') && !pan.classList.contains('on') && !list.classList.contains('is-moving')) { quick(); draw(); } });
     window.addEventListener('pageshow', function (e) { if (e.persisted) { quick(); draw(); redraw(); } });
     if (location.hash === '#add') add();
+    if (location.hash === '#about') QUICK.about();   // "Add location" on the store's page comes here
 })();
