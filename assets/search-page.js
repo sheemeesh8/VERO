@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------
    moravchick — the full search page: one field, a starting point
-   (trending words, six sellers, two lamps), live results under Products /
+   (trending words, six sellers, a slider for every category), live results under Products /
    Users, and the filter, one question per page.
    Styles: assets/search-page.css.
 
@@ -315,7 +315,7 @@
             + applied.map(x => `<button class="vs-chip vs-applied" type="button" data-vs="f-drop" data-key="${x[0]}" data-val="${vspEscape(x[1])}" aria-label="Remove ${vspEscape(x[2])}">${vspEscape(x[2])}</button>`).join('')
             + `</div>`;
 
-        let html = '';
+        let html = '', rails = [];
         if (vs.tab === 'user') {
             if (!tokens.length) {
                 const top = users.slice().sort((a, b) => b.items - a.items).slice(0, 8);
@@ -327,6 +327,7 @@
             }
         } else if (!active) {
             html = vsLandingHTML(all, popular);
+            rails = window.veroTopRail ? vsRails(all) : [];
         } else if (!hits.length) {
             html = vsEmpty(vs.q, 'pieces', popular.slice(0, 5));
         } else if (!narrowed.length) {
@@ -344,6 +345,7 @@
             if (sorted.length > vs.limit) html += `<button class="vs-more" type="button" data-vs="more">Show more</button>`;
         }
         body.innerHTML = html;
+        body.querySelectorAll('.vs-rail').forEach((box, i) => window.veroTopRail(box, rails[i].list.slice(0, 12).map(vsRailPiece)));
         vs.hi = -1;
     }
 
@@ -371,7 +373,7 @@
             </div>
         </div>`;
 
-    // The starting point: the trending words, six sellers and two lamps, nothing else.
+    // The starting point: the trending words, six sellers, and the pieces by category.
     // [name, picture, how the picture sits in its circle]
     const VS_SELLERS = [
         ['Studio Noir', 'assets/hero/men-blazer.jpg', 'center'],
@@ -381,7 +383,44 @@
         ['Atelier Noir', 'assets/hero/women-editorial.jpg', 'center'],
         ['Maison Lumiere', 'assets/hero/art-home.jpg', 'center']
     ];
-    const VS_LIGHTING = ['c_in2', 'c_in9'];                     // the catalogue's two lamps with photos
+    // Under them a slider for every category, the side on screen first. Small neighbours share one
+    // ([title, side, the item types of the upload form in it]); a category that isn't here gets a slider of its own.
+    const VS_RAILS = [
+        ['Outerwear', 'clothing', 'Outerwear|Jackets|Blazers|Suit jackets|Leather jackets|Biker jackets|Bomber jackets|Denim jackets|Varsity jackets|Track jackets|Field jackets|Overshirts|Windbreakers|Gilets|Puffer jackets|Parkas|Coats|Trench coats'],
+        ['Knitwear', 'clothing', 'Knitwear|Sweaters|Cardigans|Hoodies & sweatshirts'],
+        ['Shirts, tops &amp; denim', 'clothing', 'Tops|T-shirts|Shirts|Blouses|Bodysuits|Corsets|Vests|Denim|Jeans'],
+        ['Pants &amp; suits', 'clothing', 'Pants|Leggings|Wide-leg pants|Flared pants|Cargo pants|Chinos|Joggers|Culottes|Shorts|Bike shorts|Suits|Suit trousers|Tailored trousers'],
+        ['Dresses &amp; sets', 'clothing', 'Dresses|Evening wear|Bridal|Skirts|Sets|Sets & co-ords|Jumpsuits & rompers|Kimonos|Activewear|Swimwear|Lingerie|Sleepwear & loungewear'],
+        ['Shoes', 'clothing', 'Shoes|Sneakers|Boots|Ankle boots|Heels|Flats|Loafers|Sandals|Mules|Slides & slippers'],
+        ['Bags &amp; accessories', 'clothing', 'Bags|Handbags|Shoulder bags|Crossbody bags|Tote bags|Clutches|Backpacks|Belt bags|Travel bags|Wallets|Cardholders|Accessories|Sunglasses|Optical frames|Hats|Caps|Beanies|Belts|Scarves|Gloves|Ties & bow ties|Hair accessories|Umbrellas|Keychains|Phone cases|Socks & tights'],
+        ['Watches &amp; jewelry', 'clothing', 'Watches|Jewelry|Rings|Necklaces|Bracelets|Earrings|Brooches|Cufflinks'],
+        ['Lighting', 'art', 'Lighting|Lamps|Candle holders'],
+        ['Furniture', 'art', 'Furniture|Chairs|Tables'],
+        ['Wall art', 'art', 'Wall Art|Painting|Oil painting|Acrylic painting|Watercolor|Gouache|Ink painting|Abstract painting|Portrait|Drawing|Charcoal & pencil|Pastel|Collage|Print|Screen print|Lithograph|Etching|Linocut & woodcut|Poster|Photography|Fine-art photo print|Vintage photograph|Mixed media|Digital art|Street art|NFT & digital print'],
+        ['Sculpture', 'art', 'Sculpture|Bronze|Wood carving|Installation'],
+        ['Ceramics &amp; mirrors', 'art', 'Ceramics|Porcelain|Glass|Vases|Mirrors|Decorative objects|Bookends'],
+        ['Rugs &amp; textiles', 'art', 'Rugs|Textiles|Textile|Tapestry|Embroidery|Weaving']
+    ];
+    // The filled sliders: { title, list }.
+    function vsRails(all) {
+        const out = VS_RAILS.map(r => ({ title: r[0], side: r[1], names: r[2].toLowerCase().split('|'), list: [] }));
+        all.forEach(p => {
+            const name = String(vsAttr(p, 'product') || '').trim();
+            if (!name) return;
+            const side = p.collection === 'interiors' ? 'art' : 'clothing';
+            let rail = out.find(r => r.side === side && r.names.includes(name.toLowerCase()));
+            if (!rail) out.push(rail = { title: vspEscape(name), side: side, names: [name.toLowerCase()], list: [] });
+            rail.list.push(p);
+        });
+        const mine = vsArt() ? 'art' : 'clothing';
+        return out.filter(r => r.list.length).sort((a, b) => (b.side === mine) - (a.side === mine));
+    }
+    // A piece as the site's slider wants it (assets/top-rail.js).
+    function vsRailPiece(p) {
+        const d = vsPrice(p);
+        return { href: vsProductHref(p, d.price), name: p.name, seller: p.seller, cover: p.cover, icon: p.icon,
+            price: vsMoney(d.price), was: d.onSale ? vsMoney(d.original) : '', off: d.onSale ? d.percent : '' };
+    }
     function vsSection(title, inner) { return `<section class="vs-sec"><h2 class="vs-sec-t">${title}</h2>${inner}</section>`; }
     function vsLandingHTML(all, popular) {
         let html = '';
@@ -391,15 +430,7 @@
             `<button class="vs-seller vs-hit" type="button" data-vs="term" data-term="${vspEscape(x[0])}">
                 <span class="vs-face" style="background-image:url('${x[1]}');background-position:${x[2]}"></span><b>${vspEscape(x[0])}</b>
             </button>`).join('') + `</div>`);
-        const lamps = VS_LIGHTING.map(id => all.find(p => p.id === id)).filter(p => p && p.cover);
-        if (lamps.length === 2) html += vsSection('Lighting', `<div class="vs-duo">` + lamps.map(p => {
-            const d = vsPrice(p);
-            return `<a class="vs-lamp vs-hit" href="${vspEscape(vsProductHref(p, d.price))}">
-                        <span class="vs-lamp-pic"><img src="${vspEscape(p.cover)}" alt=""></span>
-                        <b>${vspEscape(p.name)}</b>
-                        <span class="vs-lamp-price">${d.onSale ? `<s>${vsMoney(d.original)}</s>` : ''}${vsMoney(d.price)}</span>
-                    </a>`;
-        }).join('') + `</div>`);
+        if (window.veroTopRail) html += vsRails(all).map(r => vsSection(r.title, '<div class="vs-rail"></div>')).join('');
         return `<div class="vs-land">` + html + `</div>`;
     }
     function vsCardsHTML(list, tokens) {
@@ -480,7 +511,7 @@
     }
     // Arrow keys walk the rows on screen; the field keeps the caret.
     function vsMove(step) {
-        const rows = [...document.querySelectorAll('#vsBody .vs-hit')];
+        const rows = [...document.querySelectorAll('#vsBody :is(.vs-hit, .tr-card)')];
         if (!rows.length) return;
         vs.hi = Math.max(-1, Math.min(rows.length - 1, vs.hi + step));
         rows.forEach((r, i) => r.classList.toggle('hi', i === vs.hi));
@@ -502,7 +533,7 @@
             else if (e.key === 'ArrowUp') { e.preventDefault(); vsMove(-1); }
             else if (e.key === 'Enter') {
                 e.preventDefault();
-                const row = document.querySelectorAll('#vsBody .vs-hit')[vs.hi];
+                const row = document.querySelectorAll('#vsBody :is(.vs-hit, .tr-card)')[vs.hi];
                 if (row) { row.click(); return; }
                 input.blur();              // drops the phone keyboard so the results show
             }

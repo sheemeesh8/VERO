@@ -54,7 +54,11 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         var n = h.querySelector('.ph-name'); if (!n) return;
         if (!h.hasAttribute('data-page-title')) h.setAttribute('data-page-title', n.textContent);
         var overHero = h.classList.contains('ph-overlay') && !h.classList.contains('ph-stuck');
-        var text = (sectionTitle && !overHero) ? sectionTitle : h.getAttribute('data-page-title');
+        // data-brand: over the photo the header carries the site's name, as at home (assets/hero-caption.css).
+        // ="bars": on the area pages, whose header turns white by html.bars-solid (assets/bars-solid.js).
+        var brand = h.getAttribute('data-brand') === 'bars' ? !document.documentElement.classList.contains('bars-solid') : overHero && h.hasAttribute('data-brand');
+        n.classList.toggle('ph-brand', brand);
+        var text = brand ? 'moravchick' : (sectionTitle && !overHero) ? sectionTitle : h.getAttribute('data-page-title');
         if (n.textContent !== text) n.textContent = text;
     }
     window.veroPageTitle = function (text) {
@@ -109,7 +113,10 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         var sh = document.getElementById('siteHeader');
         if (sh && document.querySelector('.page-header')) sh.style.display = 'none';
     }
-    function init() { initOverlay(); hideSiteHeader(); window.addEventListener('load', hideSiteHeader); }
+    function init() {
+        var h = header();
+        if (h && h.getAttribute('data-brand') === 'bars') { renderTitle(); new MutationObserver(renderTitle).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] }); }
+        initOverlay(); hideSiteHeader(); window.addEventListener('load', hideSiteHeader); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
     else init();
 })();

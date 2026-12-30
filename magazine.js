@@ -33,7 +33,6 @@
     /* As a page's content: in the page's own flow, its tabs staying under the page's header. */
     .mag-root.mag-page { position: static; z-index: auto; display: block; overflow: visible; }
     .mag-root.mag-page { scroll-margin-top: calc(66px + env(safe-area-inset-top, 0px)); }   /* the photo's arrow leads to the tabs, the photo just behind the header, so it turns white */
-    .mag-page .mg-tabs { padding-block: 14px 0; }
     .mg-row > .mg-sc { padding-bottom: 16px; }
     .mag-root.open { display: block; animation: mgFade .4s ease both; }
     @keyframes mgFade { from { opacity: 0 } to { opacity: 1 } }
@@ -62,10 +61,18 @@
     .mg-tabs { display: flex; justify-content: center; gap: clamp(14px, 3vw, 34px); padding: 0 var(--gut);
         overflow-x: auto; scrollbar-width: none; }
     .mg-tabs::-webkit-scrollbar { display: none; }
-    .mg-tabs button { border: 0; background: none; cursor: pointer; padding: 10px 0 11px; white-space: nowrap;
-        font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted);
-        border-bottom: 2px solid transparent; }
-    .mg-tabs button.on { color: var(--ink); border-bottom-color: var(--red); }
+    /* The site's own choice: words, the chosen one over a straight line. */
+    .mg-tabs button { position: relative; border: 0; background: none; cursor: pointer; padding: 10px 0 13px; white-space: nowrap;
+        font-size: 10px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); transition: color .3s; -webkit-tap-highlight-color: transparent; }
+    .mg-tabs button::after { content: ''; position: absolute; left: 0; right: .24em; bottom: 6px; height: 1.5px; background: var(--red);
+        transform: scaleX(0); transform-origin: left; transition: transform .45s cubic-bezier(.22,1,.36,1); }
+    .mg-tabs button.on { color: var(--ink); }
+    .mg-tabs button.on::after { transform: scaleX(1); }
+    /* In a page the row is black, and runs on into the cover story. */
+    .mag-page .mg-tabs { gap: 30px; padding-block: 14px 12px; background: #15140f; }
+    .mag-page .mg-tabs button { color: rgba(255,255,255,.55); }
+    .mag-page .mg-tabs button.on { color: #fff; }
+    .mag-page .mg-tabs button::after { background: #d0616f; }
 
     /* ---- Feed ---- */
     .mg-feed { padding: 0 var(--gut) 40px; }
@@ -86,11 +93,13 @@
     .mg-img .mg-glyph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         font-size: clamp(54px, 8vw, 110px); line-height: 1; }
     .mg-hov:hover .mg-img img { transform: scale(1.04); }
-    .mg-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 20px;
-        border: 1px solid var(--ink); font-size: 10.5px; letter-spacing: .2em; text-transform: uppercase; cursor: pointer;
-        background: var(--paper); transition: background .2s, color .2s; }
-    .mg-cta:hover { background: var(--ink); color: var(--paper); }
-    .mg-cta.inv { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+    /* A button, as on the rest of the site: words over a line as long as they are. */
+    .mg-cta { display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; padding: 6px 0 8px; border: 0; background: none; position: relative;
+        font-size: 10.5px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); cursor: pointer;
+        transition: opacity .2s; -webkit-tap-highlight-color: transparent; }
+    .mg-cta::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: var(--red); }
+    .mg-cta:active { opacity: .55; }
+    .mg-cta.inv { color: #fff; } .mg-cta.inv::after { background: #d0616f; }
     .mg-price s { color: var(--muted); margin-right: 6px; font-weight: 400; }
     .mg-price b { font-weight: 600; }
     .mg-price .off { color: var(--red); }
