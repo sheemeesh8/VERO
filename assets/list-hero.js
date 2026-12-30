@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-home): the film,
-   and the name of the site with its slogan, cut out of a white band on it. In the strip under it, where the home page has its bar, stands the
+   and the name of the site, cut out of a white band on it, with its slogan under the band. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
