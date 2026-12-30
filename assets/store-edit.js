@@ -287,7 +287,7 @@
             var p = read(PROFILE, {}), sh = p.show || {};
             open('Details', field('name', 'Store name', p.name, { ph: 'Your store’s name', max: 40 }) + field('handle', 'Username', p.handle, { ph: 'yourstore', max: 30 }) +
                 field('bio', 'About', p.bio, { area: true, ph: 'A line or two about your store', max: 220, sw: 'bio', on: sh.bio !== false }) +
-                field('location', 'Location', p.location, { ph: 'City', sw: 'location', on: sh.location !== false }) +
+                field('location', 'Location', p.location, { ph: 'City or full address', sw: 'location', on: sh.location !== false }) +
                 '<p class="se-note">All of it stands on your cover. The switches choose what buyers see.</p>');
             body.onclick = null;
             body.oninput = function (e) {

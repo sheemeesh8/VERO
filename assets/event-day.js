@@ -158,7 +158,10 @@
         // Where it is, as a map card that opens (assets/place-map.js), with the distance from the viewer.
         function placeCard(row, place) {
             var xy = veroPlaceXY(place);
-            var card = veroPlaceMap(row, { onOpen: function () { veroPlaceAway(xy, show, true); } });
+            var card = veroPlaceMap(row, { onOpen: function () {
+                setTimeout(function () { row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 500);      // once it has grown
+                veroPlaceAway(xy, show, true);
+            } });
             function show(away) { card.set({ place: place, xy: xy, away: away }); }
             veroPlaceAway(xy, show);
         }
@@ -198,7 +201,7 @@
             var t;
             if (ev.target.closest('[data-open-place]')) {          // after this tap has passed: a tap elsewhere closes the card
                 var row = el.querySelector('.ev-place');
-                if (row && row._pm) setTimeout(function () { row._pm.open(true); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 0);
+                if (row && row._pm) setTimeout(function () { row._pm.open(true); }, 0);
                 return;
             }
             if ((t = ev.target.closest('[data-ppl]'))) { openPerson(+t.getAttribute('data-ppl')); return; }
