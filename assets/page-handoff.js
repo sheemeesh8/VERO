@@ -103,6 +103,20 @@
                 if (zoom) L.to({ box: L.at.box, r: L.at.r, pic: cover(L.at.pic, L.at.pic[2] / L.at.pic[3], .5, .5, zoom) }, ms, [.2, 0, .4, 1]);
                 x.onfinish = function () { L.remove(); if (done) done(); };
             },
+            // while something is awaited under it: the photo comes slowly nearer instead of standing still
+            drift: function (z, ms) {
+                var an = i.animate([{ transform: css(L.full())[1] }, { transform: css(L.full(z))[1] }], { duration: ms, easing: 'linear', fill: 'forwards' });
+                return { stop: function () { var p = Math.min(1, (an.currentTime || 0) / ms); an.cancel(); L.set(L.full(1 + (z - 1) * p)); } };
+            },
+            // the dark wash the landing place lays over its photo (its ::after), coming on during the flight
+            shade: function (place, ms) {
+                var w = place && getComputedStyle(place, '::after');
+                if (!w || w.content === 'none' || w.display === 'none' || !/gradient/.test(w.backgroundImage)) return;
+                var s = document.createElement('div');
+                s.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0';
+                s.style.backgroundImage = w.backgroundImage; o.appendChild(s);
+                s.animate([{ opacity: 0 }, { opacity: +w.opacity || 1 }], { duration: ms, easing: 'cubic-bezier(.32,0,.12,1)', fill: 'forwards' });
+            },
             remove: function () { if (o.parentNode) o.parentNode.removeChild(o); }
         };
         return L;
@@ -164,19 +178,21 @@
         });
         var built = new Promise(function (r) { if (document.readyState !== 'loading') r(); else addEventListener('DOMContentLoaded', r); });
         built.then(L.fit);
+        var drift = null, gone = false;
+        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.05, 2600); }); });
         var cap = new Promise(function (r) { setTimeout(r, 4500); });
-        var gone = false;
         Promise.race([cap, Promise.all([up, shown, vt, built]).then(function () {
             var im = hero(d.img);
             return im && im.decode ? Promise.race([im.decode().catch(function () {}), new Promise(function (r) { setTimeout(r, 500); })]) : 0;
         })]).then(function () { requestAnimationFrame(function () { requestAnimationFrame(land); }); });
         function land() {
-            if (gone) return; gone = true; L.fit();
+            if (gone) return; gone = true; if (drift) drift.stop(); L.fit();
             var im = hero(d.img), box = im && im.closest('.cat-hero, .lh-hero');
             var end = function () { root.classList.remove('pgs-arriving'); };
             if (!im || !box || scrollY > 4) { end(); L.fade(520, null, 1.05); return; }    // a page with no such photo: it clears into the page
             // the hero's slow drift waits where it is, so the two photos meet exactly
             var an = im.getAnimations ? im.getAnimations() : []; an.forEach(function (a) { try { a.pause(); } catch (e) {} });
+            L.shade(box, 640);
             L.to({ box: rect(box), pic: picOf(im, d.ar) }, 640, [.32, 0, .12, 1], function () {
                 an.forEach(function (a) { try { a.play(); } catch (e) {} });
                 end(); L.fade(260);
