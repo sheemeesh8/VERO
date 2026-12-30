@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-home): the film,
-   and the name of the site cut out of a white band on it. In the strip under it, where the home page has its bar, stands the
+   and the name of the site with its slogan, cut out of a white band on it. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -30,7 +30,7 @@
     hero.innerHTML =
         '<div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
             (still ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div>' +
-        '<div class="hx-cap"><p class="hx-t">MORAVCHICK</p></div>' +
+        '<div class="hx-cap"><p class="hx-t">MORAVCHICK</p><p class="hx-d">Straight fashion</p></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
@@ -59,7 +59,7 @@
     // At the top the strip under the hero is the switch's; the floating bar comes in as the page starts to move.
     function top() { document.documentElement.classList.toggle('lh-at-top', window.scrollY < 60); }
     addEventListener('scroll', top, { passive: true }); top();
-    // Cart / Wishlist: the hero is the same on both, so it stays as it is: the name is there at once and
+    // Cart / Wishlist: the hero is the same on both, so it stays as it is: the words are there at once and
     // the film goes on from where it was, over the frame it was left on; only the line under the two names slides across.
     try {
         var from = JSON.parse(sessionStorage.getItem('vero_lh_swap') || 'null');
