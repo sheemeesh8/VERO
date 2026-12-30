@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-home): the film,
-   and the name of the site, cut out of a white band on it, with its slogan under the band. In the strip under it, where the home page has its bar, stands the
+   and on it the greeting, the logo, the slogan and the menu (the name: assets/hero-hello.js). In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -22,6 +22,8 @@
     if (!wrap) return;
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter']];
     // The home page's film (feed.html, hm-hero-suit): the film, its first frame, the part of it to keep.
+    var art = true;   // the shop the home page was left in: its new arrivals
+    try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
     var FILM = ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
@@ -30,9 +32,12 @@
     hero.innerHTML =
         '<div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
             (still ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div>' +
-        '<div class="hx-cap"><p class="hx-t">MORAVCHICK</p><p class="hx-d">Straight fashion</p></div>' +
+        '<div class="hx-cap"><p class="hx-hey">Hey <bdi data-hello>there</bdi>,</p><p class="hx-wel">Welcome to</p><p class="hx-t">moravchick</p><p class="hx-d">Straight fashion</p>' +
+            '<nav class="hx-menu" aria-label="Where to"><a href="feed.html?mode=fashion">Clothing</a><a href="feed.html?mode=art">Art &amp; Home</a>' +
+            '<a href="category.html?cat=' + (art ? 'art-new' : 'new') + '">New in</a><a href="events.html">Events</a><a href="feed.html#magazine">Magazine</a></nav></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
+    if (window.veroHello) window.veroHello();
     wrap.classList.add('hx-sheet');
     // The first line of the sheet: the Cart / Wishlist switch, and the links.
     var row = document.createElement('div');
