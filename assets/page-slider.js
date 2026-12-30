@@ -20,30 +20,30 @@
     'use strict';
     // Clothing: the genders, the collection, the magazine, Donations, then one slide of four rows (a page on each).
     var PAGES_FASHION = [
-        { t: 'Women', e: 'For her', d: 'Timeless elegance and modern style.', img: 'assets/hero/slide-gender-women.jpg?v=2', url: 'category.html?cat=women' },
-        { t: 'Men', e: 'For him', d: 'Tailoring, denim and outerwear.', img: 'assets/hero/slide-gender-men.jpg?v=2', url: 'category.html?cat=men' },
-        { t: 'Unisex', e: 'For everyone', d: 'Easy shapes in quiet colours, made to be shared.', img: 'assets/hero/slide-gender-unisex.jpg?v=2', url: 'category.html?cat=unisex' },
-        { t: 'Kids', e: 'For the little ones', d: 'Soft, sturdy and ready to play.', img: 'assets/hero/slide-gender-kids.jpg?v=2', url: 'category.html?cat=kids' },
-        { t: 'Winter', e: 'The season', d: 'Heavy knits, wool coats and deep, quiet tones.', img: 'assets/hero/slide-fashion-winter.jpg?v=2', url: 'category.html?cat=autumn' },
+        { t: 'Women', e: 'For her', d: 'Timeless elegance and modern style.', img: 'assets/hero/cat-women.jpg?v=1', url: 'category.html?cat=women' },
+        { t: 'Men', e: 'For him', d: 'Tailoring, denim and outerwear.', img: 'assets/hero/cat-men.jpg?v=1', url: 'category.html?cat=men' },
+        { t: 'Unisex', e: 'For everyone', d: 'Easy shapes in quiet colours, made to be shared.', img: 'assets/hero/cat-unisex.jpg?v=1', url: 'category.html?cat=unisex' },
+        { t: 'Kids', e: 'For the little ones', d: 'Soft, sturdy and ready to play.', img: 'assets/hero/cat-kids.jpg?v=1', url: 'category.html?cat=kids' },
+        { t: 'Winter', e: 'The season', d: 'Heavy knits, wool coats and deep, quiet tones.', img: 'assets/hero/cat-winter.jpg?v=1', url: 'category.html?cat=autumn' },
         { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and the pieces behind them.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
         { t: 'Donations', e: 'Free to a good home', d: 'Good clothes, given away for free.', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
-            { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down pieces across the shop.', img: 'assets/hero/slide-fashion-sale.jpg?v=2', url: 'category.html?cat=sale' },
-            { t: 'New Arrivals', e: 'Just in', d: 'The latest pieces from our sellers.', img: 'assets/hero/slide-fashion-new.jpg?v=2', url: 'category.html?cat=new' },
+            { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down pieces across the shop.', img: 'assets/hero/cat-sale.jpg?v=1', url: 'category.html?cat=sale' },
+            { t: 'New Arrivals', e: 'Just in', d: 'The latest pieces from our sellers.', img: 'assets/hero/cat-new.jpg?v=1', url: 'category.html?cat=new' },
             { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and their pieces.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
             { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
         ] }
     ];
     // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of rows.
     var PAGES_ART = [
-        { t: 'Wall Art', e: 'Canvas & prints', d: 'Paintings, prints and framed pieces.', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
+        { t: 'Wall Art', e: 'Canvas & prints', d: 'Paintings, prints and framed pieces.', img: 'assets/hero/slide-art-wall-print.jpg?v=1', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', d: 'Carved, cast and hand-built pieces.', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
         { t: 'Interiors', e: 'The collection', d: 'Lighting, furniture and objects for the home.', img: 'assets/hero/slide-art-interiors.jpg?v=2', url: 'category.html?cat=interiors' },
         { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and the pieces behind them.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=art' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=art-sale', bars: [
-            { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down art and home pieces.', img: 'assets/hero/slide-art-sale.jpg', url: 'category.html?cat=art-sale' },
-            { t: 'New Arrivals', e: 'Just in', d: 'The latest art and home pieces.', img: 'assets/hero/slide-art-new.jpg', url: 'category.html?cat=art-new' },
-            { t: 'Donations', e: 'Free to a good home', d: 'Good pieces, given away for free.', img: 'assets/hero/slide-art-donations.jpg', url: 'donations.html?side=art' },
+            { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down art and home pieces.', img: 'assets/hero/cat-art-sale.jpg', url: 'category.html?cat=art-sale' },
+            { t: 'New Arrivals', e: 'Just in', d: 'The latest art and home pieces.', img: 'assets/hero/cat-art-new.jpg', url: 'category.html?cat=art-new' },
+            { t: 'Donations', e: 'Free to a good home', d: 'Good pieces, given away for free.', img: 'assets/hero/cat-art-donations.jpg', url: 'donations.html?side=art' },
             { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-art-plans.jpg', url: 'plans.html', dme: true }
         ] }
     ];
@@ -51,7 +51,7 @@
     var FLY = window.veroFly || null;
     var reduce = FLY ? FLY.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
     var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-    var GROW = 780, HOME = 620, DIVE = 1.16;     // DIVE: how far into the photo the way in goes
+    var GROW = 780, HOME = 620, DIVE = 1.08;     // DIVE: how far into the photo the way in goes
 
     // The page a card opens, carrying the card's own photo (ph=) so the page's hero is that same photo.
     function dest(p) { return p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'ph=' + encodeURIComponent(p.img); }

@@ -182,7 +182,7 @@
         var built = new Promise(function (r) { if (document.readyState !== 'loading') r(); else addEventListener('DOMContentLoaded', r); });
         built.then(L.fit);
         var drift = null, gone = false;
-        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.06, 2400); }); });
+        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.03, 2400); }); });
         var cap = new Promise(function (r) { setTimeout(r, 4500); });
         Promise.race([cap, Promise.all([up, shown, vt, built]).then(function () {
             var im = hero(d.img);
@@ -194,7 +194,7 @@
             var end = function () { root.classList.remove('pgs-arriving'); };
             var next = box && [].filter.call(box.parentNode.children, function (el) { return box.compareDocumentPosition(el) & 4 && el.getClientRects().length; });
             var H = L.S[3], top = next && next.length ? next[0].getBoundingClientRect().top : H;
-            if (!im || !box || !next.length || scrollY > 4 || H - top < 24) {
+            if (!im || !box || !next.length || scrollY > 4 || (H - top < 24 && !box.classList.contains('hx-full'))) {
                 // no photo of its own to stay in: on into the picture as it clears, and the page comes up
                 end(); L.fade(560, null, 1.12); rise([document.querySelector('main')], 90, 0, true); return;
             }
@@ -212,14 +212,13 @@
             box.insertBefore(L.el, box.querySelector('.cat-hero-copy')); L.el.style.zIndex = 1;
             L.shade(box, RISE * .8);
             end();
-            rise(next, H - top, 0);
-            rise([].slice.call(next[0].children), 46, 150);
+            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 150); }   // (a category's photo has the whole screen: only its words come up)
             rise(words, 40, 170, true);
             var head = document.querySelector('.page-header, #siteHeader');
             if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 200, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
             var out = false, leave = function () { if (out) return; out = true; removeEventListener('scroll', leave); L.fade(160); };
             addEventListener('scroll', leave, { passive: true });
-            L.to({ box: [0, 0, L.S[2], top], pic: L.at.pic }, RISE, UP, leave);
+            L.to({ box: [0, 0, L.S[2], Math.min(top, H)], pic: L.at.pic }, RISE, UP, leave);
         }
     }
     // The page's parts come up from below into their places, one a little after the other.
