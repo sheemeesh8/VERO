@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-wall): the name of the site,
-   the film of the mode the home page was left in, in its frame, the slogan and the
+   the film or photo of the mode the home page was left in, in its frame, the slogan and the
    way to the shop. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
@@ -22,17 +22,17 @@
     var wrap = document.querySelector('.wrap');
     if (!wrap) return;
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter']];
-    // The home page's two films and their first frames (feed.html, hm-hero-suit), by its mode.
+    // The home page's two pictures (feed.html, hm-hero-suit), by its mode: a film and its first frame, or a photo alone.
     var art = true;
     try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
-    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['assets/hero/hero-clothing-film.mp4?v=3', 'assets/hero/hero-clothing-film-poster.jpg?v=3', 'center top'];
+    var FILM = art ? ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'] : ['', 'assets/hero/home-clothing-chair.jpg?v=1', 'center bottom'];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-wall'; hero.setAttribute('data-head', 'dark'); hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
     hero.innerHTML =
         '<div class="hx-cap"><p class="hx-k">' + (art ? 'Art &amp; Home' : 'Clothing') + '</p><p class="hx-t">MORAVCHICK</p></div>' +
         '<div class="hx-frame"><div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
-            (still ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div></div>' +
+            (still || !FILM[0] ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div></div>' +
         '<div class="hx-foot"><p class="hx-d">Straight fashion</p><a class="hx-a" href="feed.html">Shop</a></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
