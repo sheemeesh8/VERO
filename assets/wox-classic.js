@@ -7,18 +7,10 @@
     if (!sec) return;
     var raf = 0;
     function shown(el) { var r = el.getBoundingClientRect(), h = window.innerHeight; return r.height > 0 && r.top < h * .42 && r.bottom > h * .6; }
-    // How far the header's wordmark has to go to stand in the middle (measured by layout, so a slide in progress does not count).
-    function toMiddle() {
-        var logo = document.querySelector('#siteHeader .logo'), x = 0;
-        if (!logo) return;
-        for (var e = logo; e; e = e.offsetParent) x += e.offsetLeft;
-        root.style.setProperty('--wm-dx', Math.round(window.innerWidth / 2 - x - logo.offsetWidth / 2) + 'px');
-    }
     function check() {
         raf = 0;
         root.classList.toggle('wox-view', shown(sec));
         var rows = !!pages && pages.classList.contains('at-bars') && shown(pages);      // the slider's four rows
-        if (rows) toMiddle();
         root.classList.toggle('rows-view', rows);
     }
     // How much stands above the events in the panel: the CSS fills the rest of the screen with white.
