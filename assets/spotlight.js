@@ -34,7 +34,7 @@
     var PLACES = {
         home: ['Home', 'feed.html', '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
         wish: ['Wishlist', 'wishlist.html', '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>'],
-        cart: ['Cart', 'cart.html', '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>'],
+        cart: ['Cart', 'cart-store.html', '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>'],
         chats: ['Chats', 'chats.html', '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],
         me: ['Profile', 'profile.html', '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>']
     };
@@ -71,8 +71,8 @@
         [].forEach.call(pill.querySelectorAll('button:not(.usearch-close)'), function (b) {
             if (b.offsetWidth) keep += b.classList.contains('hq-x') ? 30 : b.offsetWidth + 6;
         });
-        while (n && w - n * (42 + gap) < keep - 4) n--;
-        return { n: n, gap: gap, size: n ? Math.max(42, Math.min(52, Math.floor((w - keep - n * gap) / n))) : 0 };
+        while (n && w - n * (34 + gap) < keep - 4) n--;
+        return { n: n, gap: gap, size: n ? Math.max(34, Math.min(36, Math.floor((w - keep - n * gap) / n))) : 0 };      // as tall as the pill beside them
     }
 
     function close(now) {
