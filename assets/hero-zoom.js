@@ -7,7 +7,7 @@
    scroll event. Off under reduced motion.
 
      The photo:  .hx-zoom (a frame around the page's photos), .hm-pic
-                 (home), .lh-pic (cart, wishlist). A shop's cover is the
+                 (home), .lh-film (cart, wishlist). A shop's cover is the
                  hero's own background: it gets a frame here.
      <script src="assets/hero-zoom.js"></script>   (end of body, after the hero is built)
 ------------------------------------------------------------------ */
@@ -16,7 +16,7 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var BACK = .3, WORDS = .13;            // how far the photo stays behind, and the words (of the hero's height)
     [].forEach.call(document.querySelectorAll('.hx'), function (hx) {
-        var pics = [].slice.call(hx.querySelectorAll('.hx-zoom, .hm-pic, .lh-pic')), cap = hx.querySelector('.hx-cap');
+        var pics = [].slice.call(hx.querySelectorAll('.hx-zoom, .hm-pic, .lh-film')), cap = hx.querySelector('.hx-cap');
         if (!pics.length) {
             var z = document.createElement('div'); z.className = 'hx-zoom is-cover'; z.setAttribute('aria-hidden', 'true');
             hx.insertBefore(z, hx.firstChild); pics = [z];

@@ -36,7 +36,7 @@
     ];
     // Art & Home: its three kinds of pieces, the magazine, then all the rest as the slide of rows.
     var PAGES_ART = [
-        { t: 'Wall Art', e: 'Canvas & prints', d: 'Paintings, prints and framed pieces.', img: 'assets/hero/slide-art-wall-print.jpg?v=1', url: 'category.html?cat=wall-art' },
+        { t: 'Wall Art', e: 'Canvas & prints', d: 'Paintings, prints and framed pieces.', img: 'assets/hero/slide-art-wall-art.jpg?v=2', url: 'category.html?cat=wall-art' },
         { t: 'Sculpture', e: 'In the round', d: 'Carved, cast and hand-built pieces.', img: 'assets/hero/slide-art-sculpture.jpg?v=2', url: 'category.html?cat=sculpture' },
         { t: 'Interiors', e: 'The collection', d: 'Lighting, furniture and objects for the home.', img: 'assets/hero/slide-art-interiors.jpg?v=2', url: 'category.html?cat=interiors' },
         { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and the pieces behind them.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=art' },

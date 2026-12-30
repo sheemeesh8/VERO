@@ -35,7 +35,7 @@
             --band-h: max(33svh, 300px); }
         .cat-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
         .cat-hero-top { object-position: center top; }
-        .cat-hero-vid { opacity: 0; transform: scale(1.06); transition: opacity 1.4s cubic-bezier(.22,1,.36,1), transform 2.6s cubic-bezier(.22,1,.36,1); }
+        .cat-hero-vid { opacity: 0; transform: none; transition: opacity 1.4s cubic-bezier(.22,1,.36,1); }
         .cat-hero-vid.on { opacity: 1; transform: none; }
         .cat-hero::after { content: ''; position: absolute; inset: 0;
             background: linear-gradient(180deg, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.15) 40%, rgba(0,0,0,0.45) 100%); }
@@ -126,7 +126,7 @@
 <link rel="stylesheet" href="assets/noir.css?v=20261228a">
 <link rel="stylesheet" href="assets/flow.css?v=20261230k">
 <link rel="stylesheet" href="assets/page-header.css?v=20261228a">
-<link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script><link rel="stylesheet" href="assets/hero-editorial.css?v=20261230i"><link rel="stylesheet" href="assets/hero-caption.css?v=20261230s">
+<link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script><link rel="stylesheet" href="assets/hero-editorial.css?v=20261230i"><link rel="stylesheet" href="assets/hero-caption.css?v=20261230t">
 <link rel="stylesheet" href="assets/card-size.css?v=3">
 <link rel="stylesheet" href="assets/top-rail.css?v=20261230a"><script src="assets/top-rail.js?v=20261230a"></script>
 <link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261230a" defer></script>
@@ -225,6 +225,8 @@
                 eyebrow: 'The season', title: 'Winter',
                 sub: 'Heavy knits, wool coats and quiet tones.',
                 hero: 'assets/hero/cat-winter.jpg?v=1',
+                // The season's film (the same as on the home hero), opening on its first frame.
+                video: 'assets/hero/hero-clothing-film.mp4?v=3', poster: 'assets/hero/hero-clothing-film-poster.jpg?v=3',
                 pick: function (vc) { return vc.byCollection('winter'); }
             },
             sale: {
@@ -272,7 +274,7 @@
             'wall-art': {
                 eyebrow: 'Canvas & prints', title: 'Wall Art',
                 sub: 'Paintings, prints and framed pieces.',
-                hero: 'assets/hero/slide-art-wall-print.jpg?v=1',
+                hero: 'assets/hero/slide-art-wall-art.jpg?v=2',
                 pick: function (vc) { return vc.allProducts().filter(function (p) { return p.type === 'art' && p.category === 'Wall Art'; }); }
             },
             magazine: {
@@ -305,6 +307,30 @@
         document.getElementById('catHeroImg').alt = cfg.title;
         // The words are white on every photo; a pale one is held one even, warm tone lower for them (data-dim, assets/hero-caption.css).
         if (/slide-art-(interiors|sculpture)|slide-fashion-magazine/.test(ph || cfg.hero)) document.getElementById('catHero').setAttribute('data-dim', '');
+        if (cfg.video) (function heroFilm() {
+            // The still is the film's first frame, so the film fades in over it without a jump,
+            // and plays only while the hero is on screen.
+            var img = document.getElementById('catHeroImg');
+            // (Opened from the slider, the card's photo stays until the film plays, and the film comes in over it.)
+            if (!ph) { img.src = cfg.poster; img.classList.add('cat-hero-top'); }
+            if (cfg.focus && !ph) img.style.setProperty('object-position', cfg.focus, 'important');
+            if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            var v = document.createElement('video');
+            v.className = 'cat-hero-img cat-hero-top cat-hero-vid';
+            v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+            v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+            v.setAttribute('disablepictureinpicture', ''); v.setAttribute('disableremoteplayback', '');
+            v.poster = cfg.poster; v.src = cfg.video;
+            if (cfg.focus) v.style.setProperty('object-position', cfg.focus, 'important');
+            img.parentNode.insertBefore(v, img.nextSibling);
+            v.addEventListener('playing', function on() { if (document.documentElement.classList.contains('pgs-arriving')) setTimeout(on, 100); else v.classList.add('on'); });
+            function play() { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver(function (en) { en.forEach(function (e) { if (e.isIntersecting) play(); else v.pause(); }); }, { threshold: 0.05 })
+                    .observe(document.getElementById('catHero'));
+            } else play();
+            document.addEventListener('visibilitychange', function () { if (document.hidden) v.pause(); else if (v.getBoundingClientRect().bottom > 0) play(); });
+        })();
         document.getElementById('catEyebrow').textContent = cfg.eyebrow;
         document.getElementById('catTitle').textContent = cfg.title;
         document.querySelector('.page-header').setAttribute('data-page-title', cfg.title);   // the header's title once the photo is passed
@@ -398,6 +424,6 @@
 <script src="assets/card-flip.js?v=20261228a" defer></script>
 <script src="assets/hero-ink.js?v=20261230k"></script>
 <script src="assets/flow.js?v=20261230k"></script>
-<script src="assets/hero-zoom.js?v=20261230s"></script>
+<script src="assets/hero-zoom.js?v=20261230t"></script>
 </body>
 </html>
