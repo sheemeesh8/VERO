@@ -83,9 +83,11 @@
         el.classList.add('ecal');
         el.innerHTML = '<div class="ecal-mh"><h2 class="ecal-month"></h2><div class="ecal-arr"><button type="button" data-w="-1" aria-label="The event before">' + chev(-1) + '</button><button type="button" data-w="1" aria-label="The next event">' + chev(1) + '</button></div></div>' +
             '<div class="ecal-wh" role="group" aria-label="Days"></div><i class="ecal-mk" aria-hidden="true"></i><div class="ecal-stage"><div class="ecal-cards pgs-rail" role="list" aria-label="Events"></div>' +
-            '<div class="ecal-none-day" aria-live="polite"><div class="ecal-nd"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>' +
-            '<p class="ecal-nd-t">No events on this day</p><p class="ecal-nd-d"></p><button type="button" class="ecal-nd-go"></button></div></div></div>' + (opts.dayEl ? '' : '<div class="ecal-day" aria-live="polite"></div>');
-        var ndDay = el.querySelector('.ecal-nd-d'), ndGo = el.querySelector('.ecal-nd-go');
+            '<div class="ecal-none-day"><div class="ecal-nd-line" aria-live="polite"><p class="ecal-nd-t">No events on this day</p><button type="button" class="ecal-nd-go"></button></div>' +
+            '<button type="button" class="ecal-nx"><span class="ecal-nx-ph" data-cz-at="50% 18%"><img alt=""></span><span class="ecal-nx-tx"></span><span class="ecal-nx-go">View event</span></button>' +
+            '<section class="ecal-up"><h3></h3><div></div></section>' +
+            '<div class="ecal-host"><p>Nothing planned? Host your own event</p><a href="event-host.html">Host an event</a></div></div></div>' + (opts.dayEl ? '' : '<div class="ecal-day" aria-live="polite"></div>');
+        var ndGo = el.querySelector('.ecal-nd-go'), nxCard = el.querySelector('.ecal-nx'), nxPic = nxCard.querySelector('img'), upBox = el.querySelector('.ecal-up'), ndKey = '';
         var wheel = el.querySelector('.ecal-wh'), rail = el.querySelector('.ecal-cards'), month = el.querySelector('.ecal-month'), arrows = el.querySelectorAll('.ecal-arr button'), line = opts.dayEl || el.querySelector('.ecal-day');
         if (opts.dayEl) { line.classList.add('ecal-day'); line.setAttribute('aria-live', 'polite'); }
 
@@ -136,7 +138,7 @@
             var src = E.pic(e); if (c.src !== src) { c.src = src; c.shown = false; }
             return c;
         }
-        function load() { if (warm) items.forEach(function (c) { if (c.shown) return; c.shown = true; var u = c.src; S.show(c, u, function () { return c.src === u; }); }); }
+        function load() { if (warm && nxPic.dataset.src) { nxPic.src = nxPic.dataset.src; nxPic.dataset.src = ''; } if (warm) items.forEach(function (c) { if (c.shown) return; c.shown = true; var u = c.src; S.show(c, u, function () { return c.src === u; }); }); }
         function cards() {
             items = list.map(card); load();
             var key = list.map(function (e) { return e.id; }).join('|') + (list.length ? '' : '/' + q);
@@ -171,9 +173,20 @@
             arrows[0].disabled = !beside(-1); arrows[1].disabled = !beside(1);
             var has = !!on(sel).length, none = !has && !!list.length, nx = beside(1), to = nx || beside(-1);
             el.classList.toggle('is-empty', none);                  // nothing on that day: say so where the cards were
-            if (none) { ndDay.textContent = label(sel); ndGo.textContent = nx ? 'Go to the next event' : 'Go to the last event'; ndGo.dataset.go = to.date; }
+            if (none) { ndGo.textContent = nx ? 'Go to the next event' : 'Go to the last event'; ndGo.dataset.go = to.date; emptyDay(to, nx); }
             line.innerHTML = has ? '<span class="ecal-dl">' + esc(label(sel)) + ' <em>· ' + rel(sel) + '</em></span>' : '';
             if (opts.onDraw) opts.onDraw();
+        }
+
+        // A day with nothing on: the next event as a wide card, the three after it in rows, and hosting your own.
+        function emptyDay(e, ahead) {
+            var rest = ahead ? list.slice(list.indexOf(e) + 1, list.indexOf(e) + 4) : [], week = E.iso(addDays(E.parse(sel), 7));
+            var soon = rest.length && rest[rest.length - 1].date <= week, d = E.parse(e.date), key = [e.id, soon, rest.map(function (x) { return x.id; })].join('|');
+            if (key === ndKey) return; ndKey = key;                // (the card stays the same element: its photo flies back into it)
+            nxCard.dataset.id = e.id; nxPic.dataset.src = E.pic(e); load();
+            nxCard.querySelector('.ecal-nx-tx').innerHTML = '<small>' + esc(E.DOWF[d.getDay()] + ' ' + d.getDate() + (e.time ? ' · ' + e.time : '')) + '</small><b>' + esc(e.title) + '</b><small>' + esc(e.place || '') + '</small>';
+            upBox.hidden = !rest.length; upBox.firstChild.textContent = soon ? 'Upcoming this week' : 'Upcoming';
+            upBox.lastChild.innerHTML = rest.map(function (x) { var t = E.parse(x.date); return '<button type="button" data-id="' + esc(x.id) + '"><span>' + esc(E.DOW[t.getDay()] + ' ' + t.getDate() + ' ' + E.MON[t.getMonth()]) + '</span><b>' + esc(x.title) + '</b></button>'; }).join('');
         }
 
         // ---- The events follow the wheel, the wheel follows the events ----
@@ -243,6 +256,10 @@
             if (mid) { tapped = c; tell(v.date, on(v.date).indexOf(v)); } else bring(i);   // one at the side comes to the middle first
         });
         ndGo.addEventListener('click', function () { select(ndGo.dataset.go); });
+        el.querySelector('.ecal-none-day').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-id]'), v = b && E.byId(b.dataset.id); if (!v) return;
+            tapped = b === nxCard ? b.firstChild : null; tell(v.date, on(v.date).map(function (x) { return x.id; }).indexOf(v.id));
+        });
         el.querySelector('.ecal-arr').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'), v = b && beside(+b.dataset.w); if (v) select(v.date); });
         onClose.push(draw);   // "I'm going" may have changed in the sheet
 

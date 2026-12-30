@@ -1,6 +1,6 @@
 /* moravchick — the events calendar (assets/event-cal.js). Light by default; dark under
    .is-dark (on the calendar or any parent): white type, white chosen day, pink dots. */
-.ecal, .ecal-day { --ec-fg: #16150f; --ec-soft: #8f8c86; --ec-line: #dedbd4; --ec-dot: #6e1f2a;
+.ecal, .ecal-day { --ec-fg: #111; --ec-soft: #8f8c86; --ec-line: #dedbd4; --ec-dot: #6e1f2a;
     font-family: Involve, GoogleSansHe, sans-serif; line-height: 1.5; color: var(--ec-fg); }
 .is-dark .ecal, .ecal.is-dark, .is-dark .ecal-day { --ec-fg: #fff; --ec-soft: rgba(255,255,255,.55); --ec-line: rgba(255,255,255,.2); --ec-dot: #d9a3ab; }
 .ecal { --pad: 22px; padding: 0; }
@@ -44,21 +44,52 @@ html:not(#ec0):not(#ec1):not(#ec2):not(#ec3):not(#ec4):not(#ec5):not(#ec6):not(#
 .ecal .ecal-card i:not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k):not(#k) { border-radius: 999px !important; }
 .ecal-none { flex: 1; margin: 0; padding: 60px 0; text-align: center; font-size: 14px; color: var(--ec-soft); }
 
-/* A day with nothing on: in place of the cards, a card of their size that says so, with the way to the next event. */
+/* A day with nothing on: a line that says so with the way to the next event, and in place of the cards that event as
+   a wide card, the ones after it in thin rows, and a soft grey box for hosting your own. Black on white, no ornament. */
 .ecal-stage { position: relative; }
-.ecal-cards { transition: opacity .3s ease, visibility 0s; }
-.ecal-none-day { position: absolute; inset: 0; display: flex; justify-content: center; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s linear .2s; }
-.ecal.is-empty .ecal-cards { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease, visibility 0s linear .2s; }
-.ecal.is-empty .ecal-none-day { opacity: 1; visibility: visible; transition: opacity .35s ease .08s; }
-.ecal-nd { height: 100%; aspect-ratio: 1 / 1.458; max-width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; text-align: center; background: color-mix(in srgb, var(--ec-fg) 4%, transparent); color: var(--ec-fg); }
-.ecal-nd svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.1; stroke-linecap: round; stroke-linejoin: round; }
-.ecal-nd-t { margin: 18px 0 0; font-size: 17px; line-height: 1.35; }
-.ecal-nd-d { margin: 6px 0 0; font-size: 13px; color: var(--ec-soft); }
+.ecal-none-day { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; }
+.ecal.is-empty .ecal-none-day { position: relative; height: auto; overflow: visible; visibility: visible; padding-top: 22px; }
+.ecal.is-empty .ecal-cards { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; }
+@keyframes ecalUp { from { opacity: 0; translate: 0 26px; } }
+.ecal.is-empty .ecal-none-day > * { animation: ecalUp .7s cubic-bezier(.22,1,.36,1) backwards; }
+.ecal.is-empty .ecal-none-day > :nth-child(1) { animation-name: ecalIn; }
+@keyframes ecalIn { from { opacity: 0; } }
+.ecal.is-empty .ecal-none-day > :nth-child(2) { animation-delay: .08s; }
+.ecal.is-empty .ecal-none-day > :nth-child(3) { animation-delay: .16s; }
+.ecal.is-empty .ecal-none-day > :nth-child(4) { animation-delay: .24s; }
+@media (prefers-reduced-motion: reduce) { .ecal.is-empty .ecal-none-day > * { animation: none; } }
+.ecal-nd-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 14px; padding: 0 16px; text-align: center; }
+.ecal-nd-t { margin: 0; font-size: 14px; line-height: 1.4; color: var(--ec-fg); }
+.ecal-nx-ph { grid-column: 1 / -1; display: block; aspect-ratio: 1.5; overflow: hidden; background: #efefef; }
+.ecal-nx-ph img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; transition: scale .6s cubic-bezier(.22,1,.36,1); }
+.ecal-nx:active .ecal-nx-ph img { scale: 1.03; }
+.ecal-nx-tx { display: block; min-width: 0; margin-top: 18px; }
+.ecal-nx-tx small { display: block; font-size: 13px; line-height: 1.45; }
+.ecal-nx-tx b { display: block; margin: 5px 0 4px; font-size: 21px; font-weight: 400; letter-spacing: -.01em; line-height: 1.2; }
+.ecal-up { margin: 64px 24px 0; }
+.ecal-up[hidden] { display: none; }
+.ecal-host { display: flex; flex-direction: column; align-items: center; gap: 20px; margin: 64px 24px 0; padding: 34px 20px; background: #f4f4f4; text-align: center; }
+.is-dark .ecal-host, .ecal.is-dark .ecal-host { background: rgba(255,255,255,.08); }
+.ecal-host p { margin: 0; font-size: 15px; line-height: 1.45; text-wrap: balance; color: var(--ec-fg); }
 @layer ecal-none-day {   /* (over the site's square corners and its button rules) */
-    .ecal-nd { border-radius: 4px !important; }
-    .ecal-nd-go { margin: 26px 0 0 !important; padding: 14px 22px !important; border: 0 !important; border-radius: 999px !important; background: var(--ec-fg) !important; color: #fff !important;
-        font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 12px !important; font-weight: 500 !important; letter-spacing: .02em !important; line-height: 1.2 !important; text-transform: none !important; cursor: pointer !important; }
-    .is-dark .ecal-nd-go, .ecal.is-dark .ecal-nd-go { color: #16150f !important; }
+    .ecal-nd-go { margin: 0 !important; padding: 2px 0 4px !important; border: 0 !important; border-bottom: 1px solid var(--ec-fg) !important; border-radius: 0 !important; background: none !important; color: var(--ec-fg) !important;
+        font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 10px !important; font-weight: 500 !important; letter-spacing: .18em !important; line-height: 1.3 !important; text-transform: uppercase !important; cursor: pointer !important; }
+    .ecal-nx { display: grid !important; grid-template-columns: 1fr auto !important; align-items: end !important; column-gap: 16px !important; width: calc(100% - 48px) !important; margin: 36px 24px 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+        color: var(--ec-fg) !important; font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important; letter-spacing: 0 !important; text-align: left !important; text-transform: none !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+    .ecal-nx-ph { border-radius: 20px !important; }
+    .ecal-nx-go, .ecal-host a { display: inline-block !important; border: 0 !important; border-radius: 999px !important; background: var(--ec-fg) !important; color: #fff !important; text-decoration: none !important; line-height: 1.2 !important; white-space: nowrap !important; }
+    .ecal-nx-go { padding: 11px 17px !important; font-size: 12px !important; font-weight: 500 !important; letter-spacing: .01em !important; }
+    .ecal-host a { padding: 15px 26px !important; font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 10.5px !important; font-weight: 500 !important; letter-spacing: .18em !important; text-transform: uppercase !important; }
+    .is-dark :is(.ecal-nx-go, .ecal-host a), .ecal.is-dark :is(.ecal-nx-go, .ecal-host a) { color: #16150f !important; }
+    .ecal-up h3 { margin: 0 0 10px !important; padding: 0 !important; font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 10.5px !important; font-weight: 500 !important; letter-spacing: .18em !important; line-height: 1.4 !important; text-align: left !important; text-transform: uppercase !important; color: var(--ec-fg) !important; }
+    .ecal-up button { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 20px !important; width: 100% !important; margin: 0 !important; padding: 18px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--ec-fg) !important;
+        font-family: Involve, GoogleSansHe, sans-serif !important; font-size: 14px !important; font-weight: 400 !important; letter-spacing: 0 !important; line-height: 1.35 !important; text-align: left !important; text-transform: none !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+    .ecal-up button + button { border-top: 1px solid #e8e8e8 !important; }
+    .is-dark .ecal-up button + button, .ecal.is-dark .ecal-up button + button { border-top-color: rgba(255,255,255,.18) !important; }
+    .ecal-up button span { flex: none !important; }
+    .ecal-up button b { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; font-weight: 400 !important; text-align: right !important; }
+    .ecal-host { border-radius: 20px !important; }
+    :is(.ecal-nd-go, .ecal-nx-go, .ecal-host a, .ecal-up button):active, .ecal-nx:active .ecal-nx-go { opacity: .6 !important; }
 }
 
 /* The chosen day in words, or "nothing on" and the next day with something. */

@@ -13,6 +13,7 @@
     var still = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     var FLY = 'cubic-bezier(.65,0,.1,1)', SOFT = 'cubic-bezier(.16,1,.3,1)', ROUND = '20px';
     var CARD = '50% 50%', HEAD = '50% 18%';       // where the photo is cut: whole in the card, the faces kept in the wide head
+    function cut(card) { return card && card.dataset.czAt || CARD; }     // (a card cut elsewhere says where: data-cz-at)
     function rect(el) { var r = el.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }
     function seen(r) { return r.width > 40 && r.height > 40 && r.top < innerHeight - 30 && r.top + r.height > 30 && r.left < innerWidth - 30 && r.left + r.width > 30; }
     // No card in sight: from (and to) a smaller frame in the middle of the picture's own place.
@@ -39,7 +40,7 @@
             o.hero.style.visibility = 'hidden';
             if (left) left.style.visibility = 'hidden';          // the card is in the air: not there twice
             // the frame flies; inside it the photo swells and drifts, then settles with it
-            g.firstChild.animate([{ objectPosition: CARD }, { objectPosition: HEAD }], { duration: 780, easing: FLY, fill: 'forwards' });
+            g.firstChild.animate([{ objectPosition: cut(left) }, { objectPosition: HEAD }], { duration: 780, easing: FLY, fill: 'forwards' });
             g.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.3) translateY(5%)', offset: .5 }, { transform: 'none' }], { duration: 780, easing: 'cubic-bezier(.45,0,.25,1)' });
             o.panel.animate([{ opacity: 0, translate: '0 64px' }, { opacity: 1, translate: '0 0' }], { duration: 640, delay: 180, easing: SOFT, fill: 'backwards' });
             g.animate([box(from, ROUND), box(to, o.radius || ROUND)], { duration: 780, easing: FLY, fill: 'forwards' }).onfinish = function () { o.hero.style.visibility = ''; if (left) left.style.visibility = ''; gone(g, 40); };
@@ -54,7 +55,7 @@
             o.hero.style.visibility = 'hidden';
             if (back) back.style.visibility = 'hidden';
             g.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.2) translateY(-3%)', offset: .5 }, { transform: 'none' }], { duration: 540, easing: 'ease-in-out' });
-            g.firstChild.animate([{ objectPosition: HEAD }, { objectPosition: CARD }], { duration: 540, easing: FLY, fill: 'forwards' });
+            g.firstChild.animate([{ objectPosition: HEAD }, { objectPosition: cut(back) }], { duration: 540, easing: FLY, fill: 'forwards' });
             var fade = o.panel.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 48px' }], { duration: 300, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
             g.animate([box(from, radius), box(to, ROUND)], { duration: 540, easing: FLY, fill: 'forwards' }).onfinish = function () { done(); fade.cancel(); o.hero.style.visibility = ''; if (back) back.style.visibility = ''; gone(g, 0); };
             return true;
