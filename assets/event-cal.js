@@ -110,7 +110,7 @@
         var made = {}, items = [], anims = [], warm = false, drawnKey = '';
         function write(c, e) {
             var d = E.parse(e.date);
-            c.words.innerHTML = (E.isGoing(e.id) ? '<i>Going</i>' : '') + '<small>' + esc(E.DOWF[d.getDay()] + ' ' + d.getDate() + (e.time ? ' · ' + e.time : '')) + '</small><b>' + esc(e.title) + '</b><small>' + esc(e.place || '') + '</small>';
+            c.words.innerHTML = (E.isGoing(e.id) ? '<i class="ecal-yes"><svg viewBox="0 0 24 24" role="img" aria-label="Going"><path d="M5 12.6l4.4 4.4L19 7.4"/></svg></i>' : '') + '<small>' + esc(E.DOWF[d.getDay()] + ' ' + d.getDate() + (e.time ? ' · ' + e.time : '')) + '</small><b>' + esc(e.title) + '</b><small>' + esc(e.place || '') + '</small>';
         }
         function card(e) {
             var c = made[e.id];
