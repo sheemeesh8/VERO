@@ -43,9 +43,9 @@
         return out;
     }
     function look() {
-        if (window.scrollY > 60) return;
+        var y = window.scrollY, words = y <= 60;                                 // (on the way down only the header's: the photo moves under it)
         [].forEach.call(document.querySelectorAll('.hx:not([data-fixed=""])'), function (hx) {
-            var p = photo(hx), b = hx.getBoundingClientRect(); if (!p || !b.width) return;
+            var p = photo(hx), b = hx.getBoundingClientRect(); if (!p || !b.width || b.bottom < 90) return;
             var W = 128, k = W / b.width, H = Math.max(1, Math.round(b.height * k)), c = document.createElement('canvas'), x, d;
             c.width = W; c.height = H; x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'medium';
             try { x.drawImage(p.im, (p.x - b.left) * k, (p.y - b.top) * k, p.w * k, p.h * k); d = x.getImageData(0, 0, W, H).data; } catch (e) { return; }
@@ -72,7 +72,7 @@
                 if (Math.abs(s[0] - s[1]) > .08) dark = s[1] < s[0];                  // (as good as each other: as it was)
                 hx.setAttribute(ink, dark ? 'dark' : 'white'); hx.toggleAttribute(glow, (dark ? s[3] : s[2]) > .06);
             }
-            set(near(lines(hx.querySelectorAll('.hx-k, .hx-t, .hx-d')), [3.5, 2.6, 3.5]), 'data-ink', 'data-glow');
+            if (words) set(near(lines(hx.querySelectorAll('.hx-k, .hx-t, .hx-d')), [3.5, 2.6, 3.5]), 'data-ink', 'data-glow');
             var head = document.querySelector('.page-header.ph-overlay[data-brand]');
             if (!head) return;
             var was = hx.getAttribute('data-head');
@@ -89,6 +89,8 @@
     document.addEventListener('playing', function (e) { if (e.target && e.target.classList.contains('hero-video')) soon(); }, true);
     addEventListener('vero:landed', look);                                      // the slider's photo has come into the hero (assets/page-handoff.js)
     addEventListener('resize', soon);
+    var due = 0;
+    addEventListener('scroll', function () { if (!due) due = setTimeout(function () { due = 0; look(); }, 140); }, { passive: true });
     addEventListener('load', soon);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
     [].forEach.call(document.querySelectorAll('.hx'), function (hx) {           // a cover that is set or changed later

@@ -2,7 +2,7 @@
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-mid): the film of the mode
    the home page was left in, at the same size, with the site's name and slogan in
-   the middle. In the strip under it, where the home page has its bar, stands the
+   the middle, on its pane of glass. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -32,7 +32,7 @@
     hero.innerHTML =
         '<div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
             (still ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div>' +
-        '<div class="hx-cap"><p class="hx-t">MORAVCHICK</p><p class="hx-k">Straight fashion</p></div>' +
+        '<div class="hx-cap"><div class="hx-glass"><p class="hx-t">MORAVCHICK</p><p class="hx-k">Straight fashion</p></div></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
@@ -60,11 +60,11 @@
     })();
     // At the top the strip under the film is the switch's; the floating bar comes in as the page starts to
     // move, and the words leave before they reach the header's own.
-    var cap = hero.querySelector('.hx-cap');
+    var cap = hero.querySelector('.hx-glass');            // (itself, not the box around it: glass inside something half clear sees nothing to blur)
     function top() {
         var y = Math.max(0, window.scrollY);
         document.documentElement.classList.toggle('lh-at-top', y < 60);
-        cap.style.opacity = Math.max(0, 1 - y / (cap.offsetHeight * .3));
+        cap.style.opacity = Math.max(0, 1 - y / (hero.offsetHeight * .3));
     }
     addEventListener('scroll', top, { passive: true }); top();
     // Cart / Wishlist: the hero is the same on both, so it stays as it is: the words are there at once and
