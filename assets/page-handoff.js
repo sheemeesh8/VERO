@@ -85,32 +85,21 @@
             },
             set: function (s) { L.at = s; var c = css(s); o.style.transform = c[0]; i.style.transform = c[1]; o.style.borderRadius = c[2]; return L; },
             // the frame on one curve, the photo in it on a slightly slower one: the frame opens onto the photo.
-            // cam: both on one curve, as things a camera comes near to
-            to: function (s, ms, ease, done, cam) {
-                var a = L.at, A = [], C = [], R = [], ra = a.r || 0, rb = s.r || 0, N = 56, fb = bezier.apply(null, ease), fp = cam ? fb : bezier(ease[0], ease[1], Math.max(0, ease[2] - .06), 1);
+            // swell: how much the photo comes forward (and dips) half way, settling back as it lands
+            to: function (s, ms, ease, done, swell) {
+                var a = L.at, A = [], C = [], R = [], ra = a.r || 0, rb = s.r || 0, N = 56, fb = bezier.apply(null, ease), fp = bezier(ease[0], ease[1], Math.max(0, ease[2] - .06), 1);
                 for (var k = 0; k <= N; k++) {
                     var t = k / N, p = fb(t), q = fp(t), m = function (u, v, e) { return u.map(function (n, j) { return n + (v[j] - n) * e; }); };
                     var pic = m(a.pic, s.pic, q);
+                    if (swell) { var lift = Math.sin(Math.PI * t), z = 1 + swell * lift; pic = [pic[0] + pic[2] * (1 - z) / 2, pic[1] + pic[3] * ((1 - z) / 2 + swell * .3 * lift), pic[2] * z, pic[3] * z]; }
                     var c = css({ box: m(a.box, s.box, p), pic: pic, r: ra + (rb - ra) * p });
                     A.push({ transform: c[0] }); C.push({ transform: c[1] }); R.push({ borderRadius: c[2] });
                 }
                 var opt = { duration: ms, easing: 'linear', fill: 'both' }, x = o.animate(A, opt), y = i.animate(C, opt),
-                    w = ra || rb ? o.animate(R, opt) : null, e = L.edge && L.edge.animate(C, opt);                      // (the corners apart, so the movement keeps to transform alone)
+                    w = ra || rb ? o.animate(R, opt) : null;                       // (the corners apart, so the movement keeps to transform alone)
                 L.set(s);
-                x.onfinish = function () { x.cancel(); y.cancel(); if (w) w.cancel(); if (e) e.cancel(); if (done) done(); };
+                x.onfinish = function () { x.cancel(); y.cancel(); if (w) w.cancel(); if (done) done(); };
                 return x;
-            },
-            // What the camera sees at the end of the way into the photo: the card (L.at) come so near that its
-            // frame is outside the screen, the photo in it as full(z) has it.
-            into: function (z) {
-                var a = L.at, p = L.full(z).pic, k = p[2] / a.pic[2], x = p[0] - a.pic[0] * k, y = p[1] - a.pic[1] * k;
-                var l = Math.min(0, a.box[0] * k + x), t = Math.min(-S[3] * .12, a.box[1] * k + y);
-                return { box: [l, t, Math.max(S[2], (a.box[0] + a.box[2]) * k + x) - l, Math.max(S[3] * 1.12, (a.box[1] + a.box[3]) * k + y) - t], pic: p, r: (a.r || 0) * k };
-            },
-            // the photo's edges run out of focus while the camera moves (soft: a small blurred copy, clear in the middle)
-            rush: function (soft, ms) {
-                soft.style.cssText = i.style.cssText; soft.style.background = 'none'; soft.style.opacity = 0; o.appendChild(soft); L.edge = soft;
-                soft.animate([{ opacity: 0 }, { opacity: 1, offset: .34 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: ms, easing: 'linear' }).onfinish = function () { soft.remove(); L.edge = null; };
             },
             fade: function (ms, done, zoom) {
                 var x = o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease', fill: 'both' });
@@ -119,16 +108,16 @@
             },
             // while something is awaited under it: the photo comes slowly nearer instead of standing still
             drift: function (z, ms) {
-                var z0 = L.z, an = i.animate([{ transform: css(L.full(z0))[1] }, { transform: css(L.full(z0 * z))[1] }], { duration: ms, easing: 'cubic-bezier(.25,.5,.5,1)', fill: 'forwards' });
-                return { stop: function () { var p = an.effect.getComputedTiming().progress; if (p == null) p = 1; an.cancel(); L.z = z0 * (1 + (z - 1) * p); L.set(L.full(L.z)); } };
+                var z0 = L.z, an = i.animate([{ transform: css(L.full(z0))[1] }, { transform: css(L.full(z0 * z))[1] }], { duration: ms, easing: 'linear', fill: 'forwards' });
+                return { stop: function () { var p = Math.min(1, (an.currentTime || 0) / ms); an.cancel(); L.z = z0 * (1 + (z - 1) * p); L.set(L.full(L.z)); } };
             },
-            // the dark wash the landing place lays over its photo (its ::after), coming on during the flight
+            // the tone the landing place lays over its photo (its ::after), coming on during the flight
             shade: function (place, ms) {
                 var w = place && getComputedStyle(place, '::after');
                 if (!w || w.content === 'none' || w.display === 'none' || !/gradient/.test(w.backgroundImage)) return;
                 var s = document.createElement('div');
                 s.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0';
-                s.style.backgroundImage = w.backgroundImage; o.appendChild(s);
+                s.style.backgroundImage = w.backgroundImage; s.style.mixBlendMode = w.mixBlendMode; o.appendChild(s);
                 s.animate([{ opacity: 0 }, { opacity: +w.opacity || 1 }], { duration: ms, easing: 'cubic-bezier(.32,0,.12,1)', fill: 'forwards' });
             },
             remove: function () { if (o.parentNode) o.parentNode.removeChild(o); }
@@ -142,7 +131,7 @@
         // While the photo lands, the page waits under it finished; its own words come in after.
         // (pgs-still stays on: taking an animation:none away would start the entrance it holds off.)
         'html.pgs-still body{animation:none!important;opacity:1!important}' +
-        'html.pgs-arriving :is(.cat-hero-copy,.lh-copy)::before,html.pgs-arriving :is(.cat-hero-copy,.lh-copy)::after,html.pgs-arriving :is(.cat-hero-copy,.lh-copy)>*,html.pgs-arriving .cat-hero-go{animation-play-state:paused!important}' +
+        'html.pgs-arriving :is(.cat-hero-copy,.lh-copy)::before,html.pgs-arriving :is(.cat-hero-copy,.lh-copy)::after,html.pgs-arriving :is(.cat-hero-copy,.lh-copy)>*{animation-play-state:paused!important}' +
         // Browser's own page change: the page left stays whole on the screen until the photo is up on the new one.
         'html.pgs-arriving::view-transition-old(root){animation:pgsHold .09s step-end both;mix-blend-mode:normal;z-index:2}' +
         'html.pgs-arriving::view-transition-group(root){animation-duration:.09s}' +
@@ -193,7 +182,7 @@
         var built = new Promise(function (r) { if (document.readyState !== 'loading') r(); else addEventListener('DOMContentLoaded', r); });
         built.then(L.fit);
         var drift = null, gone = false;
-        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.09, 2600); }); });
+        shown.then(function () { requestAnimationFrame(function () { if (!gone) drift = L.drift(1.06, 2400); }); });
         var cap = new Promise(function (r) { setTimeout(r, 4500); });
         Promise.race([cap, Promise.all([up, shown, vt, built]).then(function () {
             var im = hero(d.img);
@@ -209,16 +198,16 @@
                 // no photo of its own to stay in: on into the picture as it clears, and the page comes up
                 end(); L.fade(560, null, 1.12); rise([document.querySelector('main')], 90, 0, true); return;
             }
-            // We are inside the picture now: the camera goes on into it a little, slower and slower, while the rest
-            // of the site comes up over it from below. The page's own photo is set where that ends.
+            // We are inside the picture now: the page's photo is set exactly as the flying one (still, no
+            // stepping back), and the rest of the site comes up over it from below.
             var an = [];
             [].forEach.call(box.querySelectorAll('.cat-hero-img, .lh-pic'), function (m) { an = an.concat(m.getAnimations ? m.getAnimations() : []); });
             an.forEach(function (a) { try { a.pause(); } catch (e) {} });
-            var foot = Math.max(top, rect(box)[1] + rect(box)[3]), near = cover(L.at.pic, L.at.pic[2] / L.at.pic[3], .5, .5, 1.05);
-            match(box, im, near, d.ar);
+            match(box, im, L.at.pic, d.ar);
+            dispatchEvent(new Event('vero:landed'));                                 // (assets/hero-ink.js: the words' colour by where the photo lies now)
             an.forEach(function (a) { try { a.play(); } catch (e) {} });
             // the flying photo goes into the hero, behind its words, so that they can come up over it at once
-            var words = [].slice.call(box.querySelectorAll('.cat-hero-copy > *, .cat-hero-go'));
+            var words = [].slice.call(box.querySelectorAll('.cat-hero-copy > *'));
             words.forEach(function (w) { w.style.animation = 'none'; });
             box.insertBefore(L.el, box.querySelector('.cat-hero-copy')); L.el.style.zIndex = 1;
             L.shade(box, RISE * .8);
@@ -230,9 +219,7 @@
             if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 200, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
             var out = false, leave = function () { if (out) return; out = true; removeEventListener('scroll', leave); L.fade(160); };
             addEventListener('scroll', leave, { passive: true });
-            // (its foot stays behind the sheet's round corners all the way up)
-            L.set({ box: [0, 0, L.S[2], H + foot - top], pic: L.at.pic });
-            L.to({ box: [0, 0, L.S[2], foot], pic: near }, RISE, UP, leave, true);
+            L.to({ box: [0, 0, L.S[2], top], pic: L.at.pic }, RISE, UP, leave);
         }
     }
     // The page's parts come up from below into their places, one a little after the other.

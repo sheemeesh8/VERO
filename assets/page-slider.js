@@ -51,8 +51,7 @@
     var FLY = window.veroFly || null;
     var reduce = FLY ? FLY.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
     var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-    var GROW = 1050, HOME = 760, DIVE = 1.36,     // DIVE: how far into the photo the way in goes
-        INTO = [.5, 0, .28, .94], OUT = [.45, 0, .1, 1];
+    var GROW = 780, HOME = 620, DIVE = 1.16;     // DIVE: how far into the photo the way in goes
 
     // The page a card opens, carrying the card's own photo (ph=) so the page's hero is that same photo.
     function dest(p) { return p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'ph=' + encodeURIComponent(p.img); }
@@ -331,59 +330,30 @@
         function prepare(i) {
             var c = cards[i], p = PAGES[i]; if (!FLY || reduce || p.bars || !c.img.naturalWidth || (pre && pre.p === p)) return;
             var s = softOf(p, c.img) || {}, ar = c.img.naturalWidth / c.img.naturalHeight;
-            pre = { p: p, ar: ar, s: s, edge: edge(s.el), L: FLY.layer({ img: p.img, ar: ar, c: s.c, lq: s.lq }) };
+            pre = { p: p, ar: ar, s: s, L: FLY.layer({ img: p.img, ar: ar, c: s.c, lq: s.lq }) };
             pre.ok = pre.L.img.decode ? pre.L.img.decode().catch(function () {}) : Promise.resolve();
-        }
-        // The photo's soft copy, clear in the middle: its edges out of focus while the camera moves.
-        function edge(soft) {
-            if (!soft) return null;
-            var n = document.createElement('canvas'), w = n.width = soft.width, h = n.height = soft.height, x = n.getContext('2d'), g;
-            x.drawImage(soft, 0, 0); x.globalCompositeOperation = 'destination-in';
-            x.scale(1, h / w); g = x.createRadialGradient(w / 2, w / 2, w * .3, w / 2, w / 2, w * .62);
-            g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(0,0,0,.3)'); g.addColorStop(1, 'rgba(0,0,0,.85)');
-            x.fillStyle = g; x.fillRect(0, 0, w, w);
-            return n;
         }
         rail.addEventListener('pointerdown', function (e) { var c = e.target.closest('.pgs-c'); if (c && +c.dataset.i === cur && !opening) prepare(cur); }, { passive: true });
         function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-        // A camera going into the photo: the whole page is one wall that comes nearer round the point it heads
-        // for, the slider's words, closer to it, go by faster, and the bars leave by the top and the foot. at, far: the
-        // photo in its card and at the end (as L.to has them). back: the same the other way round.
-        function camera(at, far, back) {
-            var k = far.pic[2] / at.pic[2], fx = (far.pic[0] - at.pic[0] * k) / (1 - k), fy = (far.pic[1] - at.pic[1] * k) / (1 - k);
-            var ms = back ? HOME : GROW, out = [];
-            function go(n, a, b, o) {
-                out.push(n.animate(back ? [b, a] : [a, b], Object.assign({ duration: ms, easing: 'cubic-bezier(' + (back ? OUT : INTO).join(',') + ')', fill: back ? 'backwards' : 'forwards' }, o)));
-            }
-            function nearer(n, z, o) {
-                var r = n.getBoundingClientRect(), at = (fx - r.left) + 'px ' + (fy - r.top) + 'px';
-                go(n, { transformOrigin: at, transform: 'scale(1)' }, { transformOrigin: at, transform: 'scale(' + z + ')' }, o);
-            }
-            for (var n = el; n.parentNode && n.tagName !== 'MAIN' && n !== document.body; n = n.parentNode) [].forEach.call(n.parentNode.children, function (m) {
-                var r = m.getBoundingClientRect();
-                if ((m === el || !m.contains(el)) && r.height && r.bottom > 0 && r.top < innerHeight && getComputedStyle(m).position !== 'fixed') nearer(m, k);
+        // The others step aside and the words go; the same the other way round when the photo comes home.
+        function aside(i, back) {
+            var out = [];
+            cards.forEach(function (c, k) {
+                if (k === i || Math.abs(k - i) > 2) return;
+                var f = [{ translate: '0 0', opacity: 1 }, { translate: (k < i ? -34 : 34) + 'vw 0', opacity: 0 }]; f[0].opacity = getComputedStyle(c.el).opacity;
+                out.push(c.el.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW * .8, easing: back ? 'cubic-bezier(.2,.7,.2,1)' : 'cubic-bezier(.5,0,.2,1)', fill: back ? 'none' : 'forwards' }));
             });
-            [cap, num, goBtn].forEach(function (m) {
-                nearer(m, 1.5);
-                go(m, { opacity: 1 }, { opacity: 0 }, { duration: ms * .42, delay: back ? ms * .58 : 0, easing: 'ease' });
-            });
-            [['#siteHeader', -1], ['#feedSubnav', 1]].forEach(function (b) {
-                var m = document.querySelector(b[0]); if (!m || !m.getClientRects().length) return;
-                go(m, { translate: '0 0' }, { translate: '0 ' + b[1] * 110 + '%' }, { duration: ms * .6, delay: back ? ms * .4 : 0 });
-            });
+            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
         // What is written on the photo clears over it while it flies out, and comes back once it is home.
-        function ghost(c, at, far) {
+        function ghost(c) {
             if (c.words.hidden) return;
             var g = c.words.cloneNode(true), r = c.el.getBoundingClientRect();
             g.setAttribute('aria-hidden', 'true');
             g.style.cssText = 'position:fixed;inset:auto;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;z-index:2147483201;box-sizing:border-box';
             document.documentElement.appendChild(g);
-            var k = far.pic[2] / at.pic[2];
-            g.style.transformOrigin = '0 0';
-            g.animate([{ transform: 'none' }, { transform: 'translate(' + (far.pic[0] - at.pic[0] * k + r.left * (k - 1)) + 'px,' + (far.pic[1] - at.pic[1] * k + r.top * (k - 1)) + 'px) scale(' + k + ')' }], { duration: GROW, easing: 'cubic-bezier(' + INTO.join(',') + ')', fill: 'forwards' });
-            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease', fill: 'forwards' }).onfinish = function () { g.remove(); };
+            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }).onfinish = function () { g.remove(); };
         }
         var moved = [], live = null;
         function open(i) {
@@ -393,19 +363,17 @@
             prepare(i); opening = true;
             var k = pre; pre = null;
             Promise.race([k.ok, wait(160)]).then(function () {
-                var L = live = k.L, at = flight(c, p).at; L.set(at);
-                var far = L.into(DIVE);
+                var L = live = k.L; L.set(flight(c, p).at);
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
                 document.documentElement.appendChild(L.el);
-                ghost(c, at, far);
+                ghost(c);
                 c.el.classList.add('gone');
                 document.documentElement.classList.add('pgs-opening');
-                moved = camera(at, far, false);
+                moved = aside(i, false);
                 keepPlace(i);
                 // The page starts loading at once in the app (behind this one); in a browser, as the photo lands.
                 FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: DIVE });
-                if (k.edge) L.rush(k.edge, GROW);
-                L.to(far, GROW, INTO, null, true);
+                L.to(L.full(DIVE), GROW, [.5, 0, .1, 1]);
                 if (framed) requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { location.href = u; }, 30); }); }); else setTimeout(function () { leave(p, u); }, GROW - 30);
                 setTimeout(function () { if (opening && live === L && document.visibilityState === 'visible') reset(); }, 14000);    // the page never came (no network): the slider is back
             });
@@ -435,16 +403,15 @@
             live = L; opening = true;
             if (i !== cur) jump(i);
             c.el.classList.add('gone');
-            var hold = camera(flight(c, PAGES[i]).at, L.at, true); hold.forEach(function (a) { a.pause(); });
+            var hold = aside(i, true); hold.forEach(function (a) { a.pause(); });
             var ok = Promise.all([started(), c.img.naturalWidth ? 0 : Promise.race([wait(700), new Promise(function (y) { c.img.addEventListener('load', y, { once: true }); })])]);
             ok.then(function () { return new Promise(function (y) { requestAnimationFrame(function () { requestAnimationFrame(y); }); }); }).then(function () {
                 if (live !== L) return;
-                hold.forEach(function (a) { a.cancel(); });                     // (measured again: the page may have settled since)
-                var at = flight(c, PAGES[i]).at; camera(at, L.at, true);
-                L.to(at, HOME, OUT, function () {
+                hold.forEach(function (a) { a.play(); });
+                L.to(flight(c, PAGES[i]).at, HOME, [.4, 0, .1, 1], function () {
                     c.el.classList.remove('gone'); c.words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease' });
                     requestAnimationFrame(function () { requestAnimationFrame(function () { L.remove(); if (live === L) live = null; opening = false; frame(); }); });
-                }, true);
+                });
             });
         }
         // The home page is on the screen (the page left has gone from over it).

@@ -1,8 +1,8 @@
 /* ------------------------------------------------------------------
    moravchick — List hero for the cart and the wishlist (styles: assets/list-hero.css).
    Opens the page like every page with a photograph (assets/hero-caption.css): the
-   chair, the figures of the list, its title and a sentence low on the left with an
-   arrow beside them; then the page, a white sheet over the photo's foot: the
+   chair, the figures of the list, its title and a sentence low on the left;
+   then the page, a white sheet over the photo's foot: the
    Cart / Wishlist switch, the links, a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -14,8 +14,8 @@
     if (document.documentElement.classList.contains('embed')) return;   // in the personal area: its own hero
     var kind = document.body.getAttribute('data-list') === 'wishlist' ? 'wishlist' : 'cart';
     var C = {
-        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair.jpg?v=20261230d', floor: '#e7e8e3', rail: 'You may also like' },
-        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair.jpg?v=20261230d', floor: '#e6e7e2', rail: 'You may also like' }
+        cart:     { key: 'vero_cart',     eyebrow: 'Your selection', title: 'Cart', desc: 'The pieces you picked, held for you until you check out.',     img: 'assets/hero/cart-chair-floor.jpg?v=20261230i', floor: '#e7e8e3', rail: 'You may also like' },
+        wishlist: { key: 'vero_wishlist', eyebrow: 'Saved for later', title: 'Wishlist', desc: 'Everything you saved for later, kept in one place.', img: 'assets/hero/wishlist-chair-floor.jpg?v=20261230i', floor: '#e6e7e2', rail: 'You may also like' }
     }[kind];
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); };
     var items = [];
@@ -63,11 +63,9 @@
             '<p class="hx-k lhc-stats" aria-live="off">' + stats.map(function (t, k) { return '<span class="lhc-stat' + (k ? '' : ' on') + '">' + esc(t) + '</span>'; }).join('') + '</p>' +
             '<h1 class="hx-t">' + esc(C.title) + '</h1>' +
             '<p class="hx-d">' + esc(C.desc) + '</p></div>' +
-        '<a class="hx-go" href="#list" aria-label="Your pieces"><svg viewBox="0 0 22 12" aria-hidden="true"><path d="M1 6h20M16 1l5 5-5 5"/></svg></a>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
-    if (!wrap.id) wrap.id = 'list';
     // The first line of the sheet: the Cart / Wishlist switch, and the links.
     var row = document.createElement('div');
     row.className = 'lh-row';
@@ -77,9 +75,6 @@
         '<nav class="lh-links" aria-label="Shortcuts">' + links.map(function (l) { return '<a href="' + l[0] + '">' + l[1] + '</a>'; }).join('') + '</nav>';
     var fl = row.querySelector('.lh-links a[href="#filter"]');
     if (fl) fl.addEventListener('click', function (e) { e.preventDefault(); if (window.openFilters) window.openFilters(); });
-    hero.querySelector('.hx-go').addEventListener('click', function (e) {
-        e.preventDefault(); (document.getElementById('cartBody') || wrap).scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
     document.documentElement.classList.add('has-lh', 'has-lh-light');
     // The figures fade one into the next.
     (function () {
