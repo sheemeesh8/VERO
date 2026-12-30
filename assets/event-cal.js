@@ -25,6 +25,7 @@
 
     // One sheet for the page: the chosen day's event(s) in full (assets/event-day.js).
     var sheet, dayView, onClose = [];
+    var tapped = null, from = null, closing = null;                          // the card the sheet's photo flies from, and back to
     function ensureSheet() {
         if (sheet) return sheet;
         sheet = document.createElement('div');
@@ -41,10 +42,22 @@
         ensureSheet(); if (!dayView) return;
         dayView.show(ds);
         var b = k > 0 && sheet.querySelector('[data-pick="' + k + '"]'); if (b) b.click();      // the second event of that day
+        var panel = sheet.querySelector('.ecal-sh-p'), hero = sheet.querySelector('.ev-hero');
+        from = tapped; tapped = null; closing = null;
+        // From a card the photo zooms into the sheet's head (assets/card-zoom.js); otherwise the sheet slides up.
+        sheet.classList.remove('closing', 'cz'); if (from && hero && window.veroZoom) sheet.classList.add('cz');
         sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
-        sheet.querySelector('.ecal-sh-p').scrollTop = 0;
+        panel.scrollTop = 0;
+        if (sheet.classList.contains('cz')) veroZoom.open({ from: from, src: hero.firstChild.src, hero: hero, panel: panel });
     }
-    function close() { sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true'); onClose.forEach(function (f) { f(); }); }
+    function close() {
+        if (!sheet.classList.contains('open') || sheet.classList.contains('closing')) return;
+        var panel = sheet.querySelector('.ecal-sh-p'), hero = sheet.querySelector('.ev-hero'), mine = closing = {};
+        var shut = function () { if (closing !== mine) return; closing = null; sheet.classList.remove('open', 'closing', 'cz'); sheet.setAttribute('aria-hidden', 'true'); };
+        if (sheet.classList.contains('cz') && hero && veroZoom.close({ to: from, src: hero.firstChild.src, hero: hero, panel: panel }, shut)) sheet.classList.add('closing');
+        else { sheet.classList.remove('cz'); shut(); }
+        onClose.forEach(function (f) { f(); });
+    }
 
     var chev = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>'; };
 
@@ -216,6 +229,7 @@
 
         wheel.addEventListener('click', function (e) {
             var b = e.target.closest('.ecal-d'); if (!b) return;
+            tapped = null;
             if (b.dataset.d !== sel) select(b.dataset.d); else if (on(sel).length) tell(sel, 0);
         });
         wheel.addEventListener('keydown', function (e) {
@@ -225,7 +239,7 @@
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.ecal-card'); if (!c) return;
             var i = +c.dataset.i, v = list[i], mid = i === front(); sel = v.date; mark(); turn();
-            if (mid) tell(v.date, on(v.date).indexOf(v)); else bring(i);      // one at the side comes to the middle first
+            if (mid) { tapped = c; tell(v.date, on(v.date).indexOf(v)); } else bring(i);   // one at the side comes to the middle first
         });
         ndGo.addEventListener('click', function () { select(ndGo.dataset.go); });
         el.querySelector('.ecal-arr').addEventListener('click', function (e) { var b = e.target.closest('[data-w]'), v = b && beside(+b.dataset.w); if (v) select(v.date); });

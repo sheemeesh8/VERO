@@ -5,9 +5,11 @@
    under it: the streets are drawn, the pin drops, and the coordinates and
    a link to the real map show. The streets are a drawing, not the place's own.
 
-     var card = veroPlaceMap(row)            makes the card inside `row`
-     card.set({ place: 'Haifa', xy: [32.79, 34.98], away: '12 km away' })
+     var card = veroPlaceMap(row, opts)      makes the card inside `row` ({ fixed: stays as it is told, onOpen })
+     card.set({ place: 'Haifa', xy: [32.79, 34.98], away: '12 km away' }); card.open(true)
      veroPlaceXY('Haifa, Israel')            the coordinates of a known city, or null
+     veroPlaceAway(xy, fn, ask)              fn('12 km away' or '') (ask: may ask the device where it is)
+     veroPlaceWindow({ place: 'Haifa' })     the card, open, in a window of its own
 
    Styles: assets/place-map.css.
 ------------------------------------------------------------------ */
@@ -60,7 +62,13 @@
     var ICON = '<svg class="pm-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/></svg>';
     var PIN = '<svg class="pm-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>';
 
-    window.veroPlaceMap = function (row) {
+    // A tap anywhere else, or Escape, closes the cards that are open (a card in its own window stays).
+    function shutOthers(target) { [].forEach.call(document.querySelectorAll('.pm.is-open'), function (b) { if (b._shut && !b.contains(target)) b._shut(); }); }
+    document.addEventListener('click', function (e) { shutOthers(e.target); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shutOthers(null); });
+
+    window.veroPlaceMap = function (row, opts) {
+        opts = opts || {};
         row.classList.add('pm-row'); row.classList.remove('is-empty');
         row.innerHTML = '<div class="pm"><div class="pm-card">' +
             '<div class="pm-grid" aria-hidden="true"></div><div class="pm-map" aria-hidden="true">' + streets() + houses() + PIN + '<div class="pm-fade"></div></div>' +
@@ -73,10 +81,12 @@
             box.classList.toggle('is-open', yes);
             hit.setAttribute('aria-expanded', yes ? 'true' : 'false');
             link.tabIndex = yes ? 0 : -1;
+            if (yes && opts.onOpen) opts.onOpen();
         }
-        hit.addEventListener('click', function () { open(!box.classList.contains('is-open')); });
-        document.addEventListener('click', function (e) { if (!box.contains(e.target)) open(false); });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') open(false); });
+        if (!opts.fixed) {
+            hit.addEventListener('click', function () { open(!box.classList.contains('is-open')); });
+            box._shut = function () { open(false); };
+        }
         // The card leans a little toward the pointer.
         function lean(e) {
             var r = box.getBoundingClientRect(), h = card.getBoundingClientRect().height, c = function (v) { return Math.max(-8, Math.min(8, v)); };
@@ -87,7 +97,8 @@
         function level() { card.classList.remove('is-lean'); }
         card.addEventListener('pointermove', lean); card.addEventListener('pointerdown', lean);
         ['pointerleave', 'pointerup', 'pointercancel'].forEach(function (n) { card.addEventListener(n, function (e) { if (n !== 'pointerup' || e.pointerType !== 'mouse') level(); }); });
-        return {
+        var api = {
+            open: open,
             set: function (o) {
                 $('.pm-name').textContent = o.place;
                 $('.pm-xy').textContent = o.xy ? coords(o.xy) : '';
@@ -96,5 +107,45 @@
                 hit.setAttribute('aria-label', 'Location: ' + o.place + (o.away ? ', ' + o.away : '') + '. Map');
             }
         };
+        return (row._pm = api);
+    };
+
+    // How far a place is from the viewer: from their device (asked only when `ask`), else from the city on their profile.
+    function km(a, b) {
+        var r = function (x) { return x * Math.PI / 180; }, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]);
+        var h = Math.pow(Math.sin(dLa / 2), 2) + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.pow(Math.sin(dLo / 2), 2);
+        var d = 12742 * Math.asin(Math.sqrt(h));
+        return d < 1 ? 'under 1 km away' : (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km away';
+    }
+    window.veroPlaceAway = function (xy, fn, ask) {
+        var here = null; try { here = JSON.parse(sessionStorage.getItem('vero_xy')); } catch (e) {}
+        var from = here;
+        if (!from) try { var me = JSON.parse(localStorage.getItem('vero_profile')) || {}; from = window.veroPlaceXY(me.city) || window.veroPlaceXY(me.location); } catch (e) {}
+        fn(xy && from ? km(from, xy) : '');
+        if (ask && xy && !here && navigator.geolocation) navigator.geolocation.getCurrentPosition(function (pos) {
+            var at = [pos.coords.latitude, pos.coords.longitude];
+            try { sessionStorage.setItem('vero_xy', JSON.stringify(at)); } catch (e) {}
+            fn(km(at, xy));
+        }, function () {}, { maximumAge: 600000, timeout: 6000 });
+    };
+
+    // The same card in a window of its own, opening as it arrives: for a place that is written as a line of words.
+    var win = null, winCard = null;
+    function shutWindow() { if (win) { win.classList.remove('on'); winCard.open(false); } }
+    window.veroPlaceWindow = function (o) {
+        if (!win) {
+            win = document.createElement('div'); win.className = 'pm-win';
+            win.innerHTML = '<div class="pm-win-bg" data-pm-x></div><div class="pm-win-box" role="dialog" aria-modal="true" aria-label="Location">' +
+                '<button type="button" class="pm-win-x" data-pm-x aria-label="Close">&times;</button><div class="pm-win-row"></div></div>';
+            document.body.appendChild(win);
+            winCard = window.veroPlaceMap(win.querySelector('.pm-win-row'), { fixed: true });
+            win.addEventListener('click', function (e) { if (e.target.closest('[data-pm-x]')) shutWindow(); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shutWindow(); });
+        }
+        var xy = o.xy || window.veroPlaceXY(o.place);
+        winCard.open(false);
+        window.veroPlaceAway(xy, function (away) { winCard.set({ place: o.place, xy: xy, exact: !!o.xy, away: away }); }, true);
+        void win.offsetWidth; win.classList.add('on');
+        setTimeout(function () { if (win.classList.contains('on')) winCard.open(true); }, 240);
     };
 })();

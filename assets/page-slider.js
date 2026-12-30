@@ -131,6 +131,8 @@
             var d = i - at; if (Math.abs(d) > 1) return;
             c.el.animate([{ translate: d * 12 + '% ' + (34 + 22 * Math.abs(d)) + 'px', scale: 1.1 + .06 * Math.abs(d) }, { translate: '0 0', scale: 1 }],
                 { duration: 1100, delay: 70 * Math.abs(d), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+            // ...and the photo inside settles more slowly than its frame (a parallax).
+            if (c.img) c.img.animate([{ scale: 1.34, translate: '0 -7%' }, { scale: 1, translate: '0 0' }], { duration: 1700, delay: 70 * Math.abs(d), easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
         });
     }
     // To a card at the side. The snapping rests until it is there: it would aim at the card where it stands now,

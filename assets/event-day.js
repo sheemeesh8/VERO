@@ -135,21 +135,32 @@
             var card = q('.ev-card'), d = E.parse(e.date), t = E.TYPES[e.type] || {};
             var going = E.isGoing(e.id), n = E.goingCount(e), past = e.date < todayIso;
                         card.innerHTML =
+                '<div class="ev-hero"><img src="' + esc(E.pic(e)) + '" alt=""></div>' +
                 // The day as one big circle, as the event days in the strip above.
                 '<div class="ev-day"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + ' · ' + E.DOW[d.getDay()] + '</span></div>' +
                 '<div class="ev-k">' + esc(t.name || e.type) + (relDay(e.date) ? ' · ' + esc(relDay(e.date)) : '') + '</div>' +
                 '<h2 class="ev-title"><a href="event.html?id=' + encodeURIComponent(e.id) + '">' + esc(e.title) + '</a></h2>' +
                 '<div class="ev-meta">' + (e.time ? esc(e.time) : 'All day') + (e.place ? ' · ' + esc(e.place) : '') + '</div>' +
+                (e.place ? '<div class="ev-place"></div>' : '') +
                 (e.blurb ? '<p class="ev-blurb">' + esc(e.blurb) + '</p>' : '') +
                 '<p class="ev-going"><b>' + n + '</b> going' + (going ? ' · including you' : e.own ? ' · your event' : '') + '</p>' +
                 // The actions as circles too, a word under each.
                 '<div class="ev-acts">' +
                     (e.own || past ? '' : circ('button', 'type="button" data-going="' + esc(e.id) + '" aria-pressed="' + going + '"', going, going ? TICK : IC.plus, 'Going')) +
                     (past ? '' : circ('button', 'type="button" data-ics="' + esc(e.id) + '"', false, IC.cal, 'Calendar')) +
-                    (e.place ? circ('a', 'href="' + esc(E.mapsUrl(e)) + '" target="_blank" rel="noopener"', false, IC.pin, 'Map') : '') +
+                    (e.place ? circ('button', 'type="button" data-open-place', false, IC.pin, 'Map') : '') +
                     circ('a', 'href="event.html?id=' + encodeURIComponent(e.id) + '"', false, IC.more, 'More') +
                 '</div>';
             if (animate) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); }
+            var row = card.querySelector('.ev-place');
+            if (row && window.veroPlaceMap) placeCard(row, e.place);
+        }
+        // Where it is, as a map card that opens (assets/place-map.js), with the distance from the viewer.
+        function placeCard(row, place) {
+            var xy = veroPlaceXY(place);
+            var card = veroPlaceMap(row, { onOpen: function () { veroPlaceAway(xy, show, true); } });
+            function show(away) { card.set({ place: place, xy: xy, away: away }); }
+            veroPlaceAway(xy, show);
         }
 
         // ---- The chosen day: its event; on a day without one, the space stays empty
@@ -185,6 +196,11 @@
         }, { passive: true });
         el.addEventListener('click', function (ev) {
             var t;
+            if (ev.target.closest('[data-open-place]')) {          // after this tap has passed: a tap elsewhere closes the card
+                var row = el.querySelector('.ev-place');
+                if (row && row._pm) setTimeout(function () { row._pm.open(true); row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 0);
+                return;
+            }
             if ((t = ev.target.closest('[data-ppl]'))) { openPerson(+t.getAttribute('data-ppl')); return; }
             if (ev.target.closest('[data-ppl-close]')) { openPerson(openP); return; }
             if ((t = ev.target.closest('[data-pick]'))) { pick = +t.getAttribute('data-pick'); render(); return; }
