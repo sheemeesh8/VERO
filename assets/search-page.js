@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
-   moravchick — the full search page: one field, Products / Users, a
-   starting point (recent, trending, sellers and pieces for you), live
-   results and the filter, one question per page.
+   moravchick — the full search page: one field, a starting point
+   (trending words, six sellers, two lamps), live results under Products /
+   Users, and the filter, one question per page.
    Styles: assets/search-page.css.
 
      veroOpenSearchPage({ q, filter, dock })   veroOpenFilter()   veroCloseSearchPage()
@@ -22,12 +22,10 @@
         'Basics Co.', 'Urban Thread', 'Horology Co.', 'Gallery Nine', 'Art House',
         'Designer Collection', 'Vintage Vault', 'Luxe Atelier', 'Forge Studio', 'Pixel Works'
     ];
-    const VS_RECENT_KEY = 'vero_recent_searches';
     const VS_PAGE = 24;                       // results shown before "Show more"
     const VS_SORTS = [['rel', 'Best match'], ['low', 'Price: low to high'], ['high', 'Price: high to low'], ['new', 'Newest']];
     const VS_ICON = {
-        search: '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>',
-        clock: '<svg class="vs-row-ico" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>'
+        search: '<svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>'
     };
     // The filter is a process: one question per page, in this order. A question
     // with nothing to choose from is passed over, and "who is it for" is never
@@ -224,17 +222,6 @@
             .sort((a, b) => a.name.toLowerCase().indexOf(tokens[0]) - b.name.toLowerCase().indexOf(tokens[0]));
     }
 
-    // ---- Recent searches ----
-    function vsRecent() {
-        try { const r = JSON.parse(localStorage.getItem(VS_RECENT_KEY)); return Array.isArray(r) ? r : []; } catch (e) { return []; }
-    }
-    function vsSaveRecent(list) { try { localStorage.setItem(VS_RECENT_KEY, JSON.stringify(list.slice(0, 6))); } catch (e) {} }
-    function vsRemember(q) {
-        q = String(q || '').trim();
-        if (q.length < 2) return;
-        vsSaveRecent([q].concat(vsRecent().filter(r => r.toLowerCase() !== q.toLowerCase())));
-    }
-
     // ---- Rows ----
     function vsProductRow(p, tokens) {
         const d = vsPrice(p);
@@ -262,7 +249,7 @@
                 </a>`;
     }
     function vsUserRow(u, tokens, piece) {
-        return `<div class="vs-ucell"><a class="vs-user vs-hit" href="index.html?seller=${encodeURIComponent(u.name)}">
+        return `<div class="vs-ucell"><a class="vs-user vs-hit" href="#" data-vs="term" data-term="${vspEscape(u.name)}">
                     <span class="vs-ava" style="${vspAvatarStyle(u.name)}">${vspEscape(u.name[0] || '?')}</span>
                     <b>${vsMark(u.name, tokens)}</b>
                     <small>★ ${vspSellerRating(u.name)}</small>
@@ -304,6 +291,9 @@
         const narrowed = hits.filter(h => vsPass(h.p, vs.f));
         const userHits = vsMatchUsers(users, tokens);
 
+        const landing = !active && !vs.step;
+        if (landing) vs.tab = 'product';                        // the starting point has no tabs
+        page.classList.toggle('landing', landing);
         page.classList.toggle('has-q', !!vs.q);
         page.classList.toggle('filtering', !!vs.step);
         const hdrName = document.getElementById('vsHdrName');
@@ -336,20 +326,7 @@
                 html = vsEmpty(vs.q, 'users', users.slice(0, 5).map(u => u.name));
             }
         } else if (!active) {
-            const recent = vsRecent();
-            if (recent.length) {
-                html += `<div class="vs-head">Recent <button class="vs-link" type="button" data-vs="clear-recent">Clear all</button></div>`
-                    + recent.map(r => `<div class="vs-row vs-hit" role="button" tabindex="0" data-vs="term" data-term="${vspEscape(r)}">
-                            ${VS_ICON.clock}<span class="vs-row-main"><b>${vspEscape(r)}</b></span>
-                            <button class="vs-x" type="button" data-vs="forget" data-term="${vspEscape(r)}" aria-label="Remove ${vspEscape(r)}">×</button>
-                        </div>`).join('');
-            }
-            if (popular.length) {
-                html += `<div class="vs-head">Trending</div><div class="vs-chips">`
-                    + popular.map(t => `<button class="vs-chip" type="button" data-vs="term" data-term="${vspEscape(t)}">${vspEscape(t)}</button>`).join('') + `</div>`;
-            }
-            if (all.length) html += `<button class="vs-filterbtn" type="button" data-vs="f-open">Filter</button>`;
-            if (all.length) html += vsRecsHTML(all, users);
+            html = vsLandingHTML(all, popular);
         } else if (!hits.length) {
             html = vsEmpty(vs.q, 'pieces', popular.slice(0, 5));
         } else if (!narrowed.length) {
@@ -394,41 +371,36 @@
             </div>
         </div>`;
 
-    // Results as the site's own product cards, two to a row. Falls back to the
-    // plain rows if the card renderer is not there.
-    // The starting point's recommendations: sellers to follow as a slider (a round profile
-    // picture, the name under it), then pieces picked for you, by category (the mode's own).
-    // The demo shops' profile pictures (the same photos the events page uses for its hosts).
-    const VS_SELLER_PICS = {
-        'Vintage Vault': 'assets/hero/event-rail-women.jpg', 'Studio Noir': 'assets/hero/men-blazer.jpg',
-        'Clay & Co': 'assets/hero/home-art.jpg', 'Loom House': 'assets/hero/event-rail-unisex.jpg',
-        'Sole Society': 'assets/hero/event-rail-men.jpg', 'Luxe Atelier': 'assets/hero/women-dress.jpg',
-        'Art House': 'assets/hero/art-sculpture.jpg', 'Lumen Studio': 'assets/hero/art-home.jpg'
-    };
-    const VS_ART_CATS = ['Furniture', 'Lighting', 'Ceramics', 'Wall Art', 'Mirrors', 'Rugs', 'Sculpture', 'Textiles'];
-    function vsRecsHTML(all, users) {
-        const art = vsArt();
-        const mine = all.filter(p => (VS_ART_CATS.indexOf(p.category) > -1) === art);
-        const sellers = users.filter(u => u.items).sort((a, b) => b.items - a.items).slice(0, 10);
+    // The starting point: the trending words, six sellers and two lamps, nothing else.
+    // [name, picture, how the picture sits in its circle]
+    const VS_SELLERS = [
+        ['Studio Noir', 'assets/hero/men-blazer.jpg', 'center'],
+        ['Sole Society', 'assets/hero/slide-gender-men.jpg', 'center 90%'],
+        ['Luxe Atelier', 'assets/hero/women-dress.jpg', 'center'],
+        ['Vintage Vault', 'assets/hero/hero-clothing-film-poster.jpg', 'center 18%'],
+        ['Atelier Noir', 'assets/hero/women-editorial.jpg', 'center'],
+        ['Maison Lumiere', 'assets/hero/art-home.jpg', 'center']
+    ];
+    const VS_LIGHTING = ['c_in2', 'c_in9'];                     // the catalogue's two lamps with photos
+    function vsSection(title, inner) { return `<section class="vs-sec"><h2 class="vs-sec-t">${title}</h2>${inner}</section>`; }
+    function vsLandingHTML(all, popular) {
         let html = '';
-        if (sellers.length) {
-            html += `<div class="vs-head">Sellers for you</div><div class="vs-srail">` + sellers.map(u => {
-                const pic = VS_SELLER_PICS[u.name];
-                return `<a class="vs-scard" href="index.html?seller=${encodeURIComponent(u.name)}">
-                        <span class="vs-ava" style="${pic ? `background:#F2F2F2 url('${pic}') center/cover no-repeat;` : vspAvatarStyle(u.name)}">${pic ? '' : vspEscape(u.name[0] || '?')}</span>
-                        <b>${vspEscape(u.name)}</b>
+        if (popular.length) html += vsSection('Trending', `<div class="vs-pills">`
+            + popular.map(t => `<button class="vs-pill vs-hit" type="button" data-vs="term" data-term="${vspEscape(t)}">${vspEscape(t)}</button>`).join('') + `</div>`);
+        html += vsSection('Sellers for you', `<div class="vs-sellers">` + VS_SELLERS.map(x =>
+            `<button class="vs-seller vs-hit" type="button" data-vs="term" data-term="${vspEscape(x[0])}">
+                <span class="vs-face" style="background-image:url('${x[1]}');background-position:${x[2]}"></span><b>${vspEscape(x[0])}</b>
+            </button>`).join('') + `</div>`);
+        const lamps = VS_LIGHTING.map(id => all.find(p => p.id === id)).filter(p => p && p.cover);
+        if (lamps.length === 2) html += vsSection('Lighting', `<div class="vs-duo">` + lamps.map(p => {
+            const d = vsPrice(p);
+            return `<a class="vs-lamp vs-hit" href="${vspEscape(vsProductHref(p, d.price))}">
+                        <span class="vs-lamp-pic"><img src="${vspEscape(p.cover)}" alt=""></span>
+                        <b>${vspEscape(p.name)}</b>
+                        <span class="vs-lamp-price">${d.onSale ? `<s>${vsMoney(d.original)}</s>` : ''}${vsMoney(d.price)}</span>
                     </a>`;
-            }).join('') + `</div>`;
-        }
-        const by = {}, order = [];
-        mine.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).forEach(p => {
-            const c = p.category || 'More'; if (!by[c]) { by[c] = []; order.push(c); } by[c].push(p);
-        });
-        order.sort((a, b) => by[b].length - by[a].length).slice(0, 6).forEach(c => {
-            html += `<div class="vs-head vs-rec-h">${vspEscape(c)} <button class="vs-link" type="button" data-vs="term" data-term="${vspEscape(c)}">See all</button></div>`
-                + vsCardsHTML(by[c].slice(0, 4).map(p => ({ p: p })), []);
-        });
-        return html ? `<div class="vs-recs">` + html + `</div>` : '';
+        }).join('') + `</div>`);
+        return `<div class="vs-land">` + html + `</div>`;
     }
     function vsCardsHTML(list, tokens) {
         const vc = window.veroCollections;
@@ -532,24 +504,21 @@
                 e.preventDefault();
                 const row = document.querySelectorAll('#vsBody .vs-hit')[vs.hi];
                 if (row) { row.click(); return; }
-                vsRemember(vs.q);
                 input.blur();              // drops the phone keyboard so the results show
             }
         });
         page.addEventListener('click', e => {
             const el = e.target.closest('[data-vs]');
-            if (!el) {
-                // A result was opened — remember what led to it.
-                if (e.target.closest('a.vs-row')) vsRemember(vs.q);
-                return;
-            }
+            if (!el) return;
             const act = el.dataset.vs;
             if (act === 'back') { if (vs.step) vsGo(vsNeighbour(vs.step, -1, vsHits())); else window.veroCloseSearchPage(); }
             else if (act === 'clear') { e.preventDefault(); vsSetQuery('', true); }
             else if (act === 'tab') { vs.tab = el.dataset.tab; vs.limit = VS_PAGE; vsRender(); page.scrollTop = 0; }
-            else if (act === 'forget') { e.stopPropagation(); vsSaveRecent(vsRecent().filter(r => r !== el.dataset.term)); vsRender(); }
-            else if (act === 'clear-recent') { vsSaveRecent([]); vsRender(); }
-            else if (act === 'term') { vs.tab = 'product'; vsRemember(el.dataset.term); vsSetQuery(el.dataset.term, false); }
+            else if (act === 'term') {
+                e.preventDefault(); vs.tab = 'product';
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();   // the results, not the keyboard
+                vsSetQuery(el.dataset.term, false);
+            }
             else if (act === 'f-open') vsGo(vsNeighbour('', 1, vsHits()));
             else if (act === 'f-done') { vsUseProfileGender(); vsGo(''); }
             else if (act === 'f-next') { vsUseProfileGender(); vsGo(vsNeighbour(vs.step, 1, vsHits())); }
@@ -566,10 +535,6 @@
                 vsRender();
             }
             else if (act === 'more') { vs.limit += VS_PAGE; vsRender(); }
-        });
-        // Recent rows are focusable divs (they hold a remove button) — Enter opens them.
-        page.addEventListener('keydown', e => {
-            if (e.key === 'Enter' && e.target.matches && e.target.matches('.vs-row[role="button"]')) e.target.click();
         });
     }
 
