@@ -12,6 +12,7 @@
      veroPlaceXY('Haifa, Israel')            the coordinates of a known city, or null
      veroPlaceAway(xy, fn, ask)              fn('12 km away' or '') (ask: may ask the device where it is)
      veroPlaceWindow({ place: 'Haifa' })     the card, open, in a window of its own
+     veroPlaceFull({ host, from, place, radius })  the real map as large as `host` (an event's card), opening from `from`
 
    Styles: assets/place-map.css.
 ------------------------------------------------------------------ */
@@ -117,6 +118,91 @@
         try { var me = JSON.parse(localStorage.getItem('vero_profile')) || {}; return window.veroPlaceXY(me.city) || window.veroPlaceXY(me.location); } catch (e) { return null; }
     }
 
+    // What is known of a place now: its spot (the looked-up one rather than the city's centre) and how far it is.
+    function facts(data) {
+        var spot = !(data.exact && data.xy) && data.place && known(data.place), xy = spot ? spot.xy : data.xy, from = viewer();
+        return { xy: xy, away: spot && from ? km(from, xy) : data.away || '' };
+    }
+    function mapsHref(data) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(data.exact && data.xy ? data.xy.join(',') : data.place || ''); }
+    // The real map of the place, drawn into `el` (already in the page, with its size). Resolves what was made, or
+    // null when there is nowhere to point at; `onTile` is called once there is something to see.
+    function mapInto(el, data, onTile) {
+        return Promise.all([data.exact && data.xy ? { xy: data.xy } : find(data.place), leaflet()]).then(function (got) {
+            var L = got[1], spot = got[0] || (data.xy ? { xy: data.xy } : null);
+            if (!spot || !el.isConnected) return null;
+            var map = L.map(el, { attributionControl: false, zoomControl: false, trackResize: false });
+            L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
+            var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
+            var bb = spot.bb, near = 13;                        // an address close up, a whole city from higher
+            if (bb && bb.length === 4) near = Math.max(11, Math.min(17, map.getBoundsZoom([[bb[0], bb[2]], [bb[1], bb[3]]])));
+            var home = [spot.xy, data.exact && !bb ? 16 : near];
+            map.setView(home[0], home[1], { animate: false });
+            tiles.once('tileload', onTile);
+            tiles.addTo(map);
+            L.marker(spot.xy, { interactive: false, keyboard: false,
+                icon: L.divIcon({ className: 'pm-mark', html: PIN.replace('pm-pin', 'pm-dot'), iconSize: [32, 32], iconAnchor: [16, 29] }) }).addTo(map);
+            return { map: map, home: home };
+        });
+    }
+
+    // The map as large as the card it is asked from (an event's popup or sheet), opening as a circle from the button.
+    var full = null;
+    function calm() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    function shutFull(instant) {
+        var f = full; if (!f) return; full = null;
+        document.removeEventListener('keydown', f.key, true); window.removeEventListener('resize', f.fit);
+        function gone() { if (f.map) f.map.remove(); f.box.remove(); }
+        if (instant || !f.box.animate || calm()) return gone();
+        f.box.style.pointerEvents = 'none';
+        f.box.animate([{ clipPath: f.circle(f.far) }, { clipPath: f.circle(0) }], { duration: 380, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' }).onfinish = gone;
+    }
+    window.veroPlaceFull = function (o) {
+        shutFull(true);
+        var host = o.host, data = { place: o.place, xy: o.xy || window.veroPlaceXY(o.place), exact: !!o.xy, away: '' };
+        var box = document.createElement('div');
+        box.className = 'pm-full'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Location: ' + o.place);
+        box.innerHTML = '<div class="pm-full-wait" aria-hidden="true">' + PIN.replace('pm-pin', 'pm-dot') + '</div><div class="pm-full-map"></div>' +
+            '<button type="button" class="pm-full-x" aria-label="Close map">&times;</button>' +
+            '<div class="pm-full-info"><span class="pm-full-label">Location</span><span class="pm-full-name" dir="auto"></span><span class="pm-full-xy"></span>' +
+            '<a class="pm-full-open" target="_blank" rel="noopener">Open in Maps</a></div>';
+        host.parentNode.appendChild(box);
+        var $ = function (c) { return box.querySelector(c); };
+        $('.pm-full-wait').style.paddingBottom = $('.pm-full-info').offsetHeight + 'px';      // where the map's pin will stand
+        function fit() {                                        // exactly over the card
+            var r = host.getBoundingClientRect();
+            box.style.left = r.left + 'px'; box.style.top = r.top + 'px'; box.style.width = r.width + 'px'; box.style.height = r.height + 'px';
+            box.style.setProperty('border-radius', o.radius || getComputedStyle(host).borderRadius, 'important');
+        }
+        fit();
+        var r = host.getBoundingClientRect(), b = (o.from || host).getBoundingClientRect();
+        var x = b.left + b.width / 2 - r.left, y = b.top + b.height / 2 - r.top;
+        var mine = full = { box: box, fit: fit, map: null, far: Math.ceil(Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y))),
+            circle: function (px) { return 'circle(' + px + 'px at ' + x + 'px ' + y + 'px)'; },
+            key: function (e) { if (e.key === 'Escape') { e.stopImmediatePropagation(); shutFull(); } } };     // the map first, then what is under it
+        document.addEventListener('keydown', mine.key, true); window.addEventListener('resize', fit);
+        $('.pm-full-x').addEventListener('click', function (e) { e.stopPropagation(); shutFull(); });
+        function paint() {
+            var f = facts(data);
+            $('.pm-full-name').textContent = data.place;
+            $('.pm-full-xy').textContent = [f.xy ? coords(f.xy) : '', f.away].filter(Boolean).join(' \u00b7 ');
+            $('.pm-full-open').href = mapsHref(data);
+        }
+        window.veroPlaceAway(data.xy, function (away) { data.away = away; paint(); }, true);
+        if (box.animate && !calm()) {
+            box.animate([{ clipPath: mine.circle(18) }, { clipPath: mine.circle(mine.far) }], { duration: 560, easing: 'cubic-bezier(.65,0,.15,1)' });
+            $('.pm-full-info').animate([{ opacity: 0, translate: '0 40px' }, { opacity: 1, translate: '0 0' }], { duration: 520, delay: 220, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+        }
+        mapInto($('.pm-full-map'), data, function () { box.classList.add('is-live'); }).then(function (made) {
+            if (full !== mine) { if (made) made.map.remove(); return; }
+            if (!made) return;
+            mine.map = made.map;
+            made.map.panBy([0, Math.round($('.pm-full-info').offsetHeight / 2)], { animate: false });      // the pin in the clear part
+            paint();
+        }, function () {});
+    };
+    window.veroPlaceFull.shut = shutFull;
+
     window.veroPlaceMap = function (row, opts) {
         opts = opts || {};
         row.classList.add('pm-row'); row.classList.remove('is-empty');
@@ -130,41 +216,27 @@
         var data = {}, map = null, home = null, wanted = 0, loading = false;
         // Its words: with the spot looked up, its own coordinates and distance rather than the city's.
         function paint() {
-            var spot = !(data.exact && data.xy) && data.place && known(data.place), xy = spot ? spot.xy : data.xy, from = viewer();
-            var away = spot && from ? km(from, xy) : data.away;
+            var f = facts(data), xy = f.xy, away = f.away;
             $('.pm-name').textContent = data.place || '';
             $('.pm-xy').textContent = xy ? coords(xy) : '';
             $('.pm-away').hidden = !away; $('.pm-away b').textContent = away || '';
-            link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(data.exact && data.xy ? data.xy.join(',') : data.place || '');
+            link.href = mapsHref(data);
             hit.setAttribute('aria-label', 'Location: ' + data.place + (away ? ', ' + away : '') + '. Map');
         }
         // The real map, over the drawn one.
         function live() {
-            var place = data.place, id = wanted;
+            var id = wanted;
             if (map) { map.invalidateSize(false); map.setView(home[0], home[1], { animate: false }); return; }
-            if (!place || loading) return;
+            if (!data.place || loading) return;
             loading = true;
-            Promise.all([data.exact && data.xy ? { xy: data.xy } : find(place), leaflet()]).then(function (got) {
+            var el = document.createElement('div'); el.className = 'pm-live';
+            card.insertBefore(el, hit);
+            mapInto(el, data, function () { if (id === wanted) { box.classList.add('is-live'); level(); } }).then(function (made) {
                 loading = false;
-                if (id !== wanted) { if (box.classList.contains('is-open')) live(); return; }      // another place meanwhile
-                var L = got[1], spot = got[0] || (data.xy ? { xy: data.xy } : null);
-                if (!spot || !row.isConnected) return;               // nowhere to point at: the drawing stays
-                var el = document.createElement('div'); el.className = 'pm-live';
-                card.insertBefore(el, hit);
-                map = L.map(el, { attributionControl: false, zoomControl: false, trackResize: false });
-                L.control.attribution({ position: 'topleft', prefix: false }).addTo(map);
-                var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19,
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' });
-                var bb = spot.bb, near = 13;                        // an address close up, a whole city from higher
-                if (bb && bb.length === 4) near = Math.max(11, Math.min(17, map.getBoundsZoom([[bb[0], bb[2]], [bb[1], bb[3]]])));
-                home = [spot.xy, data.exact && !bb ? 16 : near];
-                map.setView(home[0], home[1], { animate: false });
-                tiles.once('tileload', function () { box.classList.add('is-live'); level(); });
-                tiles.addTo(map);
-                L.marker(spot.xy, { interactive: false, keyboard: false,
-                    icon: L.divIcon({ className: 'pm-mark', html: PIN.replace('pm-pin', 'pm-dot'), iconSize: [32, 32], iconAnchor: [16, 29] }) }).addTo(map);
-                paint();
-            }, function () { loading = false; });
+                if (id !== wanted) { if (made) made.map.remove(); el.remove(); if (box.classList.contains('is-open')) live(); return; }      // another place meanwhile
+                if (!made) { el.remove(); return; }                  // nowhere to point at: the drawing stays
+                map = made.map; home = made.home; paint();
+            }, function () { loading = false; el.remove(); });
         }
         function drop() {
             wanted++; box.classList.remove('is-live');

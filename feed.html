@@ -390,7 +390,7 @@
     <link rel="stylesheet" href="assets/event-cal.css?v=20261230a"><link rel="stylesheet" href="assets/wox-classic.css?v=20261230c">
     <link rel="stylesheet" href="assets/page-slider.css?v=20261230a"><script src="assets/scroll-gradient-reveal.js?v=15"></script>
     <link rel="stylesheet" href="assets/event-day.css?v=20261228a">
-    <link rel="stylesheet" href="assets/place-map.css?v=20261230b"><link rel="stylesheet" href="assets/card-zoom.css?v=20261230a">
+    <link rel="stylesheet" href="assets/place-map.css?v=20261230c"><link rel="stylesheet" href="assets/card-zoom.css?v=20261230a">
     <link rel="stylesheet" href="assets/lumina-hero.css?v=20261227t">
     <link rel="stylesheet" href="assets/site-font.css?v=20261228a"><link rel="stylesheet" href="assets/name-font.css?v=20261228a">
 <link rel="stylesheet" href="assets/old-money.css?v=20261228a">
@@ -752,10 +752,10 @@
     <script src="assets/events-data.js?v=20261229a"></script>
     <script src="assets/seg-digits.js?v=1"></script>
     <script src="assets/week-strip.js?v=1"></script>
-    <script src="assets/place-map.js?v=20261230b"></script><script src="assets/card-zoom.js?v=20261230a"></script>
-    <script src="assets/event-cal.js?v=20261230b"></script>
+    <script src="assets/place-map.js?v=20261230c"></script><script src="assets/card-zoom.js?v=20261230a"></script>
+    <script src="assets/event-cal.js?v=20261230c"></script>
     <script src="assets/page-slider.js?v=20261230a"></script>
-    <script src="assets/event-day.js?v=8"></script>
+    <script src="assets/event-day.js?v=9"></script>
     <!-- The magazine overlay (the hero's Magazine shortcut and the menu's Magazine link). -->
     <script src="magazine.js?v=20261228a" defer></script>
 
@@ -1501,39 +1501,18 @@
                     if (wopReduce) return;
                     [].forEach.call(panel.querySelectorAll('.wox-hd'), function (h) { h.style.setProperty('--cz-par', Math.min(110, panel.scrollTop * .45) + 'px'); });
                 }, { passive: true });
-                pop.addEventListener('keydown', function (ev) {
-                    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('wox-pl')) { ev.preventDefault(); ev.target.click(); }
-                });
                 pop.addEventListener('click', function (ev) {
                     if (ev.target.closest('[data-wop-close]')) return back();
                     var art = ev.target.closest('.wox-e'); if (!art) return;
                     var e = E.byId(art.dataset.id); if (!e) return;
-                    if (ev.target.closest('[data-open-place]')) {
-                        var row = art.querySelector('.wox-place');        // after this tap has passed: a tap elsewhere closes the card
-                        if (row && row._pm) setTimeout(function () { row._pm.open(true); }, 0);
-                        return;
-                    }
+                    var pin = ev.target.closest('[data-open-place]');
+                    if (pin) { if (window.veroPlaceFull) veroPlaceFull({ host: panel, from: pin, place: e.place, radius: '22px' }); return; }
                     if (ev.target.closest('[data-ics]')) return E.downloadIcs(e);
                     var go = ev.target.closest('.wox-go');
                     if (go) { var on = !E.isGoing(e.id); E.setGoing(e.id, on); go.classList.toggle('on', on); go.setAttribute('aria-pressed', on); go.innerHTML = on ? 'Going' : 'I&rsquo;m going'; art.querySelector('.wox-n').textContent = E.goingCount(e) + ' going'; }
                 });
                 document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && pop.classList.contains('open')) back(); });
                 return pop;
-            }
-            function placeCard(row) {
-                var e = E.byId(row.closest('.wox-e').dataset.id); if (!e) return;
-                var xy = veroPlaceXY(e.place), room = 0;
-                var card = veroPlaceMap(row, { onOpen: function () {
-                    clearTimeout(room);
-                    room = setTimeout(function () {               // once it has grown: bring all of it above the foot
-                        var panel = pop.querySelector('.wop-p'), foot = pop.querySelector('.wop-foot');
-                        var need = row.getBoundingClientRect().bottom + 14 - (panel.getBoundingClientRect().bottom - foot.offsetHeight);
-                        if (need > 0) panel.scrollBy({ top: need, behavior: 'smooth' });
-                    }, 500);
-                    veroPlaceAway(xy, show, true);
-                } });
-                function show(away) { card.set({ place: e.place, xy: xy, away: away }); }
-                veroPlaceAway(xy, show);
             }
             function showEvents(ds, list) {
                 openDay = ds;
@@ -1544,9 +1523,8 @@
                 body.innerHTML = (sl.length > 1 ? '<div class="wox-sl">' : '') + sl.map(function (e, i) {
                         var going = E.isGoing(e.id);
                         return '<article class="wox-e" data-id="' + esc2(e.id) + '"><div class="wox-hd" style="background-image:url(\'' + esc2(E.pic(e)) + '\')">' + dayB + '<div class="wox-ov"><small>' + esc2((E.TYPES[e.type] || {}).name || 'Event') + ' &middot; ' + (e.own ? 'hosted by you' : 'hosted by ' + esc2(E.hostOf(e))) + '</small>' +
-                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + [e.time ? esc2(e.time) : '', e.place ? '<span class="wox-pl" data-open-place role="button" tabindex="0">' + esc2(e.place) + '</span>' : ''].filter(Boolean).join(' · ') + '</p></div></div><div class="wox-bd">' +
+                            '<h3>' + esc2(e.title) + '</h3><p class="m">' + [e.time ? esc2(e.time) : '', e.place ? esc2(e.place) : ''].filter(Boolean).join(' · ') + '</p></div></div><div class="wox-bd">' +
                             (list.length === 1 && e.blurb ? '<p class="b">' + esc2(e.blurb) + '</p>' : '') +
-                            (e.place ? '<div class="wox-place"></div>' : '') +
                             '<div class="wox-act"><button type="button" class="wox-go' + (going ? ' on' : '') + '" aria-pressed="' + going + '">' + (going ? 'Going' : 'I&rsquo;m going') + '</button>' +
                             '<button type="button" class="wox-ic" data-ics aria-label="Add to calendar">' + IC.cal + '</button>' +
                             (e.place ? '<button type="button" class="wox-ic" data-open-place aria-label="Location">' + IC.pin + '</button>' : '') +
@@ -1560,7 +1538,6 @@
                     dots.forEach(function (d) { d.addEventListener('click', function () { slEl.scrollTo({ left: slEl.clientWidth * (+d.dataset.i), behavior: 'smooth' }); }); });
                 }
                 zoomPics = sl.map(function (e) { return E.pic(e); });
-                if (window.veroPlaceMap) [].forEach.call(body.querySelectorAll('.wox-place'), placeCard);
                 body.classList.remove('in'); void body.offsetWidth; body.classList.add('in');
                 if (closing) { closing = null; p.classList.remove('wop-closing', 'open'); }
                 if (closeAnim) { closeAnim.cancel(); closeAnim = null; p.classList.remove('wop-closing', 'open'); }
@@ -1571,6 +1548,7 @@
             function back() {
                 if (pop && pop.classList.contains('wop-closing')) return;
                 openDay = null;
+                if (window.veroPlaceFull) veroPlaceFull.shut(true);
                 if (pop && pop.classList.contains('open')) {
                     var card = pop.querySelector('.wop-p');
                     // The photo in view flies back into its card; without one the popup shrinks to where it came from.

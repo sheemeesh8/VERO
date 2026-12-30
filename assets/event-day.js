@@ -141,7 +141,6 @@
                 '<div class="ev-k">' + esc(t.name || e.type) + (relDay(e.date) ? ' · ' + esc(relDay(e.date)) : '') + '</div>' +
                 '<h2 class="ev-title"><a href="event.html?id=' + encodeURIComponent(e.id) + '">' + esc(e.title) + '</a></h2>' +
                 '<div class="ev-meta">' + (e.time ? esc(e.time) : 'All day') + (e.place ? ' · ' + esc(e.place) : '') + '</div>' +
-                (e.place ? '<div class="ev-place"></div>' : '') +
                 (e.blurb ? '<p class="ev-blurb">' + esc(e.blurb) + '</p>' : '') +
                 '<p class="ev-going"><b>' + n + '</b> going' + (going ? ' · including you' : e.own ? ' · your event' : '') + '</p>' +
                 // The actions as circles too, a word under each.
@@ -152,18 +151,6 @@
                     circ('a', 'href="event.html?id=' + encodeURIComponent(e.id) + '"', false, IC.more, 'More') +
                 '</div>';
             if (animate) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); }
-            var row = card.querySelector('.ev-place');
-            if (row && window.veroPlaceMap) placeCard(row, e.place);
-        }
-        // Where it is, as a map card that opens (assets/place-map.js), with the distance from the viewer.
-        function placeCard(row, place) {
-            var xy = veroPlaceXY(place);
-            var card = veroPlaceMap(row, { onOpen: function () {
-                setTimeout(function () { row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 500);      // once it has grown
-                veroPlaceAway(xy, show, true);
-            } });
-            function show(away) { card.set({ place: place, xy: xy, away: away }); }
-            veroPlaceAway(xy, show);
         }
 
         // ---- The chosen day: its event; on a day without one, the space stays empty
@@ -199,9 +186,9 @@
         }, { passive: true });
         el.addEventListener('click', function (ev) {
             var t;
-            if (ev.target.closest('[data-open-place]')) {          // after this tap has passed: a tap elsewhere closes the card
-                var row = el.querySelector('.ev-place');
-                if (row && row._pm) setTimeout(function () { row._pm.open(true); }, 0);
+            if ((t = ev.target.closest('[data-open-place]'))) {          // the map, as large as the card (assets/place-map.js)
+                var now = E.byId(shown);
+                if (now && window.veroPlaceFull) veroPlaceFull({ host: el.closest('.ecal-sh-p') || el, from: t, place: now.place, radius: '24px 24px 0 0' });
                 return;
             }
             if ((t = ev.target.closest('[data-ppl]'))) { openPerson(+t.getAttribute('data-ppl')); return; }

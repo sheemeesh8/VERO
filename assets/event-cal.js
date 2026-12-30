@@ -52,6 +52,7 @@
     }
     function close() {
         if (!sheet.classList.contains('open') || sheet.classList.contains('closing')) return;
+        if (window.veroPlaceFull) veroPlaceFull.shut(true);
         var panel = sheet.querySelector('.ecal-sh-p'), hero = sheet.querySelector('.ev-hero'), mine = closing = {};
         var shut = function () { if (closing !== mine) return; closing = null; sheet.classList.remove('open', 'closing', 'cz'); sheet.setAttribute('aria-hidden', 'true'); };
         if (sheet.classList.contains('cz') && hero && veroZoom.close({ to: from, src: hero.firstChild.src, hero: hero, panel: panel }, shut)) sheet.classList.add('closing');
