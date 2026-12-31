@@ -13,6 +13,13 @@
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
+    // A link in the hero to the page itself (#…): the page comes up until the photo is passed.
+    document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('.hx-go a[href^="#"]'), hx = a && a.closest('.hx'); if (!hx) return;
+        e.preventDefault();
+        var head = document.querySelector('.page-header'), still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: Math.max(0, hx.getBoundingClientRect().bottom + window.scrollY - (head ? head.offsetHeight : 0)), behavior: still ? 'auto' : 'smooth' });
+    });
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var BACK = .3, WORDS = .13;            // how far the photo stays behind, and the words (of the hero's height)
     [].forEach.call(document.querySelectorAll('.hx'), function (hx) {

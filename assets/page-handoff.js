@@ -117,7 +117,7 @@
                 if (!w || w.content === 'none' || w.display === 'none' || !/gradient/.test(w.backgroundImage)) return;
                 var s = document.createElement('div');
                 s.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0';
-                s.style.backgroundImage = w.backgroundImage; s.style.mixBlendMode = w.mixBlendMode; o.appendChild(s);
+                s.style.backgroundImage = w.backgroundImage; s.style.backgroundBlendMode = w.backgroundBlendMode; s.style.mixBlendMode = w.mixBlendMode; o.appendChild(s);
                 s.animate([{ opacity: 0 }, { opacity: +w.opacity || 1 }], { duration: ms, easing: 'cubic-bezier(.32,0,.12,1)', fill: 'forwards' });
             },
             remove: function () { if (o.parentNode) o.parentNode.removeChild(o); }
