@@ -9,11 +9,11 @@
 (function () {
     'use strict';
     var KEY = 'vero_about_line', LINES = [
-        'A home for curation. Meticulous curation of rare fashion and art pieces \u2014 a respected stage for creators, for collectors and for pieces that carry a story. Curated for the timeless.',
+        'A home for curation. Meticulous curation of rare fashion and art pieces \u2014 a respected stage for creators, for collectors and for pieces that carry a story.',
         'Turning <span class="hx-nb">second-hand</span> culture into a safe premium experience, transparent and inspiring \u2014 uniting fashion and art under one roof of elegance and precision. A new lease of life for exceptional pieces.',
         'Meticulous curation, uncompromising reliability and a direct bond between seller and buyer. Every seller is verified, and every item is carefully chosen. A precise choice of what deserves to stay.',
         'Curation: a precise choice of what deserves to stay. Trust: verified sellers and direct communication. Timelessness: a style measured by its story. Sustainability: a new lease of life for exceptional pieces.',
-        'A community of taste built on transparency, integrity and mutual respect for aesthetics, for quality and a culture of sustainability. A respected stage for pieces that carry a story.'
+        'A community of taste built on transparency, integrity and mutual respect for aesthetics, for quality and a culture of sustainability. A respected stage for pieces with a story.'
     ];
     // The next part; with same = true, the one that was shown last (between the cart and the wishlist the cover stays as it is).
     window.veroAboutLine = function (same) {
