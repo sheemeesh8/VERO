@@ -40,15 +40,14 @@
     }
     function open(ds, k) {
         ensureSheet(); if (!dayView) return;
-        dayView.show(ds);
-        var b = k > 0 && sheet.querySelector('[data-pick="' + k + '"]'); if (b) b.click();      // the second event of that day
+        dayView.show(ds, k);                                                 // k: the second event of that day
         var panel = sheet.querySelector('.ecal-sh-p'), hero = sheet.querySelector('.ev-hero');
         from = tapped; tapped = null; closing = null;
         // From a card the photo zooms into the sheet's head (assets/card-zoom.js); otherwise the sheet slides up.
         sheet.classList.remove('closing', 'cz'); if (from && hero && window.veroZoom) sheet.classList.add('cz');
         sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
         panel.scrollTop = 0;
-        if (sheet.classList.contains('cz')) veroZoom.open({ from: from, src: hero.firstChild.src, hero: hero, panel: panel, radius: '22px', shade: true });
+        if (sheet.classList.contains('cz')) veroZoom.open({ from: from, src: hero.firstChild.src, hero: hero, panel: panel, radius: '22px' });
         if (hero) { hero.classList.remove('in'); hero.style.setProperty('--d', sheet.classList.contains('cz') ? '.74s' : '.3s'); void hero.offsetWidth; hero.classList.add('in'); }   // the words, in a fade, after the photo
     }
     function close() {
@@ -56,7 +55,7 @@
         if (window.veroPlaceFull) veroPlaceFull.shut(true);
         var panel = sheet.querySelector('.ecal-sh-p'), hero = sheet.querySelector('.ev-hero'), mine = closing = {};
         var shut = function () { if (closing !== mine) return; closing = null; sheet.classList.remove('open', 'closing', 'cz'); sheet.setAttribute('aria-hidden', 'true'); };
-        if (sheet.classList.contains('cz') && hero && veroZoom.close({ to: from, src: hero.firstChild.src, hero: hero, panel: panel, radius: '22px', shade: true }, shut)) sheet.classList.add('closing');
+        if (sheet.classList.contains('cz') && hero && veroZoom.close({ to: from, src: hero.firstChild.src, hero: hero, panel: panel, radius: '22px' }, shut)) sheet.classList.add('closing');
         else { sheet.classList.remove('cz'); shut(); }
         onClose.forEach(function (f) { f(); });
     }

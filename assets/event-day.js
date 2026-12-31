@@ -136,7 +136,7 @@
             var going = E.isGoing(e.id), n = E.goingCount(e), past = e.date < todayIso;
                         card.innerHTML =
                 // The photo with its words on it, as in the home page's popup (.evp: assets/card-zoom.css); the image comes first (event-cal.js).
-                '<div class="ev-hero evp' + (animate ? ' in' : '') + '"><img src="' + esc(E.pic(e)) + '" alt="">' +
+                '<div class="ev-hero evp' + (animate ? ' in' : '') + '"><img src="' + esc(E.pic(e)) + '" alt="" decoding="sync">' +
                     '<span class="evp-b"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + '</span></span>' +
                     (relDay(e.date) ? '<span class="evp-r">' + esc(relDay(e.date)) + '</span>' : '') +
                     '<div class="evp-w"><small>' + esc(t.name || e.type) + ' &middot; ' + (e.own ? 'hosted by you' : 'hosted by ' + esc(E.hostOf(e))) + '</small>' +
@@ -156,7 +156,7 @@
 
         // ---- The chosen day: its event; on a day without one, the space stays empty
         // but for a line saying so ----
-        function render() {
+        function render(now) {
             var evs = E.on(day), slot = q('.ev-slot'), none = el.querySelector(':scope > .ev-none'), lead = q('.cal-lead');
             lead.hidden = false;
             lead.textContent = relDay(day) || dayLabel(day);
@@ -179,7 +179,8 @@
             if (changed) {
                 shown = e.id;
                 clearTimeout(shopTimer);
-                shopTimer = setTimeout(function () { renderShop(e); renderPeople(e); }, 120);
+                var lists = function () { renderShop(e); renderPeople(e); };
+                if (now) lists(); else shopTimer = setTimeout(lists, 120);      // now: before the sheet opens, so that its height is final and the photo knows where to land
             }
         }
         q('.ev-ppl-rail').addEventListener('scroll', function () {
@@ -199,6 +200,6 @@
             if ((t = ev.target.closest('[data-going]'))) { var id = t.getAttribute('data-going'); E.setGoing(id, !E.isGoing(id)); render(); return; }
             if ((t = ev.target.closest('[data-ics]'))) { var x = E.byId(t.getAttribute('data-ics')); if (x) E.downloadIcs(x); }
         });
-        return { show: function (ds) { if (ds !== day) pick = 0; day = ds; render(); } };
+        return { show: function (ds, k) { pick = k > 0 ? k : 0; day = ds; render(true); } };   // k: which of the day's events
     };
 })();
