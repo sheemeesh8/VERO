@@ -29,7 +29,7 @@
         '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=2"><img src="assets/hero/cover-suit.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="hx-cap"><p class="hx-t">moravchick</p></div>' +
         '<div class="hx-photo hx-front" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide-front.webp?v=2"><img src="assets/hero/cover-suit-front.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
-        '<div class="hx-cap hx-foot"><p class="hx-d">A curated marketplace for <span class="hx-nb">pre-loved</span> fashion, art and pieces for the home, sold in person.</p>' +
+        '<div class="hx-cap hx-foot"><p class="hx-d">A curated marketplace for <span class="hx-nb">pre-loved</span> fashion, art and pieces for the home. Find a piece you love, chat with the seller, agree on a price and complete the sale in person, at a place and time that suits you both.</p>' +
             '<nav class="hx-go" aria-label="Where to"><a href="feed.html?mode=fashion">Clothing &rarr;</a><a href="feed.html?mode=art">Art &amp; Home &rarr;</a></nav></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
