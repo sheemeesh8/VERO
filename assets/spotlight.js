@@ -18,9 +18,6 @@
         ['#chatSearch', '.chat-controls', {}],
         ['.fa-search > #q', '.fa-search', {}],
         ['#storeSearch', '.search-pop', {}],
-        ['#pfxSearch', '.pfx-sbar', {}],
-        ['#evFind', '.ph-find', { header: true }],
-        ['#dnQ', '', {}],
         ['#cpLocInput', '', { header: true, noCuts: true }],
         ['.hm-search input', '.hm-search', {}]
     ];
@@ -204,6 +201,9 @@
     function update(f) {
         var focused = document.activeElement === f.input && shows(f.input);
         var q = f.input.value.trim();
+        // (a page's own search, assets/header-search.js: only its name in the row, and its finds in the page's own list)
+        var page = f.pill.classList.contains('hq-row') && document.documentElement.classList.contains('hq-page');
+        if (page) { if (open && open.f === f) close(true); f.say(f.input.placeholder); return; }
         if (focused && !q && !f.o.noCuts) openCuts(f);
         else if (focused && q && f.o.global) openHits(f);
         else if (open && open.f === f) close();
@@ -262,9 +262,6 @@
         }
         if (window.ResizeObserver) { var ro = new ResizeObserver(look); ro.observe(input); ro.observe(pill); }
         else look();
-        var fold = pill.closest('.dn-find');       // unfolded, not un-hidden
-        if (fold) new MutationObserver(function () { if (fold.classList.contains('on')) arrive(); else if (open && open.f === f) close(true); })
-            .observe(fold, { attributes: true, attributeFilter: ['class'] });
 
         input.addEventListener('focus', function () { place(); filled(); update(f); });
         input.addEventListener('input', function () { filled(); update(f); });
