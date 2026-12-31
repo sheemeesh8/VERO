@@ -22,6 +22,10 @@
     if (!wrap) return;
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter']];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // A little of About us (about-lines.js): the next part, or the same one between the cart and the wishlist.
+    var swap = false;
+    try { swap = !!sessionStorage.getItem('vero_lh_swap'); } catch (e) {}
+    var about = window.veroAboutLine ? window.veroAboutLine(swap) : 'A home for curation. Meticulous curation of rare fashion and art pieces \u2014 a respected stage for creators, for collectors and for pieces that carry a story. Curated for the timeless.';
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
     hero.setAttribute('data-fixed', '');   // its header is white
@@ -29,7 +33,7 @@
         '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=2"><img src="assets/hero/cover-suit.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="hx-cap"><p class="hx-t">moravchick</p></div>' +
         '<div class="hx-photo hx-front" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide-front.webp?v=2"><img src="assets/hero/cover-suit-front.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
-        '<div class="hx-cap hx-foot"><p class="hx-d">A curated marketplace for <span class="hx-nb">pre-loved</span> fashion, art and pieces for the home. Find a piece you love, chat with the seller, agree on a price and complete the sale in person, at a place and time that suits you both.</p>' +
+        '<div class="hx-cap hx-foot"><p class="hx-d">' + about + '</p>' +
             '<nav class="hx-go" aria-label="Where to"><a href="feed.html?mode=fashion">Clothing &rarr;</a><a href="feed.html?mode=art">Art &amp; Home &rarr;</a></nav></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
