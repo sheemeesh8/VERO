@@ -14,7 +14,7 @@
     /* ---- the shop's own pieces (vero_listings) ----
        A donated listing keeps its place there under status "donated", which takes it off sale;
        the free piece only points at it, so its photos are never kept twice. */
-    var SHOP = 'vero_listings', BASKET = 'vero_giveaway_basket';
+    var SHOP = 'vero_listings', BASKET = 'vero_giveaway_basket', BAGS = 'vero_giveaway_bags';
     function shop() { var l = read(SHOP, []); return Array.isArray(l) ? l.filter(Boolean) : []; }
     function shots(p) {
         var ph = p.photos || {}, out = Array.isArray(ph) ? ph.slice() : ['cover', 'detail', 'label', 'angle'].map(function (k) { return ph[k]; });
@@ -73,6 +73,23 @@
         return String(p.storeName || p.shopName || p.name || p.fullName || p.username || q.name || q.username || 'You').slice(0, 40);
     }
 
+    function bagList() { var l = read(BAGS, []); return Array.isArray(l) ? l : []; }
+    // The bag's pieces leave it together, each as `as` says (free in Donations, or in a charity's bag). How many went, 0 if there was no room.
+    function pack(as) {
+        var t = Date.now(), who = me(), b = basket(), old = raw();
+        var out = b.map(function (x, i) {
+            var g = Object.assign({}, x, { id: 'g' + t.toString(36) + i, at: t - i, giver: who }, as);
+            if (g.listingId) delete g.photos;
+            return g;
+        });
+        // Emptied first: its photos and the donated ones never need room at the same time.
+        var was = read(BASKET, []);
+        write(BASKET, []);
+        if (!write(KEY, out.concat(old))) { write(BASKET, was); return 0; }
+        if (!setStatus(b.map(function (x) { return x.listingId; }).filter(Boolean), 'active', 'donated')) { write(KEY, old); write(BASKET, was); return 0; }
+        return out.length;
+    }
+
     window.veroGiveaways = {
         mine: mine, me: me,
         // Everything still free on one side, the newest first.
@@ -98,7 +115,7 @@
             if (g && g.listingId) setStatus([g.listingId], 'donated', 'active');
             return true;
         },
-        /* ---- the donation basket ---- */
+        /* ---- the donation bag ---- */
         basket: basket,
         // What the shop has for sale, each marked if it is already in the basket.
         shop: function () {
@@ -119,20 +136,30 @@
             return off.then(function (x) { if (!keep(basket().concat(x))) throw new Error('full'); return x; });
         },
         take: function (id) { return keep(basket().filter(function (x) { return x.id !== id; })); },
-        // Everything in the basket becomes a free piece, and the shop's own come off sale.
-        donate: function (city, how) {
-            var t = Date.now(), who = me(), b = basket(), old = raw();
-            var out = b.map(function (x, i) {
-                var g = Object.assign({}, x, { id: 'g' + t.toString(36) + i, at: t - i, status: 'free', giver: who, city: city, how: how });
-                if (g.listingId) delete g.photos;
-                return g;
-            });
-            // Emptied first: its photos and the donated ones never need room at the same time.
-            var was = read(BASKET, []);
-            write(BASKET, []);
-            if (!write(KEY, out.concat(old))) { write(BASKET, was); return 0; }
-            if (!setStatus(b.map(function (x) { return x.listingId; }).filter(Boolean), 'active', 'donated')) { write(KEY, old); write(BASKET, was); return 0; }
-            return out.length;
+        // Everything in the bag becomes a free piece in Donations, and the shop's own come off sale.
+        donate: function (city, how) { return pack({ status: 'free', city: city, how: how }); },
+        /* ---- a bag for people in need, collected by a charity (vero_giveaway_bags) ----
+           Its pieces wait under status "bag": never listed in Donations, off sale. at: { city, street, phone, day, part } */
+        sendBag: function (at) {
+            var id = 'c' + Date.now().toString(36), l = bagList(), n = basket().length;
+            if (!n || !write(BAGS, [Object.assign({ id: id, at: Date.now(), n: n, status: 'waiting' }, at)].concat(l))) return 0;
+            var done = pack({ status: 'bag', bag: id, city: at.city, how: ['Charity'] });
+            if (!done) write(BAGS, l);
+            return done;
+        },
+        bags: function () { return bagList().filter(function (b) { return b.status === 'waiting'; }); },
+        // The bag was collected: its pieces are given. Called off: they go back into the bag, and the shop's own back on sale.
+        collected: function (id) {
+            return write(KEY, raw().map(function (g) { if (g.bag === id && g.status === 'bag') g.status = 'given'; return g; }))
+                && write(BAGS, bagList().map(function (b) { if (b.id === id) b.status = 'collected'; return b; }));
+        },
+        unpack: function (id) {
+            var old = raw(), its = old.filter(function (g) { return g.bag === id && g.status === 'bag'; }), was = read(BASKET, []);
+            if (!write(KEY, old.filter(function (g) { return its.indexOf(g) < 0; }))) return false;
+            var back = its.map(function (g) { if (g.listingId) return { id: 'b' + g.listingId, listingId: g.listingId }; var x = Object.assign({}, g); ['status', 'bag', 'giver', 'city', 'how', 'at'].forEach(function (k) { delete x[k]; }); x.id = 'n' + g.id; return x; });
+            if (!write(BASKET, (Array.isArray(was) ? was : []).concat(back))) { write(KEY, old); return false; }
+            setStatus(its.map(function (g) { return g.listingId; }).filter(Boolean), 'donated', 'active');
+            return write(BAGS, bagList().filter(function (b) { return b.id !== id; }));
         },
         asked: function (id) { return !!(read(ASK, {}) || {})[id]; },
         // Ask for a piece: a message in the giver's conversation (chats.html).
