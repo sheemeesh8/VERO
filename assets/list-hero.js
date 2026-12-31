@@ -26,9 +26,9 @@
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
     hero.setAttribute('data-fixed', ''); hero.setAttribute('data-head', 'dark');   // the header lies on the pale wall
     hero.innerHTML =
-        '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=1"><img src="assets/hero/cover-suit.webp?v=1" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
+        '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=2"><img src="assets/hero/cover-suit.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="hx-cap"><p class="hx-t">moravchick</p></div>' +
-        '<div class="hx-photo hx-front" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide-front.webp?v=1"><img src="assets/hero/cover-suit-front.webp?v=1" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
+        '<div class="hx-photo hx-front" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide-front.webp?v=2"><img src="assets/hero/cover-suit-front.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
