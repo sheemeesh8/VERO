@@ -6,8 +6,8 @@
    has it, so nothing trails behind the finger; elsewhere it follows the
    scroll event. Off under reduced motion.
 
-     The photo:  .hx-zoom (a frame around the page's photos), .hm-pic
-                 (home), .lh-film (cart, wishlist). A shop's cover is the
+     The photo:  .hx-zoom (a frame around the page's photos), .hx-photo
+                 (home, cart, wishlist: the photo and its front layer). A shop's cover is the
                  hero's own background: it gets a frame here.
      <script src="assets/hero-zoom.js"></script>   (end of body, after the hero is built)
 ------------------------------------------------------------------ */
@@ -16,7 +16,7 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var BACK = .3, WORDS = .13;            // how far the photo stays behind, and the words (of the hero's height)
     [].forEach.call(document.querySelectorAll('.hx'), function (hx) {
-        var pics = [].slice.call(hx.querySelectorAll('.hx-zoom, .hm-pic, .lh-film')), cap = hx.querySelector('.hx-cap');
+        var pics = [].slice.call(hx.querySelectorAll('.hx-zoom, .hx-photo')), caps = [].slice.call(hx.querySelectorAll('.hx-cap'));
         if (!pics.length) {
             var z = document.createElement('div'); z.className = 'hx-zoom is-cover'; z.setAttribute('aria-hidden', 'true');
             hx.insertBefore(z, hx.firstChild); pics = [z];
@@ -27,7 +27,7 @@
         if (!fr && 'ViewTimeline' in window) {
             var opt = { timeline: new ViewTimeline({ subject: hx, axis: 'block' }), rangeStart: 'exit 0%', rangeEnd: 'exit 100%', fill: 'both', easing: 'linear' };
             pics.forEach(function (p) { p.animate({ translate: ['0 0', '0 ' + BACK * 100 + '%'] }, opt); });
-            if (cap) cap.animate({ translate: ['0 0', '0 ' + WORDS * 100 + 'svh'] }, opt);
+            caps.forEach(function (c) { c.animate({ translate: ['0 0', '0 ' + WORDS * 100 + 'svh'] }, opt); });
             return;
         }
         var wait = 0;
@@ -35,7 +35,7 @@
             wait = 0;
             var h = hx.offsetHeight || 1, t = Math.max(0, Math.min(1, (fr ? -fr.getBoundingClientRect().top : window.scrollY) / h));
             pics.forEach(function (p) { p.style.translate = '0 ' + (BACK * h * t).toFixed(1) + 'px'; });
-            if (cap) cap.style.translate = '0 ' + (WORDS * h * t).toFixed(1) + 'px';
+            caps.forEach(function (c) { c.style.translate = '0 ' + (WORDS * h * t).toFixed(1) + 'px'; });
         }
         (fr ? fr.ownerDocument : window).addEventListener('scroll', function () { if (!wait) wait = requestAnimationFrame(move); }, { passive: true, capture: !!fr });
         move();

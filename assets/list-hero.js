@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
-   It is the home page's own (assets/hero-caption.css, hx-home): the film,
-   and on it the greeting, the logo, the slogan and the menu (the name: assets/hero-hello.js). In the strip under it, where the home page has its bar, stands the
+   It is the home page's own (assets/hero-caption.css, hx-home): the cover,
+   with the greeting (the name: assets/hero-hello.js), the logo, the slogan, the season and the menu. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -21,18 +21,17 @@
     var wrap = document.querySelector('.wrap');
     if (!wrap) return;
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter']];
-    // The home page's film (feed.html, hm-hero-suit): the film, its first frame, the part of it to keep.
     var art = true;   // the shop the home page was left in: its new arrivals
     try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
-    var FILM = ['assets/hero/hero-art-swans.mp4?v=1', 'assets/hero/hero-art-swans-poster.jpg?v=1', 'center'];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
-    hero.setAttribute('data-fixed', '');   // a dark film: a white header
+    hero.setAttribute('data-fixed', ''); hero.setAttribute('data-head', 'dark');   // the header lies on the sky
     hero.innerHTML =
-        '<div class="lh-film" aria-hidden="true" style="background-image:url(\'' + FILM[1] + '\');--at:' + FILM[2] + '">' +
-            (still ? '' : '<video src="' + FILM[0] + '" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>') + '</div>' +
-        '<div class="hx-cap"><p class="hx-hey">Hey <bdi data-hello>there</bdi>,</p><p class="hx-wel">Welcome to</p><p class="hx-t">moravchick</p><p class="hx-d">Straight fashion</p>' +
+        '<div class="hx-photo" aria-hidden="true"><img src="assets/hero/cat-winter.jpg?v=1" alt="" width="1057" height="1536" fetchpriority="high"></div>' +
+        '<div class="hx-cap hx-mast"><p class="hx-hey">Hey <bdi data-hello>there</bdi>, welcome to</p><p class="hx-t">moravchick</p><p class="hx-d">Straight fashion</p></div>' +
+        '<div class="hx-photo hx-front" aria-hidden="true"><img src="assets/hero/cat-winter-front.webp?v=1" alt="" width="1057" height="1536" fetchpriority="high"></div>' +
+        '<div class="hx-cap"><p class="hx-name"><a href="category.html?cat=autumn">Winter</a></p><p class="hx-d">Heavy knits, wool coats and deep, quiet tones.</p>' +
             '<nav class="hx-menu" aria-label="Where to"><a href="feed.html?mode=fashion">Clothing</a><a href="feed.html?mode=art">Art &amp; Home</a>' +
             '<a href="category.html?cat=' + (art ? 'art-new' : 'new') + '">New in</a><a href="events.html">Events</a><a href="feed.html#magazine">Magazine</a></nav></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
@@ -49,31 +48,13 @@
     var fl = row.querySelector('.lh-links a[href="#filter"]');
     if (fl) fl.addEventListener('click', function (e) { e.preventDefault(); if (window.openFilters) window.openFilters(); });
     document.documentElement.classList.add('has-lh');
-    // The film plays only while the hero is on the screen.
-    var film = hero.querySelector('video');
-    if (film) (function () {
-        var inView = false;
-        film.muted = film.defaultMuted = true;
-        film.addEventListener('playing', function () { if (!film.seeking) film.classList.add('on'); });
-        film.addEventListener('seeked', function () { film.classList.add('on'); });
-        function sync() { if (!inView || document.hidden) { film.pause(); return; } var p = film.play(); if (p && p.catch) p.catch(function () {}); }
-        if ('IntersectionObserver' in window) new IntersectionObserver(function (en) { inView = en[en.length - 1].isIntersecting; sync(); }, { threshold: 0.02 }).observe(hero);
-        else { inView = true; sync(); }
-        document.addEventListener('visibilitychange', sync);
-    })();
     // At the top the strip under the hero is the switch's; the floating bar comes in as the page starts to move.
     function top() { document.documentElement.classList.toggle('lh-at-top', window.scrollY < 60); }
     addEventListener('scroll', top, { passive: true }); top();
-    // Cart / Wishlist: the hero is the same on both, so it stays as it is: the words are there at once and
-    // the film goes on from where it was, over the frame it was left on; only the line under the two names slides across.
+    // Cart / Wishlist: the hero is the same on both, so it stays as it is: the words are there at once;
+    // only the line under the two names slides across.
     try {
-        var from = JSON.parse(sessionStorage.getItem('vero_lh_swap') || 'null');
-        if (from) {
-            sessionStorage.removeItem('vero_lh_swap');
-            hero.classList.add('lh-same');
-            if (from.pic) hero.querySelector('.lh-film').style.backgroundImage = 'url(' + from.pic + ')';
-            if (film && from.t) film.addEventListener('loadedmetadata', function () { film.currentTime = from.t; }, { once: true });
-        }
+        if (sessionStorage.getItem('vero_lh_swap')) { sessionStorage.removeItem('vero_lh_swap'); hero.classList.add('lh-same'); }
     } catch (e) {}
     [].forEach.call(row.querySelectorAll('.lh-modes a:not(.on)'), function (a) {
         a.addEventListener('click', function (e) {
@@ -86,15 +67,7 @@
             }
             row.classList.add('lh-out');
             setTimeout(function () {
-                var keep = { t: 0, pic: '' };
-                try {
-                    if (film && film.classList.contains('on')) {
-                        var c = document.createElement('canvas'), k = Math.min(1, 1000 / film.videoHeight);
-                        c.width = film.videoWidth * k; c.height = film.videoHeight * k; c.getContext('2d').drawImage(film, 0, 0, c.width, c.height);
-                        keep = { t: film.currentTime, pic: c.toDataURL('image/jpeg', .8) };
-                    }
-                    sessionStorage.setItem('vero_lh_swap', JSON.stringify(keep));
-                } catch (x) {}
+                try { sessionStorage.setItem('vero_lh_swap', '1'); } catch (x) {}
                 location.href = a.getAttribute('href');
             }, 420);
         });
