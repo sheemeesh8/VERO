@@ -7,7 +7,7 @@
    scroll event. Off under reduced motion.
 
      The photo:  .hx-zoom (a frame around the page's photos), .hx-photo
-                 (home, cart, wishlist: the photo and its front layer). A shop's cover is the
+                 (home, cart, wishlist). A shop's cover is the
                  hero's own background: it gets a frame here.
      <script src="assets/hero-zoom.js"></script>   (end of body, after the hero is built)
 ------------------------------------------------------------------ */

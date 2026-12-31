@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-home): the cover,
-   with the greeting (the name: assets/hero-hello.js), the logo, the slogan, the season and the menu. In the strip under it, where the home page has its bar, stands the
+   with the greeting (the name: assets/hero-hello.js), the logo, the slogan and the menu. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -26,12 +26,11 @@
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
-    hero.setAttribute('data-fixed', ''); hero.setAttribute('data-head', 'dark');   // the header lies on the sky
+    hero.setAttribute('data-fixed', ''); hero.setAttribute('data-head', 'dark');   // the header lies on the pale wall
     hero.innerHTML =
-        '<div class="hx-photo" aria-hidden="true"><img src="assets/hero/cat-winter.jpg?v=1" alt="" width="1057" height="1536" fetchpriority="high"></div>' +
+        '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=1"><img src="assets/hero/cover-suit.webp?v=1" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="hx-cap hx-mast"><p class="hx-hey">Hey <bdi data-hello>there</bdi>, welcome to</p><p class="hx-t">moravchick</p><p class="hx-d">Straight fashion</p></div>' +
-        '<div class="hx-photo hx-front" aria-hidden="true"><img src="assets/hero/cat-winter-front.webp?v=1" alt="" width="1057" height="1536" fetchpriority="high"></div>' +
-        '<div class="hx-cap"><p class="hx-name"><a href="category.html?cat=autumn">Winter</a></p><p class="hx-d">Heavy knits, wool coats and deep, quiet tones.</p>' +
+        '<div class="hx-cap">' +
             '<nav class="hx-menu" aria-label="Where to"><a href="feed.html?mode=fashion">Clothing</a><a href="feed.html?mode=art">Art &amp; Home</a>' +
             '<a href="category.html?cat=' + (art ? 'art-new' : 'new') + '">New in</a><a href="events.html">Events</a><a href="feed.html#magazine">Magazine</a></nav></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
