@@ -42,10 +42,22 @@
         try { m = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
         if (before && before.k === k && toolbar(before.h - ih)) { m = { k: k, h: ih }; try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} }
         before = { k: k, h: ih };
-        return m && m.k === k && toolbar(ih - m.h) ? m.h : ih;
+        return m && m.k === k && toolbar(ih - m.h) && m.h > sh * .86 ? m.h : ih;      // (a size far under the screen's was something else, not the bars)
     }
 
+    // A browser tab, and this page in the app's frame that fills it: the frame is as tall as the screen with the browser's
+    // bar on it. The heroes are measured by the screen without the bar (assets/hero-caption.css): only the tab knows it.
+    function whole() {
+        if (!framed || isApp) return;
+        try {
+            var P = window.parent, d = P.document.createElement('div'), s, l;
+            d.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none'; P.document.documentElement.appendChild(d); s = d.offsetHeight;
+            d.style.height = '100lvh'; l = d.offsetHeight; d.remove();
+            if (l > s && Math.abs(window.innerWidth - P.innerWidth) < 2 && Math.abs(window.innerHeight - s) < 4) root.style.setProperty('--hx-lvh', l + 'px'); else root.style.removeProperty('--hx-lvh');
+        } catch (e) {}
+    }
     function measure() {
+        whole();
         var ih = window.innerHeight || root.clientHeight, iw = window.innerWidth || root.clientWidth;
         var sh = Math.max(window.screen && screen.height || 0, window.screen && screen.width || 0);
         var vv = window.visualViewport, vvh = vv && Math.abs(vv.scale - 1) < .01 ? vv.height : ih, top = 0, bot = 0, h = 0;
