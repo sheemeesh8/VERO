@@ -20,16 +20,16 @@
     'use strict';
     // Clothing: the genders, the collection, the magazine, Donations, then one slide of four rows (a page on each).
     var PAGES_FASHION = [
-        { t: 'Women', e: 'For her', d: 'Timeless elegance and modern style.', img: 'assets/hero/cat-women.jpg?v=1', url: 'category.html?cat=women' },
-        { t: 'Men', e: 'For him', d: 'Tailoring, denim and outerwear.', img: 'assets/hero/cat-men.jpg?v=1', url: 'category.html?cat=men' },
-        { t: 'Unisex', e: 'For everyone', d: 'Easy shapes in quiet colours, made to be shared.', img: 'assets/hero/cat-unisex.jpg?v=1', url: 'category.html?cat=unisex' },
-        { t: 'Kids', e: 'For the little ones', d: 'Soft, sturdy and ready to play.', img: 'assets/hero/cat-kids.jpg?v=1', url: 'category.html?cat=kids' },
+        { t: 'Women', e: 'For her', d: 'Timeless elegance and modern style.', img: 'assets/hero/slide-gender-women.jpg?v=2', url: 'category.html?cat=women' },
+        { t: 'Men', e: 'For him', d: 'Tailoring, denim and outerwear.', img: 'assets/hero/slide-gender-men.jpg?v=2', url: 'category.html?cat=men' },
+        { t: 'Unisex', e: 'For everyone', d: 'Easy shapes in quiet colours, made to be shared.', img: 'assets/hero/slide-gender-unisex.jpg?v=2', url: 'category.html?cat=unisex' },
+        { t: 'Kids', e: 'For the little ones', d: 'Soft, sturdy and ready to play.', img: 'assets/hero/slide-gender-kids.jpg?v=2', url: 'category.html?cat=kids' },
         { t: 'Winter', e: 'The season', d: 'Heavy knits, wool coats and deep, quiet tones.', img: 'assets/hero/cat-winter.jpg?v=1', url: 'category.html?cat=autumn' },
         { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and the pieces behind them.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
         { t: 'Donations', e: 'Free to a good home', d: 'Good clothes, given away for free.', img: 'assets/hero/slide-fashion-donations.jpg?v=2', url: 'donations.html?side=fashion' },
         { t: 'Explore', e: 'In the shop', img: 'bars', url: 'category.html?cat=sale', bars: [
             { t: 'Sale', e: 'Up to 50% off', d: 'Marked-down pieces across the shop.', img: 'assets/hero/cat-sale.jpg?v=1', url: 'category.html?cat=sale' },
-            { t: 'New Arrivals', e: 'Just in', d: 'The latest pieces from our sellers.', img: 'assets/hero/cat-new.jpg?v=1', url: 'category.html?cat=new' },
+            { t: 'New Arrivals', e: 'Just in', d: 'The latest pieces from our sellers.', img: 'assets/hero/look-rack.webp?v=1', url: 'category.html?cat=new' },
             { t: 'Magazine', e: 'Editorial', d: 'Stories, shoots and their pieces.', img: 'assets/hero/slide-fashion-magazine.jpg?v=3', url: 'category.html?cat=magazine&side=fashion' },
             { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-fashion-plans.jpg', url: 'plans.html', dme: true }
         ] }
@@ -346,14 +346,12 @@
             [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
-        // What is written on the photo clears over it while it flies out, and comes back once it is home.
-        function ghost(c) {
-            if (c.words.hidden) return;
-            var g = c.words.cloneNode(true), r = c.el.getBoundingClientRect();
-            g.setAttribute('aria-hidden', 'true');
-            g.style.cssText = 'position:fixed;inset:auto;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;z-index:2147483201;box-sizing:border-box';
-            document.documentElement.appendChild(g);
-            g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease', fill: 'forwards' }).onfinish = function () { g.remove(); };
+        // The fade on the photo's foot, with its line: down and out of the card before the photo opens, and up again once it is home.
+        var FADE = 340, DOWN = '0 46%';
+        function sink(c, back) {
+            if (c.words.hidden) return null;
+            var f = [{ translate: '0 0' }, { translate: DOWN }];
+            return c.words.animate(back ? f.reverse() : f, { duration: back ? 520 : FADE, easing: back ? 'cubic-bezier(.16,.84,.24,1)' : 'cubic-bezier(.45,0,.4,1)', fill: back ? 'none' : 'forwards' });
         }
         var moved = [], live = null;
         function open(i) {
@@ -361,15 +359,16 @@
             var c = cards[i], p = PAGES[i], u = dest(p);
             if (!FLY || reduce || !c.img.naturalWidth) { keepPlace(i); location.href = u; return; }
             prepare(i); opening = true;
-            var k = pre; pre = null;
-            Promise.race([k.ok, wait(160)]).then(function () {
+            var k = pre, down = sink(c); pre = null;
+            moved = down ? [down] : [];
+            document.documentElement.classList.add('pgs-opening');
+            Promise.all([Promise.race([k.ok, wait(FADE)]), wait(down ? FADE : 0)]).then(function () {
+                if (!opening) return;
                 var L = live = k.L; L.set(flight(c, p).at);
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
                 document.documentElement.appendChild(L.el);
-                ghost(c);
                 c.el.classList.add('gone');
-                document.documentElement.classList.add('pgs-opening');
-                moved = aside(i, false);
+                moved = moved.concat(aside(i, false));
                 keepPlace(i);
                 // The page starts loading at once in the app (behind this one); in a browser, as the photo lands.
                 FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: DIVE });
@@ -409,7 +408,7 @@
                 if (live !== L) return;
                 hold.forEach(function (a) { a.play(); });
                 L.to(flight(c, PAGES[i]).at, HOME, [.4, 0, .1, 1], function () {
-                    c.el.classList.remove('gone'); c.words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease' });
+                    c.el.classList.remove('gone'); sink(c, true);
                     requestAnimationFrame(function () { requestAnimationFrame(function () { L.remove(); if (live === L) live = null; opening = false; frame(); }); });
                 });
             });

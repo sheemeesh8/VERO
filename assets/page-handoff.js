@@ -116,7 +116,8 @@
                 var w = place && getComputedStyle(place, '::after');
                 if (!w || w.content === 'none' || w.display === 'none' || !/gradient/.test(w.backgroundImage)) return;
                 var s = document.createElement('div');
-                s.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;opacity:0';
+                var ph = place.offsetHeight || S[3];                         // (the layer is pressed to the place's height as it lands: the shade is stretched by as much, to lie there as the place's own)
+                s.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:' + ph + 'px;opacity:0;transform-origin:0 0;transform:scaleY(' + (S[3] / ph).toFixed(6) + ')';
                 s.style.backgroundImage = w.backgroundImage; s.style.backgroundBlendMode = w.backgroundBlendMode; s.style.mixBlendMode = w.mixBlendMode; o.appendChild(s);
                 s.animate([{ opacity: 0 }, { opacity: +w.opacity || 1 }], { duration: ms, easing: 'cubic-bezier(.32,0,.12,1)', fill: 'forwards' });
             },
@@ -212,7 +213,7 @@
             box.insertBefore(L.el, box.querySelector('.cat-hero-copy')); L.el.style.zIndex = 1;
             L.shade(box, RISE * .8);
             end();
-            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 150); }   // (a category's photo has the whole screen: only its words come up)
+            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 150); }
             rise(words, 40, 170, true);
             var head = document.querySelector('.page-header, #siteHeader');
             if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 200, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
