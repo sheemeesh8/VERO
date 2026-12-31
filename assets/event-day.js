@@ -135,12 +135,13 @@
             var card = q('.ev-card'), d = E.parse(e.date), t = E.TYPES[e.type] || {};
             var going = E.isGoing(e.id), n = E.goingCount(e), past = e.date < todayIso;
                         card.innerHTML =
-                '<div class="ev-hero"><img src="' + esc(E.pic(e)) + '" alt=""></div>' +
-                // The day as one big circle, as the event days in the strip above.
-                '<div class="ev-day"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + ' · ' + E.DOW[d.getDay()] + '</span></div>' +
-                '<div class="ev-k">' + esc(t.name || e.type) + (relDay(e.date) ? ' · ' + esc(relDay(e.date)) : '') + '</div>' +
-                '<h2 class="ev-title"><a href="event.html?id=' + encodeURIComponent(e.id) + '">' + esc(e.title) + '</a></h2>' +
-                '<div class="ev-meta">' + (e.time ? esc(e.time) : 'All day') + (e.place ? ' · ' + esc(e.place) : '') + '</div>' +
+                // The photo with its words on it, as in the home page's popup (.evp: assets/card-zoom.css); the image comes first (event-cal.js).
+                '<div class="ev-hero evp' + (animate ? ' in' : '') + '"><img src="' + esc(E.pic(e)) + '" alt="">' +
+                    '<span class="evp-b"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + '</span></span>' +
+                    (relDay(e.date) ? '<span class="evp-r">' + esc(relDay(e.date)) + '</span>' : '') +
+                    '<div class="evp-w"><small>' + esc(t.name || e.type) + ' &middot; ' + (e.own ? 'hosted by you' : 'hosted by ' + esc(E.hostOf(e))) + '</small>' +
+                        '<h3><a href="event.html?id=' + encodeURIComponent(e.id) + '">' + esc(e.title) + '</a></h3>' +
+                        '<p>' + (e.time ? esc(e.time) : 'All day') + (e.place ? ' &middot; ' + esc(e.place) : '') + '</p></div></div>' +
                 (e.blurb ? '<p class="ev-blurb">' + esc(e.blurb) + '</p>' : '') +
                 '<p class="ev-going"><b>' + n + '</b> going' + (going ? ' · including you' : e.own ? ' · your event' : '') + '</p>' +
                 // The actions as circles too, a word under each.
@@ -165,6 +166,7 @@
                 return;
             }
             none.hidden = true; slot.hidden = false;
+            lead.hidden = evs.length === 1;                               // (the photo says how soon)
             if (evs.length > 1) lead.textContent += ' · ' + evs.length + ' events';
             if (pick >= evs.length) pick = 0;
             var e = evs[pick], pk = q('.ev-pick');

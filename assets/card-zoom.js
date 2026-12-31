@@ -32,6 +32,9 @@
     }
     function gone(g, wait) { g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: wait, fill: 'forwards' }).onfinish = function () { g.remove(); if (live === g) live = null; }; }
 
+    // Back in its card, the words on the photo come up in a fade.
+    function words(card) { var w = card.querySelector('.pgs-d'); if (w) w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: 120, easing: 'ease', fill: 'backwards' }); }
+
     window.veroZoom = {
         open: function (o) {
             if (!can(o)) return false;
@@ -57,7 +60,7 @@
             g.firstChild.animate([{ transform: 'none' }, { transform: 'scale(1.2) translateY(-3%)', offset: .5 }, { transform: 'none' }], { duration: 540, easing: 'ease-in-out' });
             g.firstChild.animate([{ objectPosition: HEAD }, { objectPosition: cut(back) }], { duration: 540, easing: FLY, fill: 'forwards' });
             var fade = o.panel.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 48px' }], { duration: 300, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
-            g.animate([box(from, radius), box(to, ROUND)], { duration: 540, easing: FLY, fill: 'forwards' }).onfinish = function () { done(); fade.cancel(); o.hero.style.visibility = ''; if (back) back.style.visibility = ''; gone(g, 0); };
+            g.animate([box(from, radius), box(to, ROUND)], { duration: 540, easing: FLY, fill: 'forwards' }).onfinish = function () { done(); fade.cancel(); o.hero.style.visibility = ''; if (back) { back.style.visibility = ''; words(back); } gone(g, 0); };
             return true;
         }
     };

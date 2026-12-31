@@ -48,14 +48,15 @@
         sheet.classList.remove('closing', 'cz'); if (from && hero && window.veroZoom) sheet.classList.add('cz');
         sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false');
         panel.scrollTop = 0;
-        if (sheet.classList.contains('cz')) veroZoom.open({ from: from, src: hero.firstChild.src, hero: hero, panel: panel });
+        if (sheet.classList.contains('cz')) veroZoom.open({ from: from, src: hero.firstChild.src, hero: hero, panel: panel, radius: '22px', shade: true });
+        if (hero) { hero.classList.remove('in'); hero.style.setProperty('--d', sheet.classList.contains('cz') ? '.74s' : '.3s'); void hero.offsetWidth; hero.classList.add('in'); }   // the words, in a fade, after the photo
     }
     function close() {
         if (!sheet.classList.contains('open') || sheet.classList.contains('closing')) return;
         if (window.veroPlaceFull) veroPlaceFull.shut(true);
         var panel = sheet.querySelector('.ecal-sh-p'), hero = sheet.querySelector('.ev-hero'), mine = closing = {};
         var shut = function () { if (closing !== mine) return; closing = null; sheet.classList.remove('open', 'closing', 'cz'); sheet.setAttribute('aria-hidden', 'true'); };
-        if (sheet.classList.contains('cz') && hero && veroZoom.close({ to: from, src: hero.firstChild.src, hero: hero, panel: panel }, shut)) sheet.classList.add('closing');
+        if (sheet.classList.contains('cz') && hero && veroZoom.close({ to: from, src: hero.firstChild.src, hero: hero, panel: panel, radius: '22px', shade: true }, shut)) sheet.classList.add('closing');
         else { sheet.classList.remove('cz'); shut(); }
         onClose.forEach(function (f) { f(); });
     }
@@ -123,6 +124,10 @@
         }
 
         // ---- The event cards ----
+        // The first time the cards are seen, the words on them come up in a fade, line by line, after the photos.
+        function fadeWords() {
+            items.forEach(function (c) { [].forEach.call(c.words.children, function (w, i) { if (w.animate) w.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1100, delay: 700 + i * 160, easing: 'ease', fill: 'backwards' }); }); });
+        }
         var made = {}, items = [], anims = [], warm = false, drawnKey = '';
         function write(c, e) {
             var d = E.parse(e.date);
@@ -271,7 +276,7 @@
         // The photos are fetched when the calendar is a couple of screens away; the cards rise in the first time they are seen.
         if ('IntersectionObserver' in window) {
             var far = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) { far.disconnect(); warm = true; load(); } }, { rootMargin: '1600px 0px' }); far.observe(el);
-            if (!reduce && !window.__veroReturn) { var io = new IntersectionObserver(function (es) { if (!es.some(function (e) { return e.isIntersecting; })) return; io.disconnect(); S.rise(items, front()); }, { threshold: .22 }); io.observe(rail); }
+            if (!reduce && !window.__veroReturn) { var io = new IntersectionObserver(function (es) { if (!es.some(function (e) { return e.isIntersecting; })) return; io.disconnect(); S.rise(items, front()); fadeWords(); }, { threshold: .22 }); io.observe(rail); }
         } else { warm = true; load(); }
         return {
             select: select,
