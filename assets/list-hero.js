@@ -24,7 +24,7 @@
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
-    hero.setAttribute('data-fixed', ''); hero.setAttribute('data-head', 'dark');   // the header lies on the pale wall
+    hero.setAttribute('data-fixed', '');   // its header is white
     hero.innerHTML =
         '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=2"><img src="assets/hero/cover-suit.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="hx-cap"><p class="hx-t">moravchick</p></div>' +
