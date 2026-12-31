@@ -320,8 +320,8 @@
 
         // ---- Opening ------------------------------------------------------------------------
         function center(i) { return CX[i] - RW / 2; }
-        function flight(c, p) {                                                     // where the card and its photo are now
-            var ar = c.img.naturalWidth ? c.img.naturalWidth / c.img.naturalHeight : .5625;
+        function flight(c, p, ar0) {                                                // where the card and its photo are now
+            var ar = ar0 ? ar0 : c.img.naturalWidth ? c.img.naturalWidth / c.img.naturalHeight : .5625;
             var b = FLY.rect(c.el), rad = parseFloat(getComputedStyle(c.el).borderTopLeftRadius) || 0;     // (its corners too, at the size it is seen)
             return { ar: ar, at: { box: b, pic: FLY.picOf(c.img, ar), r: rad * b[2] / (c.el.offsetWidth || b[2]) } };
         }
@@ -335,16 +335,28 @@
         }
         rail.addEventListener('pointerdown', function (e) { var c = e.target.closest('.pgs-c'); if (c && +c.dataset.i === cur && !opening) prepare(cur); }, { passive: true });
         function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-        // The others step aside and the words go; the same the other way round when the photo comes home.
-        function aside(i, back) {
-            var out = [];
-            cards.forEach(function (c, k) {
-                if (k === i || Math.abs(k - i) > 2) return;
-                var f = [{ translate: '0 0', opacity: 1 }, { translate: (k < i ? -34 : 34) + 'vw 0', opacity: 0 }]; f[0].opacity = getComputedStyle(c.el).opacity;
-                out.push(c.el.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW * .8, easing: back ? 'cubic-bezier(.2,.7,.2,1)' : 'cubic-bezier(.5,0,.2,1)', fill: back ? 'none' : 'forwards' }));
-            });
+        // The way in is a camera's: the whole slider comes nearer as one picture until its photo fills the screen. The slides
+        // beside keep their places and their gaps to it, and leave the screen by its edges. The way home is the same, backwards.
+        var IN = [.5, 0, .1, 1], OUT = [.4, 0, .1, 1];
+        // Where a box of the slider (r) lies once the photo at a lies at b.
+        function nearer(a, b, r) { var z = b[2] / a[2]; return [b[0] + (r[0] - a[0]) * z, b[1] + (r[1] - a[1]) * z, r[2] * z, r[3] * z]; }
+        function dolly(at, pic, back) {
+            var out = [], r = FLY.rect(rail), t = nearer(at.pic, pic, r);
+            var f = [{ transform: 'translate(0px,0px) scale(1)' }, { transform: 'translate(' + (t[0] - r[0]).toFixed(3) + 'px,' + (t[1] - r[1]).toFixed(3) + 'px) scale(' + (t[2] / r[2]).toFixed(6) + ')' }];
+            el.classList.add('pgs-zoom');
+            out.push(rail.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW, easing: 'cubic-bezier(' + (back ? OUT : IN).join(',') + ')', fill: 'both' }));
+            // the words over and under it go
             [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
+        }
+        // How far into the photo: DIVE, or a little further where the card's own sides would else stop short of the screen's.
+        function depth(at, L) { return Math.max(DIVE, Math.min(1.24, L.S[2] / at.box[2] * at.pic[2] / L.full(1).pic[2] * 1.02)); }
+        // The card's frame once the photo fills the screen S: as much nearer as the photo, and opened to the screen where that would fall short of it.
+        function opened(at, full) {
+            var S = full.box, b = nearer(at.pic, full.pic, at.box), r = at.r * full.pic[2] / at.pic[2];
+            var x = Math.min(b[0], S[0]), y = Math.min(b[1], S[1]), x2 = Math.max(b[0] + b[2], S[0] + S[2]), y2 = Math.max(b[1] + b[3], S[1] + S[3]);
+            var away = Math.min(S[0] - x, x2 - S[0] - S[2]) >= r || Math.min(S[1] - y, y2 - S[1] - S[3]) >= r;     // (its corners are off the screen)
+            return { box: [x, y, x2 - x, y2 - y], pic: full.pic, r: away ? r : 0 };
         }
         // The fade on the photo's foot, with its line: it goes down out of the photo while the photo opens, and comes up again while it flies home.
         function veil(c, back) {
@@ -364,15 +376,15 @@
             document.documentElement.classList.add('pgs-opening');
             Promise.race([k.ok, wait(160)]).then(function () {
                 if (!opening) return;
-                var L = live = k.L; L.set(flight(c, p).at);
+                var L = live = k.L, at = flight(c, p).at, z = depth(at, L), full = L.full(z); L.set(at);
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
                 document.documentElement.appendChild(L.el);
                 c.el.classList.add('gone');
-                moved = aside(i, false);
+                moved = dolly(at, full.pic, false);
                 keepPlace(i);
                 // The page starts loading at once in the app (behind this one); in a browser, as the photo lands.
-                FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: DIVE });
-                L.to(L.full(DIVE), GROW, [.5, 0, .1, 1], null, 0, veil(c));
+                FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: z });
+                L.to(opened(at, full), GROW, IN, null, 0, veil(c), true);
                 if (framed) requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { location.href = u; }, 30); }); }); else setTimeout(function () { leave(p, u); }, GROW - 30);
                 setTimeout(function () { if (opening && live === L && document.visibilityState === 'visible') reset(); }, 14000);    // the page never came (no network): the slider is back
             });
@@ -385,7 +397,7 @@
             moved.forEach(function (a) { a.cancel(); }); moved = [];
             if (live) { live.remove(); live = null; }
             cards.forEach(function (c) { c.el.classList.remove('gone'); });
-            document.documentElement.classList.remove('pgs-opening');
+            document.documentElement.classList.remove('pgs-opening'); el.classList.remove('pgs-zoom');
             geo(); frame();
         }
 
@@ -402,15 +414,21 @@
             live = L; opening = true;
             if (i !== cur) jump(i);
             c.el.classList.add('gone');
-            var hold = aside(i, true); hold.forEach(function (a) { a.pause(); });
+            var hold = [], from = L.at.pic, at;
+            // (measured with the slider in its place, so never while it is held near)
+            function stage() { hold.forEach(function (a) { a.cancel(); }); at = flight(c, PAGES[i], bk.ar).at; hold = dolly(at, from, true); }
+            stage(); hold.forEach(function (a) { a.pause(); });
             var ok = Promise.all([started(), c.img.naturalWidth ? 0 : Promise.race([wait(700), new Promise(function (y) { c.img.addEventListener('load', y, { once: true }); })])]);
             ok.then(function () { return new Promise(function (y) { requestAnimationFrame(function () { requestAnimationFrame(y); }); }); }).then(function () {
                 if (live !== L) return;
-                hold.forEach(function (a) { a.play(); });
-                L.to(flight(c, PAGES[i]).at, HOME, [.4, 0, .1, 1], function () {
-                    c.el.classList.remove('gone');
+                stage();
+                // the frame sets out as wide as the slider's own is from here (past the screen's edges), so the slides beside keep their gap
+                var h = L.at.box, w = nearer(at.pic, from, at.box), x = Math.min(h[0], w[0]), x2 = Math.max(h[0] + h[2], w[0] + w[2]);
+                L.set({ box: [x, h[1], x2 - x, h[3]], pic: from });
+                L.to(at, HOME, OUT, function () {
+                    c.el.classList.remove('gone'); hold.forEach(function (a) { a.cancel(); }); el.classList.remove('pgs-zoom');
                     requestAnimationFrame(function () { requestAnimationFrame(function () { L.remove(); if (live === L) live = null; opening = false; frame(); }); });
-                }, 0, veil(c, true));
+                }, 0, veil(c, true), true);
             });
         }
         // The home page is on the screen (the page left has gone from over it).

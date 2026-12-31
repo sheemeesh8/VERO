@@ -89,12 +89,13 @@
             // veil: { el, w, h, down, back } what lies on the photo's foot (el, made for a card w by h): it keeps to the frame's foot and
             // width (a pixel over them, so that no line of the photo shows round it) and, at the photo's own pace, goes down out of it,
             // by `down` of its height (back: comes up into it)
-            to: function (s, ms, ease, done, swell, veil) {
+            // one: frame and photo on the one curve, so that they keep to each other as a picture one comes nearer to
+            to: function (s, ms, ease, done, swell, veil, one) {
                 var V = [];
                 if (veil) o.appendChild(veil.el);
                 var a = L.at, A = [], C = [], R = [], ra = a.r || 0, rb = s.r || 0, N = 56, fb = bezier.apply(null, ease), fp = bezier(ease[0], ease[1], Math.max(0, ease[2] - .06), 1);
                 for (var k = 0; k <= N; k++) {
-                    var t = k / N, p = fb(t), q = fp(t), m = function (u, v, e) { return u.map(function (n, j) { return n + (v[j] - n) * e; }); };
+                    var t = k / N, p = fb(t), q = one ? p : fp(t), m = function (u, v, e) { return u.map(function (n, j) { return n + (v[j] - n) * e; }); };
                     var pic = m(a.pic, s.pic, q);
                     if (swell) { var lift = Math.sin(Math.PI * t), z = 1 + swell * lift; pic = [pic[0] + pic[2] * (1 - z) / 2, pic[1] + pic[3] * ((1 - z) / 2 + swell * .3 * lift), pic[2] * z, pic[3] * z]; }
                     var bx = m(a.box, s.box, p), c = css({ box: bx, pic: pic, r: ra + (rb - ra) * p });
