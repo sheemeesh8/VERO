@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    moravchick — the hero of the cart and the wishlist (styles: assets/list-hero.css).
    It is the home page's own (assets/hero-caption.css, hx-home): the name
-   behind the woman. In the strip under it, where the home page has its bar, stands the
+   behind the woman, a description and buttons to a few pages. In the strip under it, where the home page has its bar, stands the
    Cart / Wishlist switch with the links; then a "You may also like" slider and the list.
 
      <body data-list="cart">  or  data-list="wishlist"
@@ -22,6 +22,8 @@
     if (!wrap) return;
     var links = [['feed.html', 'keep shopping'], ['#filter', 'filter']];
     var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var art = true;   // the shop the home page was left in: its new arrivals
+    try { art = localStorage.getItem('vero_category') !== 'clothing'; } catch (e) {}
     var hero = document.createElement('section');
     hero.className = 'lh-top hx hx-home'; hero.id = 'lhHero'; hero.setAttribute('aria-label', 'moravchick');
     hero.setAttribute('data-fixed', '');   // its header is white
@@ -29,6 +31,9 @@
         '<div class="hx-photo" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide.webp?v=2"><img src="assets/hero/cover-suit.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
         '<div class="hx-cap"><p class="hx-t">moravchick</p></div>' +
         '<div class="hx-photo hx-front" aria-hidden="true"><picture><source media="(min-aspect-ratio: 4/3)" srcset="assets/hero/cover-suit-wide-front.webp?v=2"><img src="assets/hero/cover-suit-front.webp?v=2" alt="" width="1080" height="1920" fetchpriority="high" decoding="async"></picture></div>' +
+        '<div class="hx-cap hx-foot"><p class="hx-sub">To wear, to live with</p><p class="hx-d">Clothing, art and pieces for the home.</p>' +
+            '<nav class="hx-go" aria-label="Where to"><a href="feed.html?mode=fashion">Clothing</a><a href="feed.html?mode=art">Art &amp; Home</a>' +
+            '<a href="category.html?cat=' + (art ? 'art-new' : 'new') + '">New in</a><a href="events.html">Events</a><a href="feed.html#magazine">Magazine</a></nav></div>' +
         '<div class="lh-band"><p class="lh-rail-head">' + esc(C.rail) + '</p><div class="lh-rail" id="lhRail"></div></div>';
     wrap.parentNode.insertBefore(hero, wrap);
     wrap.classList.add('hx-sheet');
