@@ -346,12 +346,13 @@
             [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
-        // The fade on the photo's foot, with its line: down and out of the card before the photo opens, and up again once it is home.
-        var FADE = 340, DOWN = '0 46%';
-        function sink(c, back) {
+        // The fade on the photo's foot, with its line: it goes down out of the photo while the photo opens, and comes up again while it flies home.
+        function veil(c, back) {
             if (c.words.hidden) return null;
-            var f = [{ translate: '0 0' }, { translate: DOWN }];
-            return c.words.animate(back ? f.reverse() : f, { duration: back ? 520 : FADE, easing: back ? 'cubic-bezier(.16,.84,.24,1)' : 'cubic-bezier(.45,0,.4,1)', fill: back ? 'none' : 'forwards' });
+            var g = c.words.cloneNode(true), w = c.el.offsetWidth, h = c.el.offsetHeight;
+            g.setAttribute('aria-hidden', 'true');
+            g.style.cssText = 'position:absolute;inset:auto;left:0;top:0;width:' + w + 'px;height:' + h + 'px;margin:0;padding:0 20px 20px;box-sizing:border-box;opacity:1;transform-origin:0 0;will-change:transform';
+            return { el: g, w: w, h: h, down: .5, back: back };
         }
         var moved = [], live = null;
         function open(i) {
@@ -359,20 +360,19 @@
             var c = cards[i], p = PAGES[i], u = dest(p);
             if (!FLY || reduce || !c.img.naturalWidth) { keepPlace(i); location.href = u; return; }
             prepare(i); opening = true;
-            var k = pre, down = sink(c); pre = null;
-            moved = down ? [down] : [];
+            var k = pre; pre = null;
             document.documentElement.classList.add('pgs-opening');
-            Promise.all([Promise.race([k.ok, wait(FADE)]), wait(down ? FADE : 0)]).then(function () {
+            Promise.race([k.ok, wait(160)]).then(function () {
                 if (!opening) return;
                 var L = live = k.L; L.set(flight(c, p).at);
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
                 document.documentElement.appendChild(L.el);
                 c.el.classList.add('gone');
-                moved = moved.concat(aside(i, false));
+                moved = aside(i, false);
                 keepPlace(i);
                 // The page starts loading at once in the app (behind this one); in a browser, as the photo lands.
                 FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: DIVE });
-                L.to(L.full(DIVE), GROW, [.5, 0, .1, 1]);
+                L.to(L.full(DIVE), GROW, [.5, 0, .1, 1], null, 0, veil(c));
                 if (framed) requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { location.href = u; }, 30); }); }); else setTimeout(function () { leave(p, u); }, GROW - 30);
                 setTimeout(function () { if (opening && live === L && document.visibilityState === 'visible') reset(); }, 14000);    // the page never came (no network): the slider is back
             });
@@ -408,9 +408,9 @@
                 if (live !== L) return;
                 hold.forEach(function (a) { a.play(); });
                 L.to(flight(c, PAGES[i]).at, HOME, [.4, 0, .1, 1], function () {
-                    c.el.classList.remove('gone'); sink(c, true);
+                    c.el.classList.remove('gone');
                     requestAnimationFrame(function () { requestAnimationFrame(function () { L.remove(); if (live === L) live = null; opening = false; frame(); }); });
-                });
+                }, 0, veil(c, true));
             });
         }
         // The home page is on the screen (the page left has gone from over it).
