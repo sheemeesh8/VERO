@@ -212,7 +212,7 @@
             box.insertBefore(L.el, box.querySelector('.cat-hero-copy')); L.el.style.zIndex = 1;
             L.shade(box, RISE * .8);
             end();
-            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 150); }   // (the strip of the page under the photo)
+            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 150); }   // (a category's photo has the whole screen: only its words come up)
             rise(words, 40, 170, true);
             var head = document.querySelector('.page-header, #siteHeader');
             if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 200, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
