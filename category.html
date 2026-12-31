@@ -62,7 +62,7 @@
         html.is-mag .cat-hero { height: calc(100svh - 58px); --band-h: 0px; }
         html.is-mag .cat-count, html.is-mag .cat-grid, html.is-mag #catFilterBtn:not(#m) { display: none !important; }
         html.is-mag .cat-wrap:not(#m) { max-width: none; padding: 0 0 40px; }
-        @layer hero-caption { html.is-mag .hx ~ .hx-sheet { max-width: none !important; padding: 2px 0 0 !important; background: #15140f !important; } }
+        @layer hero-caption { html.is-mag .hx ~ .hx-sheet { max-width: none !important; padding: 2px 0 0 !important; background: #15140f !important; } html.is-mag .hx ~ .hx-sheet.finding { background: #fff !important; } }
         .cat-wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 40px; }
         .cat-count { font-family: Involve, GoogleSansHe, sans-serif; font-size: 10.2px; letter-spacing: 1.5px;
             text-transform: uppercase; color: #3c3935; margin: 0 0 12px; text-align: center; }
@@ -130,7 +130,7 @@
 <link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script><link rel="stylesheet" href="assets/hero-editorial.css?v=20261230i"><link rel="stylesheet" href="assets/hero-caption.css?v=20261231t">
 <link rel="stylesheet" href="assets/card-size.css?v=3">
 <link rel="stylesheet" href="assets/top-rail.css?v=20261230a"><script src="assets/top-rail.js?v=20261230a"></script>
-<link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261230a" defer></script>
+<link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261231a" defer></script>
 </head>
 <body>
     <!-- Transparent header over the hero, solid once scrolled past it. -->
@@ -188,8 +188,8 @@
     <div id="siteFooter"></div>
 
     <script src="collections.js?v=3"></script>
-    <link rel="stylesheet" href="assets/search-page.css?v=20261230g"><link rel="stylesheet" href="assets/header-search.css?v=20261228b">
-    <script src="assets/search-page.js?v=20261230g"></script><script src="assets/header-search.js?v=20261229c"></script>
+    <link rel="stylesheet" href="assets/search-page.css?v=20261230g"><link rel="stylesheet" href="assets/header-search.css?v=20261231a">
+    <script src="assets/search-page.js?v=20261230g"></script>
     <script src="footer.js?v=20261228a"></script>
     <script>
     (function () {
@@ -338,6 +338,22 @@
 
         var allItems = null; // cached full list once collections.js is ready
 
+        // The header's search looks only among this page's pieces (assets/header-search.js).
+        var query = '';
+        window.veroPageSearch = { hint: key === 'magazine' ? 'Search the magazine' : 'Search in ' + cfg.title, at: document.getElementById('catWrap'), find: function (q) {
+            query = q;
+            document.getElementById('catWrap').classList.toggle('finding', !!q);
+            if (key === 'magazine') { if (window.veroMagazineFind) window.veroMagazineFind(q); } else draw();
+        } };
+        // The best finds first: those with the word in their name, best of all at its start.
+        function found(list) {
+            var w = query.toLowerCase().split(/\s+/)[0];
+            return list.filter(function (p) { var r = p._raw || {}; return veroWords(query, [p.name, p.seller, p.category, r.fabric, r.color, (r.style || []).join ? (r.style || []).join(' ') : r.style]); })
+                .map(function (p, i) { var at = (p.name || '').toLowerCase().indexOf(w); return { p: p, i: i, s: at === 0 ? 0 : at > 0 ? 1 : 2 }; })
+                .sort(function (a, b) { return a.s - b.s || a.i - b.i; }).map(function (h) { return h.p; });
+        }
+        document.getElementById('catGrid').addEventListener('click', function (e) { if (e.target.closest('.hq-all')) window.veroHeaderSearch.everywhere(); });
+
         function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
 
         // The Magazine page holds the magazine itself (magazine.js) in place of the list of pieces:
@@ -347,7 +363,7 @@
             host = document.createElement('div'); host.id = 'magIssue';
             document.getElementById('catWrap').appendChild(host);
             var side = param('side'); try { side = side || localStorage.getItem('vero_category'); } catch (e) {}
-            var s = document.createElement('script'); s.src = 'magazine.js?v=20261230g';
+            var s = document.createElement('script'); s.src = 'magazine.js?v=20261231a';
             s.onload = function () { mountMagazine(host, side); };
             document.body.appendChild(s);
         }
@@ -367,13 +383,14 @@
                 if (flt.sale && !((vc.discountOf(p._raw) || {}).onSale)) return false;
                 return true;
             });
+            if (query) items = found(items);
             var priceOf = function (p) { var d = vc.discountOf(p._raw) || {}; return vc.toNum(d.onSale ? d.price : (d.original != null ? d.original : p.price)) || 0; };
             if (flt.sort === 'low') items = items.slice().sort(function (a, b) { return priceOf(a) - priceOf(b); });
             else if (flt.sort === 'high') items = items.slice().sort(function (a, b) { return priceOf(b) - priceOf(a); });
             document.getElementById('catFilterDot').hidden = !(flt.types.length || flt.sale || flt.sort !== 'new');
             var now = Date.now();
             if (!items.length) {
-                grid.innerHTML = '<div class="cat-empty">Nothing here yet — check back soon.</div>';
+                grid.innerHTML = '<div class="cat-empty">' + (query ? 'Nothing in ' + esc(cfg.title) + ' matches “' + esc(query) + '”.<br><button type="button" class="hq-all">Search all of moravchick</button>' : 'Nothing here yet — check back soon.') + '</div>';
                 count.textContent = '';
                 return true;
             }
@@ -421,6 +438,7 @@
         }
     })();
     </script>
+<script src="assets/header-search.js?v=20261231a"></script>
 <script src="assets/card-flip.js?v=20261228a" defer></script>
 <script src="assets/hero-ink.js?v=20261230k"></script>
 <script src="assets/flow.js?v=20261230k"></script>

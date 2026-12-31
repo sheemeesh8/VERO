@@ -36,12 +36,6 @@
     <script src="assets/page-header.js?v=20261230g"></script>
     <link rel="stylesheet" href="switch.css?v=20261228a">
     <link rel="stylesheet" href="search-box.css?v=20261103b">
-    <!-- The search sits behind the magnifier in the header: hidden until it's tapped. -->
-    <style>
-        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .page-header:not(.searching) .sh-search-wrap { display: none !important; }
-        html:not(#om0):not(#om1):not(#om2):not(#om3):not(#om4):not(#om5):not(#om6):not(#om7) .page-header.searching .sh-search-wrap { display: flex !important; align-items: center; flex: 1 1 auto; }
-        .page-header.searching .sh-search-wrap input { padding-left: 8px !important; }
-    </style>
     <script defer src="search-box.js?v=20261103b"></script>
     <link rel="stylesheet" href="assets/list-hero.css?v=20261231a"><link rel="stylesheet" href="assets/hero-caption.css?v=20261231t">
     <link rel="stylesheet" href="assets/site-font.css?v=20261228a"><link rel="stylesheet" href="assets/name-font.css?v=20261228a">
@@ -51,7 +45,7 @@
 <link rel="stylesheet" href="assets/noir.css?v=20261228a">
 <link rel="stylesheet" href="assets/flow.css?v=20261230k">
 <link rel="stylesheet" href="assets/typing-glass.css?v=3"><script src="assets/typing-glass.js?v=4" defer></script><link rel="stylesheet" href="assets/card-size.css?v=3">
-<link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261230a" defer></script>
+<link rel="stylesheet" href="assets/header-search.css?v=20261231a"><link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261231a" defer></script>
 </head>
 <body data-list="cart">
     <!-- Embedded inside profile.html (?embed=1): the page title + back button are
@@ -62,10 +56,9 @@
     <div class="side-image"></div>
     <!-- Shared page header (assets/page-header.css): title left, back arrow right. -->
     <header class="page-header">
-        <div class="sh-search-wrap"><input type="search" id="listSearch" placeholder="Search this cart…" autocomplete="off" aria-label="Search this cart"></div>
         <div class="ph-name" role="heading" aria-level="1">Cart</div>
         <div class="ph-actions">
-            <button class="tb-ico" type="button" onclick="toggleListSearch(this)" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
+            <button class="tb-ico" type="button" data-search aria-label="Search this cart"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></button>
             <button class="tb-ico" onclick="shareList()" aria-label="Share">
                 <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
             </button>
@@ -100,16 +93,6 @@
     <!-- Order-placed confirmation (fine line, full screen) — shown after Checkout. -->
     <div class="co-screen" id="coSheet" role="dialog" aria-modal="true" aria-label="Order placed"></div>
     <script>
-        // The search lives in the header; tapping the icon reveals an inline search field.
-        function toggleListSearch(btn) {
-            var head = document.querySelector('.page-header');
-            if (!head) return;
-            var open = head.classList.toggle('searching');
-            if (btn) btn.classList.toggle('on', open);
-            var input = document.getElementById('listSearch');
-            if (open) { if (input) input.focus(); }
-            else if (input && input.value) { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); }
-        }
         window.openFilters = function () { document.getElementById('filterOverlay').classList.add('show'); };
         window.closeFilters = function () { document.getElementById('filterOverlay').classList.remove('show'); };
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') window.closeFilters(); });
@@ -293,6 +276,9 @@
             host.querySelectorAll('.q-chip').forEach(b => b.addEventListener('click', () => setFilterCat(b.dataset.cat)));
         }
 
+        // The header's search (assets/header-search.js) looks only in this list.
+        let listTerm = '';
+        window.veroPageSearch = { hint: 'Search this cart', at: document.getElementById('cartBody'), find: q => { listTerm = q; render(); } };
         function render() {
             const body = document.getElementById('cartBody');
             const host = document.getElementById('checkoutHost');
@@ -300,12 +286,12 @@
 
             // This cart = the items whose type matches the active toggle, and
             // (when searching) whose name / seller / category match the query.
-            const term = (document.getElementById('listSearch')?.value || '').trim().toLowerCase();
+            const term = listTerm;
             const inMode = cart.map((it, idx) => ({ it, idx })).filter(({ it }) => inKind(it));
             renderToolbar(inMode);
             renderChips(inMode);
             let mine = term
-                ? inMode.filter(({ it }) => ((it.name || '') + ' ' + (it.seller || '') + ' ' + (it.category || '')).toLowerCase().includes(term))
+                ? inMode.filter(({ it }) => veroWords(term, [it.name, it.seller, it.category]))
                 : inMode;
             if (filterCat !== 'all')    mine = mine.filter(({ it }) => (it.category || 'Other') === filterCat);
             if (filterSeller !== 'all') mine = mine.filter(({ it }) => (it.seller || 'Vero Store') === filterSeller);
@@ -448,14 +434,6 @@
         // Reflect the auto-chosen tab in the toggle UI before the first render.
         document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === MODE));
 
-        // Live search: filter the cart as you type.
-        (function () {
-            const si = document.getElementById('listSearch');
-            if (!si) return;
-            let t;
-            si.addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 110); });
-        })();
-
         render();
 
         // Rotate the cart-summary stat every 4s (same as the regular cart).
@@ -489,6 +467,7 @@
 
 <script src="assets/about-lines.js?v=20261231b"></script>
 <script src="assets/list-hero.js?v=20261231k"></script>
+<script src="assets/header-search.js?v=20261231a"></script>
 <script src="assets/confirm-remove.js?v=20261228a"></script>
 <script src="assets/flow.js?v=20261230k"></script>
 <script src="assets/hero-zoom.js?v=20261231b"></script>

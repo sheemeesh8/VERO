@@ -8,8 +8,9 @@
 
    A page that holds pieces of its own (a collection, the donations, a store, the cart…)
    says so before this script, and its row looks only among them, in the page's own list:
-     window.veroPageSearch = { hint: 'Search in Interiors', at: the list's element,
-                               find: function (words) {}, enter: function () {} }   (enter: may be left out)
+     window.veroPageSearch = { hint: 'Search in Interiors', at: where the list begins,
+                               find: function (words) {},
+                               room: what holds the list, if not `at`, gap: px over it, enter: function () {} }
 
      veroHeaderSearch.open()   .close()   .everywhere(): from a page's own search on to the whole site's
      veroWords(words, [name, seller…])   does every word typed stand somewhere in these?
@@ -49,8 +50,8 @@
     }
     // The page's list right under the row, and room enough for it to stay there when only a piece or two are left.
     function seat(first) {
-        var el = here.at, foot = parseFloat(root.style.getPropertyValue('--hq-h')) || 72;
-        if (first) el.style.minHeight = innerHeight + 'px';
+        var el = here.at, room = here.room || el, foot = parseFloat(root.style.getPropertyValue('--hq-h')) || 72;
+        if (first) room.style.minHeight = innerHeight + (room === el ? 0 : el.getBoundingClientRect().top - room.getBoundingClientRect().top) + 'px';
         var top = Math.max(0, Math.round(el.getBoundingClientRect().top + scrollY - foot - (here.gap || 0)));
         if (first ? scrollY < top : Math.abs(scrollY - top) > 2) scrollTo({ top: top, behavior: calm() ? 'auto' : 'smooth' });
     }
@@ -90,7 +91,7 @@
     function close() {
         if (!on) return;
         on = false; clearTimeout(timer); field.blur();
-        if (own) { if (field.value.trim()) own.find(''); unseat(own.at); here = null; }
+        if (own) { if (field.value.trim()) own.find(''); unseat(own.room || own.at); here = null; root.classList.remove('hq-page'); }
         if (up) { up = false; window.veroCloseSearchPage(); }
         lock(false); root.classList.remove('hq-on');
     }

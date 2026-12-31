@@ -932,7 +932,7 @@ h3, h4, h5, h6, p,
 <link rel="stylesheet" href="assets/area-headings.css?v=20261227a">
 <script src="assets/ceo-tag.js?v=1"></script>
 <link rel="stylesheet" href="assets/card-size.css?v=3">
-<link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261230a" defer></script>
+<link rel="stylesheet" href="assets/header-search.css?v=20261231a"><link rel="stylesheet" href="assets/spotlight.css?v=20261230a"><script src="assets/spotlight.js?v=20261231a" defer></script>
 <link rel="stylesheet" href="assets/place-map.css?v=20261230c"><link rel="stylesheet" href="assets/hero-caption.css?v=20261231t"><script src="assets/place-map.js?v=20261230d"></script>
 </head>
 <body>
@@ -942,7 +942,7 @@ h3, h4, h5, h6, p,
     <header class="page-header ph-overlay ph-float" data-hero="#hero" data-stick="scroll">
         <div class="ph-name" role="heading" aria-level="1" id="phName">Profile</div>
         <div class="ph-actions">
-            <button class="tb-ico" type="button" id="pfxSearchBtn" aria-label="Search this store" aria-expanded="false">
+            <button class="tb-ico" type="button" data-search aria-label="Search this store">
                 <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
             </button>
             <button class="tb-ico" type="button" aria-label="Share" onclick="var b=document.getElementById('shareBtn');if(b)b.click();">
@@ -1084,10 +1084,6 @@ h3, h4, h5, h6, p,
          (All + each item type) with the black mark on the chosen one. Clear over the
          cover, solid white once the header turns solid. -->
     <div class="pfx-bars" id="pfxBars">
-        <label class="pfx-sbar">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
-            <input type="search" id="pfxSearch" data-usearch="off" placeholder="Search this store" autocomplete="off" aria-label="Search this store">
-        </label>
         <nav class="pfx-subnav" id="pfxSubnav" aria-label="Categories" hidden>
             <div class="fsn-modes" id="pfxSubnavTrack">
                 <span class="fsn-ind" aria-hidden="true"></span>
@@ -1486,7 +1482,7 @@ h3, h4, h5, h6, p,
         const AD_EVERY = 5;
         function renderFeed() {
             const filtered = PRODUCTS.filter(p =>
-                searchTerm === '' || p.name.toLowerCase().includes(searchTerm));
+                searchTerm === '' || veroWords(searchTerm, [p.name, catOf(p)]));
             const feed = document.getElementById('feed');
             const empty = document.getElementById('feedEmpty');
             renderPromo(filtered);
@@ -1494,9 +1490,9 @@ h3, h4, h5, h6, p,
             GS = PFX_SELLER ? liveSlides() : GENDERS;
             if (pfxGenderSel !== 'all' && !GS.some(g => g.id === pfxGenderSel)) pfxGenderSel = GS.length ? GS[0].id : 'all';
             if (!GS.length) pfxGenderSel = 'all';
-            const byGender = filtered.filter(p => inSlide(p, pfxGenderSel));
+            const byGender = searchTerm ? filtered : filtered.filter(p => inSlide(p, pfxGenderSel));      // a search looks in all of the store
             renderChips(byGender);
-            const shown = byGender.filter(p => pfxCatSel === 'all' || catOf(p) === pfxCatSel);
+            const shown = byGender.filter(p => searchTerm || pfxCatSel === 'all' || catOf(p) === pfxCatSel);
             // One grid; a banner row after every six pieces (when more follow).
             const ban = bannerData(filtered);
             let html = '';
@@ -1506,7 +1502,7 @@ h3, h4, h5, h6, p,
             });
             feed.innerHTML = html;
             feed.style.display = shown.length ? 'grid' : 'none';
-            empty.textContent = PRODUCTS.length
+            empty.textContent = searchTerm && PRODUCTS.length ? `Nothing in this store matches “${searchTerm}”.` : PRODUCTS.length
                 ? 'Nothing here yet for this choice.'
                 : 'No items yet. Upload your first piece from My Profile.';
             empty.style.display = shown.length ? 'none' : 'block';
@@ -1572,19 +1568,8 @@ h3, h4, h5, h6, p,
             const sync = () => bars.classList.toggle('is-solid', hdr.classList.contains('ph-stuck'));
             new MutationObserver(sync).observe(hdr, { attributes: true, attributeFilter: ['class'] });
             sync();
-            // The search line filters the pieces, as the old search button did.
-            const q = document.getElementById('pfxSearch');
-            if (q) q.addEventListener('input', () => { searchTerm = q.value.trim().toLowerCase(); renderFeed(); });
-            // The search icon in the header opens the search line under it (and closes it;
-            // closing an empty search changes nothing, closing a filled one clears it).
-            const btn = document.getElementById('pfxSearchBtn');
-            if (btn && q) btn.addEventListener('click', () => {
-                const open = !bars.classList.contains('search-open');
-                bars.classList.toggle('search-open', open);
-                btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-                // No keyboard on opening: a tap on the field brings it.
-                if (!open && q.value) { q.value = ''; searchTerm = ''; renderFeed(); }
-            });
+            // The header's search (assets/header-search.js) looks only in this store.
+            window.veroPageSearch = { hint: 'Search this store', get at() { const f = document.getElementById('feed'); return f.getClientRects().length ? f : document.getElementById('feedEmpty'); }, room: document.getElementById('feed').parentNode, gap: 10, find: q => { searchTerm = q; document.documentElement.classList.toggle('pfx-finding', !!q); renderFeed(); } };
             // The categories show only once the cover has gone under the header.
             const cover = document.querySelector('.pfx .pfx-cover');
             const past = () => {
@@ -2484,9 +2469,9 @@ h3, h4, h5, h6, p,
         -webkit-backdrop-filter: blur(7px) saturate(140%); backdrop-filter: blur(7px) saturate(140%);
         box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 1px 0 rgba(255,255,255,.8);
     }
-    /* ---- The store's hero as tall as the home page's (assets/hero-caption.css, --hx-h) ---- */
-    html.pfx-seller:not(.pfx-embed) .pfx .pfx-cover:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),
-    html.pfx-seller:not(.pfx-embed) #hero.pfx > video.hero-video:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { height: calc(100vh - 62px) !important; height: calc(100svh - 62px - env(safe-area-inset-bottom, 0px)) !important; max-height: none !important; }
+    /* ---- The photo as tall as the home page's hero (assets/hero-caption.css, --hx-h), on the store and on a member's own profile ---- */
+    html:not(.pfx-embed) .pfx .pfx-cover:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g),
+    html:not(.pfx-embed) #hero.pfx > video.hero-video:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { height: calc(100vh - 62px) !important; height: calc(100svh - 62px - env(safe-area-inset-bottom, 0px)) !important; max-height: none !important; }
     /* ---- Under it: Message / Follow / the numbers, one band of three cells ---- */
     @layer hero-caption { .hx ~ .pfx-body.hx-sheet { padding-top: 0 !important; } }   /* (the band stands in the strip under the photo) */
     html.pfx-seller:not(.pfx-embed) .pfx .pfx-actions:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { display: none !important; }
@@ -2645,22 +2630,14 @@ h3, h4, h5, h6, p,
         color: #fff; transition: background .3s ease, color .3s ease, box-shadow .3s ease; }
     .pfx-bars.is-solid { background: rgba(255,255,255,0.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
         color: #16150f; box-shadow: 0 1px 0 #ececea; }
-    .pfx-sbar { display: flex; align-items: center; gap: 10px; margin: 0 23px; padding: 2px 0 9px;
-        border-bottom: 1px solid currentColor; opacity: .92; }
-    .pfx-sbar svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
-    .pfx-sbar input:not(#a):not(#b) { flex: 1; min-width: 0; height: 22px; margin: 0; padding: 0; border: 0; background: none; outline: none;
-        font-size: 13px; color: inherit; -webkit-appearance: none; appearance: none; }
-    .pfx-sbar input::placeholder { color: currentColor; opacity: .7; }
-    .pfx-sbar input::-webkit-search-cancel-button, .pfx-sbar input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
     .pfx-subnav[hidden] { display: none !important; }
-    /* The search line is shut until the header's search icon opens it; the categories
-       appear only once the cover has scrolled under the header. */
-    .pfx-sbar { display: none !important; }
-    .pfx-bars.search-open .pfx-sbar { display: flex !important; padding-top: 6px; animation: pfxBarIn .3s ease both; }
+    /* The categories appear only once the cover has scrolled under the header. */
+    html:is(.pfx-finding, .hq-page) :is(#pfxPromo, #pfxGender, .pfx-bars):not(#a) { display: none !important; }
+    html.hq-page :is(#feed, #feedEmpty):not(#a) { margin-top: 28px !important; }   /* searching: only the finds */
     .pfx-bars:not(.past-hero) .pfx-subnav { display: none !important; }
     .pfx-bars.past-hero .pfx-subnav { animation: pfxBarIn .3s ease both; }
     @keyframes pfxBarIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-    @media (prefers-reduced-motion: reduce) { .pfx-bars .pfx-sbar, .pfx-bars .pfx-subnav { animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .pfx-bars .pfx-subnav { animation: none !important; } }
     .pfx-subnav { padding: 10px 17px 10px; }
     .pfx-subnav .fsn-modes { position: relative; display: flex; gap: 4px; align-items: center; overflow-x: auto;
         scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -2722,7 +2699,9 @@ h3, h4, h5, h6, p,
     html.pfx-embed .pfx-follow, html.pfx-embed .pfx-msg { display: none !important; }   /* no Follow / Message on your own preview */
     html.pfx-embed .wrap { animation: none !important; }
     html.pfx-embed, html.pfx-embed body { overflow: hidden !important; height: auto !important; min-height: 0 !important; padding: 0 !important; }
-    html.pfx-embed .pfx .pfx-cover, html.pfx-embed #hero.pfx > video.hero-video { height: 300px !important; min-height: 0 !important; }
+    html.pfx-embed .pfx .pfx-cover, html.pfx-embed #hero.pfx > video.hero-video { height: calc(var(--ph, 780px) - 62px) !important; min-height: 0 !important; max-height: none !important; }   /* as every hero, by the area page's screen (--ph) */
+    html.pfx-embed:not(.pfx-seller) .pfx .pfx-body:not(#zz):not(#yy) { margin-top: -126px; }
+    html.pfx-embed:not(.pfx-seller) .pfx .pfx-body:has(#dnUsername[hidden]):not(#zz):not(#yy) { margin-top: -104px; }   /* the area page has a bar at its foot: picture and name stand over it */
     html.pfx-embed .pfx-body { padding-bottom: 22px; }
 
     /* ===== Seller's "My Store" preview (embed=hero + for=seller): the photo with its words is all of it
@@ -2744,31 +2723,15 @@ h3, h4, h5, h6, p,
         e.preventDefault();
         try { window.parent.location.href = a.href; } catch (x) { location.href = a.href; }
     }, true);
-    // The preview (seller area and personal area alike): the cover picture is
-    // square (1:1), as tall as it is wide, below the headers; the details sit under it.
+    // The cover is as tall as every hero (assets/hero-caption.css, --hx-h), measured by the area page's
+    // screen (--ph); a film stands exactly over it.
     var root = document.documentElement;
-    // The area page runs the preview up under its header + tab bar and says how
-    // tall they are; the cover grows by that much so the picture shows in full below them.
-    var under = 0;
-    window.addEventListener('message', function (e) {
-        if (e.source !== window.parent || !e.data || e.data.type !== 'pfx-embed-top') return;
-        var px = Math.max(0, Math.round(+e.data.px || 0));
-        if (px === under) return;
-        under = px; square(); report();
-    });
     function square() {
         var cover = document.querySelector('.pfx .pfx-cover');
         var vid = document.querySelector('#hero.pfx > video.hero-video');
         if (!cover) return;
-        var h = Math.round(cover.getBoundingClientRect().width || window.innerWidth) + under;
-        if (root.classList.contains('pfx-seller')) {   // My Store: as tall as every hero (assets/hero-caption.css), by the area page's screen
-            try { root.style.setProperty('--ph', window.parent.innerHeight + 'px'); } catch (e) {}
-            cover.style.removeProperty('height');
-            if (vid) vid.style.setProperty('height', cover.offsetHeight + 'px', 'important');
-            return;
-        }
-        cover.style.setProperty('height', h + 'px', 'important');
-        if (vid) vid.style.setProperty('height', h + 'px', 'important');
+        try { root.style.setProperty('--ph', window.parent.innerHeight + 'px'); } catch (e) {}
+        if (vid) vid.style.setProperty('height', cover.offsetHeight + 'px', 'important');
     }
     square();
     window.addEventListener('load', square);
@@ -2854,6 +2817,7 @@ h3, h4, h5, h6, p,
     av.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
 })();
 </script>
+<script src="assets/header-search.js?v=20261231a"></script>
 <script src="assets/hero-ink.js?v=20261230k"></script>
 <script src="assets/hero-zoom.js?v=20261231b"></script>
 </body>

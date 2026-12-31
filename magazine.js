@@ -76,6 +76,7 @@
 
     /* ---- Feed ---- */
     .mg-feed { padding: 0 var(--gut) 40px; }
+    .mg-feed.mg-found { display: flow-root; min-height: 100vh; background: #fff; }
     .mg-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: clamp(14px, 2vw, 28px);
         margin-top: clamp(36px, 6vw, 80px); align-items: stretch; }
     .mg-s3 { grid-column: span 3; } .mg-s4 { grid-column: span 4; } .mg-s5 { grid-column: span 5; }
@@ -705,16 +706,26 @@
             '<div class="mg-gal">' + all.map(function (ph) { return photo(ph, ''); }).join('') + '</div>';
     }
 
+    // The page's search (category.html): the issue's pieces and stories with these words in them.
+    function buildFound(mode, q) {
+        var W = window.veroWords, S = STORIES[mode].filter(function (s) { return W(q, [s.title, s.kicker, s.dek, s.by]); }),
+            P = productsFor(mode).filter(function (p) { var r = p._raw || {}; return W(q, [p.name, p.seller, p.category, r.fabric, r.color]); });
+        if (!P.length && !S.length) return row('<div class="mg-empty">Nothing in the magazine matches “' + esc(q) + '”.</div>');
+        return (P.length ? row(head('Pieces', P.length + (P.length === 1 ? ' piece' : ' pieces')) + P.map(function (p) { return cardClassic(p); }).join('')) : '') +
+            (S.length ? row(head('Stories', S.length + (S.length === 1 ? ' story' : ' stories')) + S.map(function (s) { return storyCard(s); }).join('')) : '');
+    }
+    window.veroMagazineFind = function (q) { st.q = q; if (document.getElementById('magRoot')) render(); };
+
     // ---- Render ---------------------------------------------------------------
     var TABS = [['all', 'All'], ['pieces', 'Pieces'], ['stories', 'Stories']];
     function render() {
         var root = document.getElementById('magRoot');
         var m = st.mode;
-        var body = st.tab === 'pieces' ? buildPieces(m) : st.tab === 'stories' ? buildStories(m) : st.tab === 'photos' ? buildPhotos(m) : buildAll(m);
+        var body = st.q ? buildFound(m, st.q) : st.tab === 'pieces' ? buildPieces(m) : st.tab === 'stories' ? buildStories(m) : st.tab === 'photos' ? buildPhotos(m) : buildAll(m);
         var tabs = '<nav class="mg-tabs" aria-label="Show">' + TABS.map(function (t) {
             return '<button type="button" data-tab="' + t[0] + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>';
         }).join('') + '</nav>';
-        if (root.classList.contains('mag-page')) { root.innerHTML = tabs + '<main class="mg-feed">' + body + '</main>'; return; }   // in a page: the page has its own header and footer
+        if (root.classList.contains('mag-page')) { root.innerHTML = (st.q ? '' : tabs) + '<main class="mg-feed' + (st.q ? ' mg-found' : '') + '">' + body + '</main>'; return; }   // in a page: the page has its own header and footer
         root.innerHTML =
             '<header class="mg-bar"><div class="mg-bar-in">' +
                 '<button class="mg-x" type="button" aria-label="Close the magazine" data-act="close">' + ICON.x + '</button>' +
