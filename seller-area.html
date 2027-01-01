@@ -233,7 +233,8 @@
 
         /* ---- My Store is the store's page alone; each group of details is a page of its own in the bar ---- */
         .sa-settings .sss-group:not(.is-on), .sa-settings:not(.is-part) .sss-note { display: none !important; }
-        .sa-settings.is-part > :is(.view-front-wrap, .sa-acct-link), .sa-settings.is-part .sss-meter, .sa-settings.is-part .sss-group:not(#zz):not(#zz):not(#zz) > .sss-head { display: none !important; }   /* (the header names the page) */
+        .sa-settings.is-part > :is(.view-front-wrap, .sa-acct-link), .sa-settings.is-part .sss-meter, .sa-settings.is-part:not(.is-many) .sss-group:not(#zz):not(#zz):not(#zz) > .sss-head { display: none !important; }   /* (the header names the page) */
+        .sss-group:not(.is-on) + .sss-group.is-on:not(#zz):not(#zz):not(#zz) > .sss-head { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
 
         /* ---- Accordion category group ---- */
         .sss-group { border-top: 1px solid #ececec; }
@@ -472,7 +473,7 @@ h3, h4, h5, h6, p,
 <link rel="stylesheet" href="assets/area-headings.css?v=20261227a">
 <link rel="stylesheet" href="assets/area-look/hero-editorial.css?v=20261230i"><link rel="stylesheet" href="assets/area-look/choice-tabs.css?v=20261228a">
 <link rel="stylesheet" href="assets/area-look/look.css?v=20261230i"><link rel="stylesheet" href="assets/hero-caption.css?v=20261231u">
-<link rel="stylesheet" href="assets/nav-slider.css?v=20270101a">
+<link rel="stylesheet" href="assets/nav-slider.css?v=20270101b">
 <script src="assets/ceo-tag.js?v=1"></script>
 </head>
 <body class="is-seller">
@@ -534,7 +535,7 @@ h3, h4, h5, h6, p,
             <div class="sa-panel" data-id="stats"><iframe title="Statistics" data-src="seller-dashboard.html?embed=1&from=seller"></iframe></div>
             <div class="sa-panel" data-id="growth"><iframe title="Growth" data-src="seller-dashboard.html?embed=1&view=growth&from=seller"></iframe></div>
             <div class="sa-panel" data-id="plans"><iframe title="Plans" data-src="seller-plans.html?embed=1&from=seller"></iframe></div>
-            <div class="sa-panel" data-id="settings"><iframe title="Settings" data-page="general" data-src="settings.html?embed=1&from=seller&v=20270101a"></iframe></div>
+            <div class="sa-panel" data-id="settings"><iframe title="Settings" data-page="settings" data-src="settings.html?embed=1&from=seller&v=20270101b"></iframe></div>
         </div>
 
     </div>
@@ -553,15 +554,11 @@ h3, h4, h5, h6, p,
         <!-- The bar goes on with what used to be stacked on one page: the store's details, then the settings. -->
         <button class="sa-tab" type="button" data-id="details">Store details</button>
         <button class="sa-tab" type="button" data-id="hours">Opening hours</button>
-        <button class="sa-tab" type="button" data-id="contact">Contact &amp; location</button>
-        <button class="sa-tab" type="button" data-id="links">Social links</button>
-        <button class="sa-tab" type="button" data-id="selling">Selling</button>
-        <button class="sa-tab" type="button" data-id="policies">Policies &amp; terms</button>
-        <button class="sa-tab" type="button" data-id="general">General</button>
+        <button class="sa-tab" type="button" data-id="contact">Contact &amp; links</button>
+        <button class="sa-tab" type="button" data-id="selling">Selling &amp; policies</button>
+        <button class="sa-tab" type="button" data-id="settings">Settings</button>
         <button class="sa-tab" type="button" data-id="notifications">Notifications</button>
         <button class="sa-tab" type="button" data-id="privacy">Privacy</button>
-        <button class="sa-tab" type="button" data-id="display">Display</button>
-        <button class="sa-tab" type="button" data-id="account">Account</button>
     </nav>
 
     <style id="lux-black">
@@ -703,10 +700,10 @@ h3, h4, h5, h6, p,
             (function () { var t = document.querySelector('.sa-tab[data-id="products"]'); if (t) t.textContent = PROD_NAME; })();
             var TAB_TITLES = { edit: 'Edit store', stats: 'Statistics', growth: 'Growth', products: PROD_NAME,
                                chats: 'Chat', offers: 'Offers', plans: 'Plans', shop: 'My Store',
-                               general: 'General', notifications: 'Notifications', privacy: 'Privacy', display: 'Display', account: 'Account' };
-            // The store's details (shopSettings, below) and the app's settings (settings.html): a page each.
-            var PARTS = { details: 'Store details', hours: 'Opening hours', contact: 'Contact & location', links: 'Social links', selling: 'Selling', policies: 'Policies & terms' };
-            var SETTINGS = ['general', 'notifications', 'privacy', 'display', 'account'];
+                               settings: 'Settings', notifications: 'Notifications', privacy: 'Privacy' };
+            // The store's details (shopSettings, below) and the app's settings (settings.html): a page each, the short ones together.
+            var PARTS = { details: 'Store details', hours: 'Opening hours', contact: 'Contact & links', selling: 'Selling & policies' };
+            var SETTINGS = ['settings', 'notifications', 'privacy'];
             // A tap on another tab: the page slides sideways (assets/tab-slide.js).
             function slideTo(id) {
                 var at = tabs.findIndex(function (t) { return t.classList.contains('is-active'); });
@@ -732,7 +729,9 @@ h3, h4, h5, h6, p,
                     if (overlay) overlay.classList.remove('open');
                     if (settings) {
                         settings.style.display = ''; settings.classList.toggle('is-part', id !== 'shop');
-                        settings.querySelectorAll('.sss-group').forEach(function (g) { g.classList.toggle('is-on', g.dataset.part === id); });
+                        var on = 0;
+                        settings.querySelectorAll('.sss-group').forEach(function (g) { var is = g.dataset.part === id; g.classList.toggle('is-on', is); on += is; });
+                        settings.classList.toggle('is-many', on > 1);
                     }
                     if (id === 'shop' && window.veroFrontShown) window.veroFrontShown();
                 } else if (overlay) {
@@ -876,12 +875,6 @@ h3, h4, h5, h6, p,
               segment('What you sell', 'category', [{ v: 'art', t: 'Art' }, { v: 'fashion', t: 'Clothing' }, { v: 'both', t: 'Both' }]) +
               field('Style tags', 'data-k', 'tags', { ph: 'vintage, streetwear, designer' }) +
             '</div>' +
-            // ---------- Social links (the shop's own networks) ----------
-            '<div class="sss-group" data-part="links">' +
-              '<h2 class="sss-title">Social links</h2>' +
-              '<p class="sss-cap">The shop’s networks — the switch shows a link on your storefront</p>' +
-              '<div id="sssSocials"></div>' +
-            '</div>' +
             // ---------- Opening hours ----------
             '<div class="sss-group" data-part="hours">' +
               '<h2 class="sss-title">Opening hours</h2>' +
@@ -900,6 +893,12 @@ h3, h4, h5, h6, p,
               field('Location', 'data-k', 'location', { ph: 'City, Country', toggle: 'location' }) +
               field('Meetup spots', 'data-k', 'meetups', { ph: 'Where you meet buyers (e.g. Tel Aviv center)' }) +
             '</div>' +
+            // ---------- Social links (the shop's own networks) ----------
+            '<div class="sss-group" data-part="contact">' +
+              '<h2 class="sss-title">Social links</h2>' +
+              '<p class="sss-cap">The shop’s networks — the switch shows a link on your storefront</p>' +
+              '<div id="sssSocials"></div>' +
+            '</div>' +
             // ---------- Selling ----------
             '<div class="sss-group" data-part="selling">' +
               '<h2 class="sss-title">Selling</h2>' +
@@ -908,7 +907,7 @@ h3, h4, h5, h6, p,
               segment('Delivery', 'delivery', [{ v: 'meetup', t: 'Meetup only' }, { v: 'ship', t: 'Ships' }, { v: 'both', t: 'Both' }]) +
             '</div>' +
             // ---------- Policies & terms ----------
-            '<div class="sss-group" data-part="policies">' +
+            '<div class="sss-group" data-part="selling">' +
               '<h2 class="sss-title">Policies &amp; terms</h2>' +
               '<p class="sss-cap">What buyers agree to when they buy from you</p>' +
               field('Returns &amp; exchanges', 'data-k', 'returns', { textarea: true, ph: 'e.g. Exchanges within 7 days, no cash refunds' }) +

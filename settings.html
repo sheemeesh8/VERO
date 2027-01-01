@@ -61,6 +61,9 @@
   html.st-page .acc { border: 0; display: none; }
   html.st-page .acc.is-open { display: block; }
   html.st-page .acc-h, html.st-page .ver { display: none; }
+  html.st-page .acc.is-open ~ .acc.is-open .acc-bi > .grp:first-child { margin-top: 12px; }
+  .grp-h--row { display: none; }                       /* the row (or the page's header) already says it */
+  html.st-many .grp-h--row { display: block; }         /* two of them on one page: each under its own name */
   .grp { margin-top: 26px; }
   .grp[hidden] { display: none; }
   .grp-cap { font-size: 11px; color: var(--muted); margin: 8px 0 2px; }
@@ -90,6 +93,14 @@
   .seg button { border: none; background: #fff; padding: 9px 12px; font-size: 11.5px; cursor: pointer; min-width: 44px; }
   .seg button + button { border-left: 1px solid rgba(17,17,17,0.3); }
   .seg button.on { background: var(--ink); color: #fff; }
+
+  /* Password */
+  .pw { display: block; padding: 14px 0 0; border-bottom: 1px solid rgba(17,17,17,0.22); }
+  .pw span { display: block; font-size: 11px; color: var(--muted); }
+  .pw input { display: block; width: 100%; height: 38px; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); outline: none; }
+  .pw:focus-within { border-bottom-color: var(--ink); }
+  .pw-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 22px; padding-top: 18px; }
+  .pw-note { font-size: 11.5px; color: var(--muted); }
 
   /* My plan */
   .pl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0 6px; }
@@ -204,6 +215,16 @@
       <div class="row"><div class="row-t"><b>Sound effects</b><span>Small sounds on send and sale</span></div><label class="sw"><input type="checkbox" data-k="sounds"><i></i></label></div>
     </section>
 
+    <section class="grp buyer-only" data-tab="account">
+      <h2 class="grp-h">Password</h2>
+      <form id="pwForm" novalidate>
+        <label class="pw"><span>Current password</span><input type="password" id="pwCurrent" autocomplete="current-password"></label>
+        <label class="pw"><span>New password</span><input type="password" id="pwNew" autocomplete="new-password"></label>
+        <label class="pw"><span>Confirm new password</span><input type="password" id="pwConfirm" autocomplete="new-password"></label>
+        <div class="pw-acts"><button type="submit" class="btn">Update password</button><span class="pw-note" id="pwNote" role="status"></span></div>
+      </form>
+    </section>
+
     <section class="grp" data-tab="account">
       <h2 class="grp-h">Account</h2>
       <button type="button" class="act" id="actExport">Download my data<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
@@ -224,7 +245,7 @@
     var qs = location.search;
     if (/[?&]embed=1/.test(qs)) document.documentElement.classList.add('is-embed');
     var seller = /[?&]from=seller\b/.test(qs);
-    if (!seller) document.querySelectorAll('.seller-only').forEach(function (r) { r.remove(); });
+    document.querySelectorAll(seller ? '.buyer-only' : '.seller-only').forEach(function (r) { r.remove(); });   // (the password is the member's: changed in the personal area)
     var back = document.querySelector('.ph-back'); if (back && seller) back.href = 'seller-area.html';
 
     var KEY = 'vero_settings';
@@ -294,7 +315,7 @@
       main.querySelectorAll('.grp[data-tab="' + a[0] + '"]').forEach(function (g) {
         bi.appendChild(g);
         // Inside its own row the group's heading repeats the row's name: drop it then.
-        var gh = g.querySelector('.grp-h'); if (gh && gh.textContent.trim() === a[1]) gh.remove();
+        var gh = g.querySelector('.grp-h'); if (gh && gh.textContent.trim() === a[1]) gh.classList.add('grp-h--row');
       });
       sec.appendChild(h); sec.appendChild(b);
       main.insertBefore(sec, firstGrp && firstGrp.parentNode === main ? firstGrp : main.querySelector('.ver'));
@@ -324,11 +345,15 @@
     if (startArea === null || startArea === undefined) startArea = 'general';   // like Statistics: the first row opens on arrival
     accs.forEach(function (sec) { if (sec.dataset.area === startArea) setOpen(sec, true, false); });
 
-    // In an area (profile.html, seller-area.html) the bar at the foot holds these as pages: only the one named is shown.
+    // In an area (profile.html, seller-area.html) the bar at the foot holds these as pages, and the short
+    // ones share a page: only the page named is shown. A store has a page of its own for its plan.
+    var PAGES = { settings: seller ? ['general', 'display', 'account'] : ['general', 'display'], account: ['plan', 'account'] };
     window.veroAreaPage = function (id) {
-      if (!accs.some(function (sec) { return sec.dataset.area === id; })) return;
+      var show = PAGES[id] || [id];
+      if (!accs.some(function (sec) { return show.indexOf(sec.dataset.area) >= 0; })) return;
       document.documentElement.classList.add('st-page');
-      accs.forEach(function (sec) { setOpen(sec, sec.dataset.area === id, false); });
+      document.documentElement.classList.toggle('st-many', show.length > 1);
+      accs.forEach(function (sec) { setOpen(sec, show.indexOf(sec.dataset.area) >= 0, false); });
       window.scrollTo(0, 0);
     };
     try { if (window.frameElement && frameElement.dataset.page) veroAreaPage(frameElement.dataset.page); } catch (e) {}
@@ -366,6 +391,27 @@
     }
     renderPlan();
     document.addEventListener('vero:tier', renderPlan);
+
+    // ---- Password: checked against the account signed in here, then changed there (auth.js) ----
+    (function password() {
+      var form = document.getElementById('pwForm'); if (!form) return;
+      var el = function (id) { return document.getElementById(id); }, note = el('pwNote');
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var cur = el('pwCurrent').value, nw = el('pwNew').value, cf = el('pwConfirm').value, A = window.VeroAuth, me = A && A.currentUser();
+        if (!me) { note.textContent = 'Sign in to change your password.'; return; }
+        if (!cur || !nw || !cf) { note.textContent = 'Fill in all three.'; return; }
+        if (A.SecureStore.open(me.pwHash) !== cur) { note.textContent = 'The current password is not right.'; return; }
+        if (nw.length < 8) { note.textContent = 'At least 8 characters.'; return; }
+        if (nw !== cf) { note.textContent = 'The new passwords do not match.'; return; }
+        try {
+          var all = JSON.parse(localStorage.getItem('vero_users')) || [];
+          all.forEach(function (u) { if (u.id === me.id) u.pwHash = A.SecureStore.seal(nw); });
+          localStorage.setItem('vero_users', JSON.stringify(all));
+        } catch (x) { note.textContent = 'It could not be saved here.'; return; }
+        form.reset(); note.textContent = ''; toast('Password updated');
+      });
+    })();
 
     // ---- Blocked accounts (vero_blocked: [{ id, name }]) ----
     function renderBlocked() {
