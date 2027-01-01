@@ -47,6 +47,16 @@
             { t: 'Plans', e: 'Free · Premium · Luxury', d: 'Choose the plan that suits you.', img: 'assets/hero/slide-art-plans.jpg', url: 'plans.html', dme: true }
         ] }
     ];
+    // A computer (a wide screen with a mouse, as assets/desktop.css): a row of smaller cards that comes round again.
+    // The rows' pages are cards there like all the others, and the whole row is laid three times over: at rest the
+    // slider stands in the middle one, so there is always more on both sides.
+    var DESK = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'), flat = {};
+    function pagesOf(src) {
+        if (!DESK.matches) return src.slice();
+        var k = src === PAGES_ART ? 'art' : 'fashion';
+        if (!flat[k]) flat[k] = src.reduce(function (l, p) { return l.concat((p.bars || [p]).filter(function (q) { return !l.some(function (x) { return x.t === q.t; }); })); }, []);
+        return flat[k].concat(flat[k], flat[k]);
+    }
     var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
     var FLY = window.veroFly || null;
     var reduce = FLY ? FLY.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,6 +70,11 @@
     function look(sd) {
         var d = Math.abs(sd), sgn = sd < 0 ? -1 : 1, sc = 1 - Math.min(d, 1.2) * .24;
         var fr = Math.max(0, Math.min(1, (d - .12) / .6));
+        // On a computer: one size from the first neighbour on, each drawn in by all that shrank before it, and no glass.
+        if (DESK.matches) return {
+            pull: -sgn * (Math.min(d, 1) * .12 + Math.max(0, d - 1) * .24) * 100, sc: 1 - Math.min(d, 1) * .24, op: 1 - Math.min(d, 1) * .22,
+            glass: 0, w: 1 - fr, px: 0, pz: 1.02
+        };
         return {
             pull: -sgn * (1 - sc) / 2 * 100,                                 // % of the card: the shrunk photo keeps its gap to the one before it
             sc: sc,
@@ -94,18 +109,18 @@
     var native = 'ViewTimeline' in window && 'animate' in document.documentElement;
     // Every look on the way across a rail RW wide, for cards CW wide with GAP between them.
     function frames(RW, CW, GAP) {
-        var N = 48, half = (RW + CW) / 2 / (CW + GAP), F = { D: [], A: [], B: [], C: [], P: [], W: [] };
+        var out = DESK.matches ? 2 : 1, N = 48 * out, half = out * (RW + CW) / 2 / (CW + GAP), F = { D: [], A: [], B: [], C: [], P: [], W: [] };
         for (var k = 0; k <= N; k++) {
             var s = look(F.D[k] = half * (1 - 2 * k / N));
             F.A.push({ transform: tCard(s), opacity: s.op }); F.B.push({ transform: tPic(s) }); F.C.push({ opacity: s.glass }); F.P.push({ opacity: under(s) }); F.W.push({ opacity: words(s) });
         }
         return F;
     }
-    function words(s) { return Math.max(0, 1 - s.glass * 1.8); }             // gone before the glass is there
+    function words(s) { return s.w != null ? s.w : Math.max(0, 1 - s.glass * 1.8); }             // gone before the glass is there
     function under(s) { return s.glass > .97 ? 0 : 1; }                      // the photo goes once its soft copy covers it: it would show as a thin line round it
     // The card's looks tied to the rail's scroll; beside(sd) dims it further.
     function tie(c, F, beside) {
-        var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: 'cover 0%', rangeEnd: 'cover 100%' };
+        var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: DESK.matches ? 'cover -50%' : 'cover 0%', rangeEnd: DESK.matches ? 'cover 150%' : 'cover 100%' };     // (on a computer the cards past the sides are drawn in: they move already before they are in)
         return [c.el.animate(beside ? F.A.map(function (f, k) { return { transform: f.transform, opacity: f.opacity * beside(F.D[k]) }; }) : F.A, o),
             c.pic.animate(F.B, o), c.soft.animate(F.C, o), c.frost.animate(F.C, o), c.ph.animate(F.P, o), c.words.animate(F.W, o)];
     }
@@ -155,11 +170,11 @@
 
     window.VeroPageSlider = function (el) {
         if (!el) return;
-        var PAGES = (isArt() ? PAGES_ART : PAGES_FASHION).slice();
+        var LOOP = DESK.matches, PAGES = pagesOf(isArt() ? PAGES_ART : PAGES_FASHION), ONE = LOOP ? PAGES.length / 3 : PAGES.length;     // (ONE: how many pages there are)
         function photos(l) { return l.filter(function (p) { return !p.bars; }).length; }
         el.classList.add('pgs');
         el.innerHTML = '<div class="pgs-cap" aria-hidden="true"><span class="pgs-e"></span><b class="pgs-t"></b></div>' +
-            '<div class="pgs-rail" role="list">' + PAGES_FASHION.concat(PAGES_ART).slice(0, Math.max(photos(PAGES_FASHION), photos(PAGES_ART))).map(function (p, i) {
+            '<div class="pgs-rail" role="list">' + Array.from({ length: Math.max(photos(pagesOf(PAGES_FASHION)), photos(pagesOf(PAGES_ART))) }).map(function (p, i) {
                 return '<a class="pgs-c" role="listitem" data-i="' + i + '" draggable="false">' + INNER + '</a>';
             }).join('') + '</div>' +
             '<div class="pgs-foot"><span class="pgs-n"></span><button type="button" class="pgs-go"></button></div>';
@@ -268,7 +283,7 @@
             el.classList.toggle('at-bars', !!p.bars);
             if (p.bars && t.textContent) return;                             // over the bars the words fade out as they are
             $('.pgs-e').textContent = p.e; t.textContent = p.t;
-            num.textContent = String(want + 1).padStart(2, '0') + ' / ' + String(PAGES.length).padStart(2, '0');
+            num.textContent = String(want % ONE + 1).padStart(2, '0') + ' / ' + String(ONE).padStart(2, '0');
             goBtn.textContent = p.t + ' \u2192';
             if (!still && !reduce && t.animate) [$('.pgs-e'), t, num, goBtn].forEach(function (n) { n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); });
         }
@@ -403,7 +418,7 @@
 
         // ---- Home again ------------------------------------------------------------------------
         function jump(i) { rail.style.scrollSnapType = 'none'; rail.scrollLeft = center(i); rail.style.scrollSnapType = ''; want = i; clearTimeout(capT); lift(i, true); name(true); commit(); }
-        function find(img) { for (var i = 0; i < PAGES.length; i++) if (PAGES[i].img === img) return i; return -1; }
+        function find(img) { for (var i = LOOP ? ONE : 0; i < PAGES.length; i++) if (PAGES[i].img === img) return i; return -1; }
         // The photo is where the page left had it (L, or made here); it flies into its card.
         function flyHome(bk, L) {
             var i = bk ? find(bk.img) : -1, c = cards[i];
@@ -448,6 +463,28 @@
         // ---- Touch -----------------------------------------------------------------------------
         var glide = glider(rail);
         function slide(i) { if (reduce) jump(i); else glide.to(center(i)); }
+        // The endless row: once it rests, on a card, it steps over to the same card of the middle copy (nothing is seen of it).
+        var aim = -1;
+        function rest() {
+            if (opening) return;
+            var b = best(), k = b < ONE ? ONE : b >= 2 * ONE ? -ONE : 0; aim = -1;
+            if (Math.abs(center(b) - rail.scrollLeft) > 2) return slide(b);
+            if (!k) return;
+            rail.scrollLeft += CX[b + k] - CX[b];
+            if (cur === want) cur += k;
+            want += k; cards.forEach(function (c, i) { c.el.classList.toggle('on', i === cur); });
+            frame();
+        }
+        function step(d) { var to = (aim < 0 ? want : aim) + d; if (opening || !PAGES[to]) return; aim = to; slide(to); }
+        if (LOOP) {
+            if ('onscrollend' in window) rail.addEventListener('scrollend', rest);
+            else { var restT = 0; rail.addEventListener('scroll', function () { clearTimeout(restT); restT = setTimeout(rest, 160); }, { passive: true }); }
+            [-1, 1].forEach(function (d) {
+                var b = document.createElement('button'); b.type = 'button'; b.className = 'pgs-ar ' + (d < 0 ? 'is-prev' : 'is-next'); b.setAttribute('aria-label', d < 0 ? 'Previous page' : 'Next page');
+                b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (d < 0 ? 'M15 4l-8 8 8 8' : 'M9 4l8 8-8 8') + '"/></svg>';
+                b.addEventListener('click', function () { step(d); }); el.appendChild(b);
+            });
+        }
         rail.addEventListener('click', function (e) {
             var c = e.target.closest('.pgs-c'); if (!c || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
             e.preventDefault(); e.stopPropagation();
@@ -463,7 +500,7 @@
         function refresh() {
             var src = isArt() ? PAGES_ART : PAGES_FASHION;
             if (PAGES[0] === src[0]) return;
-            PAGES = src.slice(); cur = -1; deal(); fill(); geo(); bind(); jump(0);
+            PAGES = pagesOf(src); ONE = LOOP ? PAGES.length / 3 : PAGES.length; cur = -1; deal(); fill(); geo(); bind(); jump(LOOP ? ONE : 0);
         }
         try { new MutationObserver(refresh).observe(document.body, { attributes: true, attributeFilter: ['data-mode'] }); } catch (e) {}
 
@@ -476,7 +513,7 @@
             if (from.lq) fc.el.style.setProperty('--ph', 'url(' + from.lq + ')');
             if (fc.img) { fc.img.decoding = 'sync'; fc.img.src = PAGES[at].img; fc.el.classList.add('has', 'now'); }
             warmUp(); jump(at);
-        } else frame();
+        } else if (LOOP) jump(ONE); else frame();
         if (window.__pgsHome) {
             var hl = window.__pgsHome, bk = FLY.get('pgs_back'); window.__pgsHome = null;
             var go = function () { if (from && from.y != null && Math.abs(scrollY - from.y) > 2) scrollTo({ top: from.y, behavior: 'instant' }); flyHome(bk, hl); };
