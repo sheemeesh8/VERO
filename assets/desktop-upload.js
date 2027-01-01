@@ -28,6 +28,23 @@
         var seen = new MutationObserver(mark); slides.forEach(function (s) { seen.observe(s, { attributes: true, attributeFilter: ['class'] }); }); mark();
 
         if (!name) return;                                   // an event has no card
+
+        // The way back leads to the feed: the header's ✕, and on the first step the Back under the form too.
+        // Where something was already entered the page's own question comes first (assets/upload-discard.js), so that nothing is lost.
+        var back = document.getElementById('puBack'), x = document.querySelector('.page-header .ph-back');
+        function empty() {
+            return ![].some.call(document.querySelectorAll('input[data-k], textarea[data-k]'), function (e) { return e.type !== 'checkbox' && e.type !== 'radio' && e.value.trim(); }) &&
+                ![].some.call(document.querySelectorAll('[data-photo]'), function (e) { return e.style.backgroundImage; });
+        }
+        document.addEventListener('click', function (e) {
+            if (!wide.matches || !e.target.closest) return;
+            var first = back && slides[0].classList.contains('active') && e.target.closest('#puBack'), head = x && e.target.closest('.page-header .ph-back');
+            if (!first && !head) return;
+            if (empty()) { e.preventDefault(); e.stopPropagation(); (window.self !== window.top && window.name !== 'vero-phone' ? window.parent : window).location.href = 'feed.html'; }
+            else if (first) { e.preventDefault(); e.stopPropagation(); x.click(); }
+        }, true);
+        function free() { if (back && back.disabled && wide.matches) back.disabled = false; }
+        if (back) { new MutationObserver(free).observe(back, { attributes: true, attributeFilter: ['disabled'] }); free(); }
         var card = document.createElement('aside'); card.className = 'du-card'; card.setAttribute('aria-hidden', 'true');
         card.innerHTML = '<p>Your listing</p><i></i><b><span></span><span></span></b><small></small>'; pu.appendChild(card);
         var photo = card.querySelector('i'), title = card.querySelector('b span'), price = card.querySelector('b').lastChild, brand = card.querySelector('small');
