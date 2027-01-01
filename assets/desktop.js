@@ -31,10 +31,10 @@
         // Beside the pictures: outside the row where the screen has room for it, else over its edge.
         function place() {
             raf = 0;
-            var r = rail.getBoundingClientRect(), l = line.getBoundingClientRect(), pic = rail.querySelector('.hm-rcard-img, .tr-img, .pfx-duo-img, .hm-card-img, .product-image');
+            var r = rail.getBoundingClientRect(), pic = rail.querySelector('.hm-rcard-img, .tr-img, .pfx-duo-img, .hm-card-img, .product-image');
             line.hidden = !r.width || !pic || rail.scrollWidth <= rail.clientWidth + 4;
             if (line.hidden) return;
-            var out = -48, p = pic.getBoundingClientRect();
+            var out = -48, p = pic.getBoundingClientRect(), l = line.getBoundingClientRect();   // (measured once it is shown)
             prev.style.top = next.style.top = Math.round(p.top - l.top + p.height / 2) + 'px';
             prev.style.left = Math.round(Math.max(8, r.left + out) - l.left) + 'px';
             next.style.left = Math.round(Math.min(document.documentElement.clientWidth - 56, r.right - out - 48) - l.left) + 'px';

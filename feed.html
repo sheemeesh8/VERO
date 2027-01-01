@@ -8,8 +8,8 @@
     <script src="assets/biz-account.js?v=1"></script>
     <meta charset="UTF-8">
     <!-- The computer’s layout: a wide screen with a mouse only. A phone never applies it. -->
-    <link rel="stylesheet" href="assets/desktop.css?v=20270102c" media="(min-width: 1024px) and (hover: hover) and (pointer: fine)">
-    <script src="assets/desktop.js?v=20270102c" defer></script>
+    <link rel="stylesheet" href="assets/desktop.css?v=20270102e" media="(min-width: 1024px) and (hover: hover) and (pointer: fine)">
+    <script src="assets/desktop.js?v=20270102e" defer></script>
 <script src="assets/app-vh.js?v=20261231b"></script>
 <script src="assets/motion.js?v=20261228a"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -866,7 +866,7 @@
         // ----- Category index ----------------------------------------------
         // A computer (a wide screen with a mouse: assets/desktop.css) also has the deck in Clothing, and eight pieces to a section: two full rows of four.
         var DESK = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
-        DESK.addEventListener('change', function () { buildAll(); });
+        DESK.addEventListener('change', function () { if (!modeCats().some(function (c) { return c.g === state.gender; })) state.gender = defaultFacet(); buildAll(); });
         var CATS = ['women', 'men', 'unisex', 'kids'].map(function (g) { return { g: g, name: g.charAt(0).toUpperCase() + g.slice(1), img: 'assets/hero/slide-gender-' + g + '.jpg?v=2' }; });
         // In Art mode the deck shows the art categories instead of the genders: each
         // piece on one long shelf (the framed painting, the sculpture, the vase), laid
@@ -876,7 +876,9 @@
             { g: 'sculpture', name: 'Sculpture',   img: 'assets/hero/shelf-sculpture.jpg?v=20261227b', desc: 'Sculptures, carvings and every piece of art that isn\u2019t a picture' },
             { g: 'home',      name: 'Home Design', img: 'assets/hero/shelf-home.jpg?v=20261227b',      desc: 'Pieces made for the home, picked on interior designers\u2019 recommendations' }
         ];
-        function modeCats() { return (state.mode === 'art') ? CATS_ART : CATS; }
+        // A computer shows four kinds of art from edge to edge, as Clothing's four: the prints, photographs and works on paper on a shelf of their own.
+        var CATS_ART_DESK = [CATS_ART[0], { g: 'prints', name: 'Prints', img: 'assets/hero/shelf-prints.jpg?v=20270102', desc: 'Prints, photographs and works on paper' }, CATS_ART[1], CATS_ART[2]];
+        function modeCats() { return (state.mode === 'art') ? (DESK.matches ? CATS_ART_DESK : CATS_ART) : CATS; }
         // The deck's starting card: Men in Clothing, the first category in Art.
         function defaultFacet() { var cs = modeCats(); return state.mode === 'fashion' && cs.some(function (c) { return c.g === 'men'; }) ? 'men' : cs[0].g; }   // the first card: the row starts at its beginning
         // A facet the current mode doesn't have (e.g. 'men' in Art) left the deck with
@@ -895,6 +897,7 @@
         function artGroupOf(p) {
             var r = p._raw || {};
             var t = [r.itemType, r.medium, p.category, r.category, r.subcategory].filter(Boolean).join(' ').toLowerCase();
+            if (DESK.matches && (/print|photo|lithograph|etching|linocut|woodcut|poster|drawing|charcoal|pastel|collage/.test(t) || (/wall art/.test(t) && /\b(print|photograph|poster|lithograph|etching|drawing)\b/i.test(p.name || '')))) return 'prints';   // (a phone keeps them with the canvases)
             if (/furnit|chair|table|sofa|stool|shelf|light|lamp|vase|rug|carpet|mirror|decor|candle|bookend|textile|tapestr|embroider|weav|cushion|pillow|throw|home|interior/.test(t)) return 'home';
             if (/sculpt|bronze|carv|ceramic|porcelain|glass|install|statue|figure|stone|marble|metal|wood|bust|object/.test(t)) return 'sculpture';
             return 'canvas';
@@ -1148,7 +1151,7 @@
             var shift = Math.max(0, ['women', 'men', 'unisex', 'kids'].indexOf(state.gender)) * 2;
             var at = function (i) { return picks.length ? picks[(i + shift) % picks.length] : null; };
             // Its first six pieces, then the next section (coming round the list when it is short).
-            var six = []; for (var j = 0; j < (DESK.matches ? 10 : 6) && picks.length; j++) six.push(at(j));
+            var six = []; for (var j = 0; j < (DESK.matches ? (picks.length < 3 ? picks.length : 10) : 6) && picks.length; j++) six.push(at(j));
             fill('hmFour', six.map(card).join('') || EMPTY); document.getElementById('hmFour').scrollLeft = 0;
         }
 
