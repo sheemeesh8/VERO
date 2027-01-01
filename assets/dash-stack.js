@@ -142,6 +142,33 @@
             if (open) opened++;
             fold(s, open, i + 1);
         });
+        pages(wrap, secs);
+    }
+
+    /* A dashboard whose parts are more than one page of an area: main.wrap[data-pages] names, for each
+       page, its parts by their titles ({"purchases":["Activity", …]}); a part named nowhere is on the
+       first page. The area says which page it shows (veroAreaPage). The others keep their width, so
+       their charts are drawn at the right size. */
+    function pages(wrap, secs) {
+        var map; try { map = JSON.parse(wrap.getAttribute('data-pages')); } catch (e) {}
+        if (!map) return;
+        var ids = Object.keys(map);
+        secs.forEach(function (s) {
+            var t = s.querySelector('.dsec-t'), name = t ? t.textContent : '';
+            s.__page = ids.filter(function (id) { return map[id].indexOf(name) >= 0; })[0] || ids[0];
+        });
+        window.veroAreaPage = function (id) {
+            if (ids.indexOf(id) < 0) return;
+            var first = true;
+            secs.forEach(function (s) {
+                var on = s.__page === id;
+                s.classList.toggle('dsec--away', !on); s.classList.toggle('dsec--first', on && first);
+                if (on) first = false;
+            });
+            window.scrollTo(0, 0);
+        };
+        var now = ''; try { now = window.frameElement && frameElement.dataset.page; } catch (e) {}
+        if (now) window.veroAreaPage(now);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
