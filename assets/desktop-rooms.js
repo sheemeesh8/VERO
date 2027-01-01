@@ -12,6 +12,9 @@
     var kind = PAGE[location.pathname.split('/').pop().replace(/\.html$/, '')];
     if (kind) root.classList.add('dr-' + kind);
 
+    // Inside an area: its side list takes 248px of the window (assets/desktop-area.css), which the size of the cards must know.
+    try { if (parent !== window && /(profile|seller-area)\.html/.test(parent.location.pathname)) root.classList.add('dr-in'); } catch (e) {}
+
     /* The statistics: on a wide page every part stands open. On a narrower window they fold again. */
     function parts() {
         var open = mq.matches;

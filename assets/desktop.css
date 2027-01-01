@@ -10,18 +10,33 @@
    The script beside it: assets/desktop.js (the arrows of the sliders).
 ------------------------------------------------------------------ */
 @layer desktop {
-    :root { --dw: min(1280px, 100vw - 160px); --dg: 20px; }
+    /* One size for every product card of the site, and five of them to a row. It is reckoned from the window less the
+       side list of the personal areas, so that five fit there too; a page inside an area (.dr-in, assets/desktop-rooms.js)
+       reckons from the whole window, as the others do. */
+    :root { --dg: 16px; --win: 100vw; --pcw: clamp(128px, (var(--win) - 392px) / 5, 264px); --dw: calc(var(--pcw) * 5 + var(--dg) * 4); --pcr: 17 / 25; }
+    html.dr-in { --win: calc(100vw + 248px); }
 
-    /* ============ Product cards: four to a row, in every grid ============ */
+    /* ============ Product cards: five to a row, in every grid ============ */
     .hm-four, .cat-grid, .cart-grid, .dn-grid, .prod-grid, .vs-cards, .na-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important; column-gap: var(--dg) !important; }
+        grid-template-columns: repeat(auto-fill, var(--pcw)) !important; justify-content: center !important; column-gap: var(--dg) !important; }
+    :is(.cat-grid, .cart-grid, .dn-grid, .prod-grid, .vs-cards) { width: min(100%, var(--dw)) !important; max-width: none !important; margin-inline: auto !important; padding-inline: 0 !important; justify-content: start !important; box-sizing: border-box !important; }
+    .na-grid { justify-content: start !important; }
+    :is(.cat-grid, .dn-grid) { width: var(--dw) !important; margin-inline: calc(50% - var(--dw) / 2) !important; }   /* out of a page that is narrower than five */
     .hm-four, .cat-grid { row-gap: 40px !important; }
+    :is(.hm-card-img, .hm-rcard-img, .tr-img, .pfx-duo-img, .product-image) { aspect-ratio: var(--pcr) !important; height: auto !important; }
     /* the home page's body is a narrow column: the rows of pieces go out of it */
     .hm-four { width: var(--dw) !important; max-width: none !important; margin-inline: calc(50% - var(--dw) / 2) !important; }
 
-    /* ============ ...and in every slider (two pages of two cards at a time) ============ */
-    .hm-rail, .tr-rail { width: calc(var(--dw) + var(--dg)) !important; max-width: none !important; margin-inline: calc(50% - (var(--dw) + var(--dg)) / 2) !important; }
-    .hm-page, .tr-page { flex: 0 0 50% !important; padding: 0 calc(var(--dg) / 2) !important; gap: var(--dg) !important; }
+    /* ============ ...and in every slider, which rests on any card ============ */
+    .hm-rail, .tr-rail { justify-content: safe center !important; width: var(--dw) !important; max-width: none !important; margin-inline: calc(50% - var(--dw) / 2) !important; padding: 0 !important; gap: var(--dg) !important; scroll-padding: 0 !important; }
+    :is(.hm-page, .tr-page, .pfx-duo-page) { display: contents !important; }
+    :is(.hm-page, .tr-page, .pfx-duo-page) > * { flex: 0 0 var(--pcw) !important; width: var(--pcw) !important; min-width: 0 !important; scroll-snap-align: start !important; }
+    :is(.hm-promo-rail, .hm-rail) + .hm-dots, .tr-dots { visibility: hidden !important; }   /* (they counted slides of two) */
+
+    /* ============ Home: the pieces of the chosen kind, one line that slides ============ */
+    #hmFour.hm-four { display: flex !important; justify-content: flex-start !important; gap: var(--dg) !important; overflow-x: auto !important; overflow-y: hidden !important; scroll-snap-type: x mandatory !important; scrollbar-width: none !important; }
+    #hmFour.hm-four::-webkit-scrollbar { display: none !important; }
+    #hmFour.hm-four > * { flex: 0 0 var(--pcw) !important; width: var(--pcw) !important; min-width: 0 !important; scroll-snap-align: start !important; }
     .hm-rcard .hm-card-emoji, .tr-emoji { font-size: 92px !important; }
     .hm-rcard .hm-card-name, .tr-name { font-size: 14px !important; }
     .hm-rcard .hm-card-brand, .tr-seller { font-size: 10px !important; }
@@ -37,14 +52,21 @@
     .dsk-ar svg, .pgs-ar svg { display: block !important; width: 26px !important; height: 26px !important; fill: none !important; stroke: currentColor !important; stroke-width: 1.2 !important; stroke-linecap: round; stroke-linejoin: round; }
 
     /* ============ Home: the kinds (art's shelves, clothing's Women / Men / Unisex / Kids) ============
-       All of them side by side from edge to edge, the chosen one in the middle. */
+       All four side by side from edge to edge, nothing to slide; each one's name under it, the chosen one's over a line. */
     #hmCats:not([hidden]) { width: 100vw !important; max-width: none !important; margin-inline: calc(50% - 50vw) !important; }
-    #hmCats .hm-dk { position: relative !important; gap: 0 !important; height: auto !important; }   /* (positioned: the script measures its cards from the row itself) */
-    #hmCats .hm-dk .hm-dk-card { flex: 0 0 calc(100vw / 3) !important; height: auto !important; margin: 0 !important; cursor: pointer !important; }
-    #hmCats:has([data-gender="women"]) .hm-dk { gap: 6px !important; }
-    #hmCats:has([data-gender="women"]) .hm-dk .hm-dk-card { flex-basis: 25vw !important; aspect-ratio: 4 / 5 !important; }
-    #hmCats:has([data-gender="women"]) .dsk-ar button { background: rgba(255, 255, 255, .86) !important; }
-    #hmCats #hmDkCount { font-size: 15px !important; }
+    #hmCats .hm-dk { gap: 0 !important; height: auto !important; overflow: hidden !important; }
+    #hmCats .hm-dk .hm-dk-card { flex: 0 0 25% !important; height: auto !important; margin: 0 !important; cursor: pointer !important; }
+    #hmCats .hm-dk .hm-dk-card:not([data-copy="1"]) { display: none !important; }   /* (the copies of the phone's endless row) */
+    #hmCats:has([data-gender="women"]) .hm-dk .hm-dk-card { aspect-ratio: 4 / 5 !important; border: 0 solid #fff !important; border-width: 0 3px !important; box-sizing: border-box !important; }
+    #hmCats .hm-dkf.hm-dkh { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 18px 0 0 !important; }
+    /* art has three kinds: the same size as clothing's four, in the middle */
+    #hmCats:has([data-gender="canvas"]) { width: 75vw !important; margin-inline: calc(50% - 37.5vw) !important; }
+    #hmCats:has([data-gender="canvas"]) .hm-dk .hm-dk-card { flex-basis: calc(100% / 3) !important; }
+    #hmCats:has([data-gender="canvas"]) .hm-dkf .hm-dkh-tabs { grid-template-columns: repeat(3, calc(100% / 3)) !important; }
+    #hmCats #hmDkCount { display: none !important; }
+    #hmCats .hm-dkf .hm-dkh-tabs { display: grid !important; grid-template-columns: repeat(4, 25%) !important; gap: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; justify-items: center !important; overflow: visible !important; }
+    #hmCats .hm-dkf .hm-dkh-tabs button { width: auto !important; height: auto !important; padding: 6px 2px 10px !important; font-size: 13px !important; letter-spacing: .04em !important; color: #696c62 !important; -webkit-text-fill-color: currentColor !important; white-space: nowrap !important; cursor: pointer !important; }
+    #hmCats .hm-dkf .hm-dkh-tabs button.on { color: #16150f !important; }
 
     /* ============ Home: the pages slider, a row of cards of a usual size that comes round again ============ */
     .pgs { --cw: clamp(260px, 23vw, 380px); }
