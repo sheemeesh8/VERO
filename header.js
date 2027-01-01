@@ -614,65 +614,32 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         }
         #siteHeader .hdr-switch { width: 22px; height: 22px; }
         #siteHeader .hdr-switch svg { width: 20px; height: 20px; stroke: currentColor !important; fill: none; }
-        /* Account switcher: a full screen, "Who's shopping?" — two large circles, the
-           current one ringed; Bodoni for the title, Raleway for the rest. */
-        html.vas-lock, html.vas-lock body { overflow: hidden !important; }
-        html.vas-lock #flProgress { visibility: hidden !important; }   /* the page's reading line */
-        .vero-acct-switcher {
-            position: fixed; inset: 0; z-index: 100001; background: #f7f6f3; color: #1b1916;
-            display: grid; align-content: center; justify-items: center; gap: 34px; text-align: center;
-            padding: calc(24px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
-            font-family: Involve, GoogleSansHe, sans-serif;
-            opacity: 0; transition: opacity .26s ease;
-        }
-        .vero-acct-switcher.open { opacity: 1; }
-        .vero-acct-switcher .vas-close { position: absolute; top: calc(18px + env(safe-area-inset-top, 0px)); right: 16px; width: 36px; height: 36px;
-            display: grid; place-items: center; background: none; border: 0; cursor: pointer; color: #1b1916; padding: 0; }
-        .vero-acct-switcher .vas-close svg { width: 22px; height: 22px; }
-        .vero-acct-switcher .vas-head, .vero-acct-switcher .vas-pick > *, .vero-acct-switcher .vas-add { transform: translateY(14px); opacity: 0;
-            transition: transform .6s cubic-bezier(.22,1,.36,1), opacity .5s ease; }
-        .vero-acct-switcher.open .vas-head, .vero-acct-switcher.open .vas-pick > *, .vero-acct-switcher.open .vas-add { transform: none; opacity: 1; }
-        .vero-acct-switcher.open .vas-pick > :nth-child(1) { transition-delay: .08s; }
-        .vero-acct-switcher.open .vas-pick > :nth-child(2) { transition-delay: .16s; }
-        .vero-acct-switcher.open .vas-add { transition-delay: .24s; }
-        .vero-acct-switcher .vas-eb:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { display: block; font-size: 9.5px; letter-spacing: 3.2px; text-transform: uppercase; color: #8a847a; font-weight: 500; }
-        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { margin: 12px 0 0; font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important;
-            font-size: clamp(34px, 10vw, 52px); line-height: 1.05; letter-spacing: -0.02em; text-transform: none !important; color: #1b1916; }
-        .vero-acct-switcher .vas-title em:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-style: italic; font-weight: 400 !important; }
+        /* The two profiles: a small window right under the header's profile icon (held for half a second). The layer
+           around it is clear and takes the tap that closes it. */
+        .vero-acct-switcher { position: fixed; inset: 0; z-index: 100001; background: none; font-family: Involve, GoogleSansHe, sans-serif; color: #1b1916; }
+        .vero-acct-switcher .vas-card { position: absolute; width: 236px; box-sizing: border-box; padding: 6px; background: #fff; text-align: left;
+            filter: drop-shadow(0 14px 26px rgba(20,16,10,.2)) drop-shadow(0 1px 2px rgba(20,16,10,.12));
+            opacity: 0; transform: translateY(-6px) scale(.94); transition: opacity .18s ease, transform .32s cubic-bezier(.22,1,.36,1); }
+        .vero-acct-switcher.open .vas-card { opacity: 1; transform: none; }
+        .vero-acct-switcher .vas-card:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 12px !important; }
+        .vero-acct-switcher .vas-tip { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; background: #fff; transform: rotate(45deg); }
+        .vero-acct-switcher .vas-tip:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 2px 0 0 0 !important; }
+        .vero-acct-switcher .vas-acct { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 10px; background: none; border: 0;
+            cursor: pointer; text-align: left; color: #1b1916; font-family: inherit; -webkit-tap-highlight-color: transparent; transition: background-color .15s ease; }
+        .vero-acct-switcher .vas-acct:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 8px !important; }
+        .vero-acct-switcher .vas-acct:active, .vero-acct-switcher .vas-acct:focus-visible { background: #f5f3ef; outline: none; }
+        @media (hover: hover) { .vero-acct-switcher .vas-acct:hover { background: #f5f3ef; } }
+        .vero-acct-switcher .vas-av { width: 40px; height: 40px; flex: none; border-radius: 50% !important; display: grid; place-items: center;
+            background: #ddd6cb center / cover no-repeat; color: #1b1916; font-size: 15px; }
         .vero-acct-switcher .vas-av:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-family: Involve, GoogleSansHe, sans-serif !important; font-weight: 400 !important; }
-        .vero-acct-switcher .vas-pick { display: flex; gap: clamp(22px, 8vw, 48px); flex-wrap: wrap; justify-content: center; }
-        .vero-acct-switcher .vas-acct { display: grid; justify-items: center; gap: 10px; background: none; border: 0; padding: 0; cursor: pointer;
-            color: #1b1916; font-family: inherit; -webkit-tap-highlight-color: transparent; max-width: 140px; }
-        .vero-acct-switcher .vas-av { width: clamp(84px, 24vw, 112px); height: clamp(84px, 24vw, 112px); border-radius: 50% !important;
-            display: grid; place-items: center; background: #ddd6cb center / cover no-repeat; color: #1b1916;
-            font-family: Involve, GoogleSansHe, sans-serif !important; font-size: clamp(28px, 8vw, 38px); outline: 1px solid transparent; outline-offset: 6px;
-            transition: transform .3s cubic-bezier(.22,1,.36,1), outline-color .3s ease; }
         .vero-acct-switcher .is-seller .vas-av:not(.has-img) { background-color: #1b1916; color: #fff; }
-        .vero-acct-switcher .vas-acct.on .vas-av { outline-color: #1b1916; }
-        @media (hover: hover) { .vero-acct-switcher .vas-acct:hover .vas-av { transform: scale(1.04); } }
-        .vero-acct-switcher .vas-acct:focus-visible { outline: none; }
-        .vero-acct-switcher .vas-acct:focus-visible .vas-av { outline-color: #1b1916; }
-        .vero-acct-switcher .vas-name { font-size: 14px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .vero-acct-switcher .vas-kind { margin-top: -4px; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #8a847a; }
-        .vero-acct-switcher .vas-add { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #8a847a; text-decoration: none;
-            border-bottom: 1px solid currentColor; padding-bottom: 4px; }
-        .vero-acct-switcher .vas-add:hover { color: #1b1916; }
-
-        /* Layout D: left-aligned title, full-width rows that slide in from the right, nudging arrow. */
-        .vero-acct-switcher { justify-items: stretch; align-content: center; text-align: left; gap: 26px; padding-left: 28px; padding-right: 28px; }
-        .vero-acct-switcher .vas-title:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { font-size: clamp(28px, 8.4vw, 38px); }
-        .vero-acct-switcher .vas-pick { display: flex; flex-direction: column; flex-wrap: nowrap; gap: 0; justify-content: flex-start; border-bottom: 1px solid rgba(27,25,22,.14); }
-        .vero-acct-switcher .vas-pick > * { transform: translateX(64px); }
-        .vero-acct-switcher.open .vas-pick > * { transform: none; }
-        .vero-acct-switcher .vas-acct { display: flex; align-items: center; gap: 16px; max-width: none; width: 100%; text-align: left; padding: 18px 0; border-top: 1px solid rgba(27,25,22,.14); }
-        .vero-acct-switcher .vas-acct:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 0 !important; }   /* the lines straight to their ends */
-        .vero-acct-switcher .vas-av { width: 58px; height: 58px; flex: none; font-size: 21px; outline-offset: 4px; }
-        .vero-acct-switcher .vas-txt { flex: 1; display: grid; gap: 4px; min-width: 0; }
-        .vero-acct-switcher .vas-name { max-width: none; font-size: 15px; font-weight: 300; }
-        .vero-acct-switcher .vas-kind { margin-top: 0; }
-        .vero-acct-switcher .vas-go { font-size: 18px; opacity: .5; animation: vasNudge 1.6s ease-in-out infinite; }
-        @keyframes vasNudge { 50% { transform: translateX(5px); } }
-        .vero-acct-switcher .vas-add { justify-self: start; }
+        .vero-acct-switcher .vas-txt { flex: 1; min-width: 0; display: grid; gap: 3px; }
+        .vero-acct-switcher .vas-name { font-size: 14px; font-weight: 400; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .vero-acct-switcher .vas-kind { font-size: 9px; letter-spacing: 1.6px; text-transform: uppercase; color: #8a847a; }
+        .vero-acct-switcher .vas-on { flex: none; width: 18px; height: 18px; opacity: 0; }
+        .vero-acct-switcher .on .vas-on { opacity: 1; }
+        .vero-acct-switcher .vas-add { display: block; margin: 4px 10px 0; padding: 11px 0 8px; border-top: 1px solid rgba(27,25,22,.1); font-size: 11.5px; color: #8a847a; text-decoration: none; }
+        @media (prefers-reduced-motion: reduce) { .vero-acct-switcher .vas-card { transition: none; } }
         /* Profile-switch splash: a Gucci-style WELCOME screen shown between areas —
            black field, an editorial serif name, a thin rule and a spaced overline. */
         .vero-switch-splash {
@@ -1976,22 +1943,26 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         try { window.top.location.href = 'login.html'; } catch (e) { location.href = 'login.html'; }
     };
 
-    // ---- Account switcher: a full screen, "Who's shopping?" ----
-    // Holding the header profile icon opens it: the personal account and the shop,
-    // each a large circle (the picture, or an initial) with its name and kind under
-    // it; the current one is ringed. A tap on the other switches to it; a tap on the
-    // current one, the close button or Esc just closes it.
+    // ---- The two profiles, in a small window under the header's profile icon ----
+    // Holding the icon opens it: the personal account and the shop, each with its
+    // picture (or an initial), its name and kind; the current one has a tick. A tap
+    // on the other switches to it; a tap on the current one or anywhere else, a
+    // scroll of the page or Esc just closes it.
     function closeAccountSwitcher() {
         const p = document.getElementById('veroAcctSwitcher');
         document.removeEventListener('keydown', acctSwitcherKey, true);
+        window.removeEventListener('scroll', acctSwitcherScroll);
+        window.removeEventListener('resize', closeAccountSwitcher);
         if (!p) return;
         p.classList.remove('open');
-        document.documentElement.classList.remove('vas-lock');
+        p.style.pointerEvents = 'none';
         setTimeout(() => p.remove(), 260);
     }
     function acctSwitcherKey(e) { if (e.key === 'Escape') closeAccountSwitcher(); }
+    let vasFrom = 0;
+    function acctSwitcherScroll() { if (Math.abs(window.scrollY - vasFrom) > 8) closeAccountSwitcher(); }
     function vasEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
-    window.veroOpenAccountSwitcher = function () {
+    window.veroOpenAccountSwitcher = function (icon) {
         const old = document.getElementById('veroAcctSwitcher'); if (old) old.remove();
         const cur = window.veroActiveAccount();
         let prof = {}, store = {}, sell = {};
@@ -2008,18 +1979,17 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         pop.setAttribute('role', 'dialog');
         pop.setAttribute('aria-label', 'Choose an account');
         pop.innerHTML = `
-            <button type="button" class="vas-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-            <div class="vas-head"><span class="vas-eb">Welcome back</span><h2 class="vas-title">Who&rsquo;s <em>shopping?</em></h2></div>
+            <div class="vas-card"><i class="vas-tip" aria-hidden="true"></i>
             <div class="vas-pick">${rows.map(r => {
                 const initial = vasEsc(((r.name || 'M').trim()[0] || 'M').toUpperCase());
                 return `<button type="button" class="vas-acct is-${r.key}${r.key === cur ? ' on' : ''}" data-acct="${r.key}"${r.key === cur ? ' aria-current="true"' : ''}>
                             <span class="vas-av">${initial}</span>
                             <span class="vas-txt"><span class="vas-name">${vasEsc(r.name)}</span>
                             <span class="vas-kind">${r.sub}</span></span>
-                            <span class="vas-go" aria-hidden="true">&rarr;</span>
+                            <svg class="vas-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.6 4.6L19 7.4"/></svg>
                         </button>`;
             }).join('')}</div>
-            <a class="vas-add" href="login.html">+ Another account</a>`;
+            <a class="vas-add" href="login.html">+ Another account</a></div>`;
         // The pictures come in over the initials once they are there.
         rows.forEach(r => {
             if (!r.img) return;
@@ -2031,8 +2001,16 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             }).catch(() => {});
         });
         document.body.appendChild(pop);
-        document.documentElement.classList.add('vas-lock');
-        pop.querySelector('.vas-close').addEventListener('click', closeAccountSwitcher);
+        // Under the icon, its point at the icon's middle, and never past the screen's edges.
+        icon = icon || document.querySelector('#siteHeader .hdr-account-btn');
+        const card = pop.querySelector('.vas-card'), at = icon.getBoundingClientRect(), wide = document.documentElement.clientWidth;
+        const mid = at.left + at.width / 2, left = Math.max(12, Math.min(mid - card.offsetWidth / 2, wide - card.offsetWidth - 12));
+        card.style.left = left + 'px'; card.style.top = (at.bottom + 9) + 'px';
+        card.style.transformOrigin = (mid - left) + 'px -5px'; card.querySelector('.vas-tip').style.left = (mid - left) + 'px';
+        pop.addEventListener('click', e => { if (e.target === pop) closeAccountSwitcher(); });
+        vasFrom = window.scrollY;
+        window.addEventListener('scroll', acctSwitcherScroll, { passive: true });
+        window.addEventListener('resize', closeAccountSwitcher);
         pop.querySelectorAll('.vas-acct').forEach(btn => {
             btn.addEventListener('click', () => {
                 const acct = btn.dataset.acct;
@@ -2049,12 +2027,12 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         const btn = document.querySelector('#siteHeader .hdr-avatar-btn, #siteHeader .hdr-account-btn');
         if (!btn) return;
         // A normal tap opens the active account's area. A long press (hold ~500ms)
-        // on the header profile icon opens the Switch-profile card, so switching
+        // on the header profile icon opens the two profiles under it, so switching
         // between the personal and business accounts lives on that hold gesture.
         // (the finger may tremble a little: the page does not take the touch for a scroll)
         btn.style.cssText += ';touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none';
         const HOLD = 450, MOVE_TOL = 16;
-        // The picker opens under the finger, with its close button right there: lifting the finger is not a tap on it.
+        // The window opens while the finger is still down: lifting it is not a tap that closes it.
         const notATap = (e) => { if (e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } };
         window.addEventListener('pointerdown', () => window.removeEventListener('click', notATap, true), true);
         let timer = null, longPressed = false, startX = 0, startY = 0;
