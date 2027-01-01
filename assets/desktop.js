@@ -11,7 +11,7 @@
     'use strict';
     var wide = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
     var still = window.matchMedia('(prefers-reduced-motion: reduce)');
-    var RAILS = '.hm-rail, .tr-rail, #hmCats .hm-dk', on = false;
+    var RAILS = '.hm-rail, .tr-rail, .pfx-duo, #hmCats .hm-dk', on = false;
 
     function arrow(rail, dir) {
         var b = document.createElement('button');
@@ -31,7 +31,7 @@
         // Beside the pictures: outside the row where the screen has room for it, else over its edge.
         function place() {
             raf = 0;
-            var r = rail.getBoundingClientRect(), l = line.getBoundingClientRect(), pic = rail.querySelector('.hm-rcard-img, .tr-img, .hm-dk-media');
+            var r = rail.getBoundingClientRect(), l = line.getBoundingClientRect(), pic = rail.querySelector('.hm-rcard-img, .tr-img, .pfx-duo-img, .hm-dk-media');
             line.hidden = !r.width || !pic || (!ring && rail.scrollWidth <= rail.clientWidth + 4);
             if (line.hidden) return;
             var out = ring ? 24 : -48, p = pic.getBoundingClientRect();
