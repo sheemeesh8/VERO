@@ -617,6 +617,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         /* Account switcher: a full screen, "Who's shopping?" — two large circles, the
            current one ringed; Bodoni for the title, Raleway for the rest. */
         html.vas-lock, html.vas-lock body { overflow: hidden !important; }
+        html.vas-lock #flProgress { visibility: hidden !important; }   /* the page's reading line */
         .vero-acct-switcher {
             position: fixed; inset: 0; z-index: 100001; background: #f7f6f3; color: #1b1916;
             display: grid; align-content: center; justify-items: center; gap: 34px; text-align: center;
@@ -664,6 +665,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         .vero-acct-switcher .vas-pick > * { transform: translateX(64px); }
         .vero-acct-switcher.open .vas-pick > * { transform: none; }
         .vero-acct-switcher .vas-acct { display: flex; align-items: center; gap: 16px; max-width: none; width: 100%; text-align: left; padding: 18px 0; border-top: 1px solid rgba(27,25,22,.14); }
+        .vero-acct-switcher .vas-acct:not(#z):not(#z):not(#z):not(#z):not(#z):not(#z):not(#z) { border-radius: 0 !important; }   /* the lines straight to their ends */
         .vero-acct-switcher .vas-av { width: 58px; height: 58px; flex: none; font-size: 21px; outline-offset: 4px; }
         .vero-acct-switcher .vas-txt { flex: 1; display: grid; gap: 4px; min-width: 0; }
         .vero-acct-switcher .vas-name { max-width: none; font-size: 15px; font-weight: 300; }
@@ -1997,8 +1999,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         try { store = JSON.parse(localStorage.getItem('vero_store_config')) || {}; } catch (e) {}
         try { sell  = JSON.parse(localStorage.getItem('vero_seller_profile')) || {}; } catch (e) {}
         const rows = [
-            { key: 'buyer',  name: accountName('buyer'),  sub: 'Personal', img: prof.avatarImg || '' },
-            { key: 'seller', name: accountName('seller'), sub: 'Shop',     img: sell.avatarImg || store.avatarImg || '' }
+            { key: 'buyer',  name: accountName('buyer'),  sub: 'Personal', img: prof.avatarImg || '', keys: ['avatar'] },
+            { key: 'seller', name: accountName('seller'), sub: 'Shop',     img: sell.avatar || sell.avatarImg || sell.logo || store.logo || store.avatar || store.avatarImg || '', keys: ['sellerAvatar', 'avatar', 'logo'] }
         ];
         const pop = document.createElement('div');
         pop.className = 'vero-acct-switcher';
@@ -2010,15 +2012,24 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             <div class="vas-head"><span class="vas-eb">Welcome back</span><h2 class="vas-title">Who&rsquo;s <em>shopping?</em></h2></div>
             <div class="vas-pick">${rows.map(r => {
                 const initial = vasEsc(((r.name || 'M').trim()[0] || 'M').toUpperCase());
-                const av = r.img ? ` style="background-image:url('${vasEsc(r.img)}')"` : '';
                 return `<button type="button" class="vas-acct is-${r.key}${r.key === cur ? ' on' : ''}" data-acct="${r.key}"${r.key === cur ? ' aria-current="true"' : ''}>
-                            <span class="vas-av${r.img ? ' has-img' : ''}"${av}>${r.img ? '' : initial}</span>
+                            <span class="vas-av">${initial}</span>
                             <span class="vas-txt"><span class="vas-name">${vasEsc(r.name)}</span>
                             <span class="vas-kind">${r.sub}</span></span>
                             <span class="vas-go" aria-hidden="true">&rarr;</span>
                         </button>`;
             }).join('')}</div>
             <a class="vas-add" href="login.html">+ Another account</a>`;
+        // The pictures come in over the initials once they are there.
+        rows.forEach(r => {
+            if (!r.img) return;
+            Promise.resolve(veroAvatarURL(r.img, r.keys)).then(u => {
+                if (!u) return;
+                const im = new Image();
+                im.onload = () => { const a = pop.querySelector('.is-' + r.key + ' .vas-av'); a.style.backgroundImage = 'url("' + u + '")'; a.classList.add('has-img'); a.textContent = ''; };
+                im.src = u;
+            }).catch(() => {});
+        });
         document.body.appendChild(pop);
         document.documentElement.classList.add('vas-lock');
         pop.querySelector('.vas-close').addEventListener('click', closeAccountSwitcher);
@@ -2040,8 +2051,12 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
         // A normal tap opens the active account's area. A long press (hold ~500ms)
         // on the header profile icon opens the Switch-profile card, so switching
         // between the personal and business accounts lives on that hold gesture.
-        btn.style.touchAction = 'manipulation';
-        const HOLD = 500, MOVE_TOL = 10;
+        // (the finger may tremble a little: the page does not take the touch for a scroll)
+        btn.style.cssText += ';touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none';
+        const HOLD = 450, MOVE_TOL = 16;
+        // The picker opens under the finger, with its close button right there: lifting the finger is not a tap on it.
+        const notATap = (e) => { if (e.detail) { e.preventDefault(); e.stopImmediatePropagation(); } };
+        window.addEventListener('pointerdown', () => window.removeEventListener('click', notATap, true), true);
         let timer = null, longPressed = false, startX = 0, startY = 0;
         const clear = () => { if (timer) { clearTimeout(timer); timer = null; } };
         const start = (x, y) => {
@@ -2049,6 +2064,7 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             timer = setTimeout(() => {
                 timer = null; longPressed = true;
                 try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+                window.addEventListener('click', notATap, true);      // until the next touch
                 window.veroOpenAccountSwitcher(btn);
             }, HOLD);
         };
