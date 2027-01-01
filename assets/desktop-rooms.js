@@ -8,7 +8,7 @@
     'use strict';
     var root = document.documentElement, mq = window.matchMedia('(min-width: 760px) and (hover: hover) and (pointer: fine)');
     var PAGE = { 'seller-dashboard': 'stats', 'buyer-dashboard': 'stats', 'seller-stats': 'stats', offers: 'offers', 'my-events': 'events', settings: 'settings',
-                 'seller-plans': 'plans', plans: 'plans', chats: 'chats', follows: 'follows', 'product-edit': 'piece' };
+                 'seller-plans': 'plans', plans: 'plans', chats: 'chats', follows: 'follows', signup: 'signup', 'product-edit': 'piece' };
     var kind = PAGE[location.pathname.split('/').pop().replace(/\.html$/, '')];
     if (kind) root.classList.add('dr-' + kind);
 
