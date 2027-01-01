@@ -48,14 +48,14 @@
         ] }
     ];
     // A computer (a wide screen with a mouse, as assets/desktop.css): a row of smaller cards that comes round again.
-    // The rows' pages are cards there like all the others, and the whole row is laid three times over: at rest the
+    // The slide of rows is a card there like all the others (its rows always in it), and the whole row is laid three times over: at rest the
     // slider stands in the middle one, so there is always more on both sides.
     var DESK = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'), flat = {};
     function pagesOf(src) {
         if (!DESK.matches) return src.slice();
         var k = src === PAGES_ART ? 'art' : 'fashion';
-        if (!flat[k]) flat[k] = src.reduce(function (l, p) { return l.concat((p.bars || [p]).filter(function (q) { return !l.some(function (x) { return x.t === q.t; }); })); }, []);
-        return flat[k].concat(flat[k], flat[k]);
+        function copy() { return src.map(function (p) { return p.bars ? Object.assign({}, p) : p; }); }      // (each copy of the rows has a card of its own)
+        return flat[k] || (flat[k] = copy().concat(copy(), copy()));
     }
     var isArt = function () { return document.body && document.body.getAttribute('data-mode') === 'art'; };
     var FLY = window.veroFly || null;
@@ -119,8 +119,11 @@
     function words(s) { return s.w != null ? s.w : Math.max(0, 1 - s.glass * 1.8); }             // gone before the glass is there
     function under(s) { return s.glass > .97 ? 0 : 1; }                      // the photo goes once its soft copy covers it: it would show as a thin line round it
     // The card's looks tied to the rail's scroll; beside(sd) dims it further.
+    function span(c) {
+        return { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: DESK.matches ? 'cover -50%' : 'cover 0%', rangeEnd: DESK.matches ? 'cover 150%' : 'cover 100%' };     // (on a computer the cards past the sides are drawn in: they move already before they are in)
+    }
     function tie(c, F, beside) {
-        var o = { timeline: new ViewTimeline({ subject: c.el, axis: 'inline' }), fill: 'both', easing: 'linear', rangeStart: DESK.matches ? 'cover -50%' : 'cover 0%', rangeEnd: DESK.matches ? 'cover 150%' : 'cover 100%' };     // (on a computer the cards past the sides are drawn in: they move already before they are in)
+        var o = span(c);
         return [c.el.animate(beside ? F.A.map(function (f, k) { return { transform: f.transform, opacity: f.opacity * beside(F.D[k]) }; }) : F.A, o),
             c.pic.animate(F.B, o), c.soft.animate(F.C, o), c.frost.animate(F.C, o), c.ph.animate(F.P, o), c.words.animate(F.W, o)];
     }
@@ -189,6 +192,7 @@
             d.innerHTML = '<div class="pgs-rise">' + p.bars.map(function (q, k) {
                 return '<a class="pgs-bar" style="--k:' + k + ';--n:' + (p.bars.length - k) + '" data-k="' + k + '" draggable="false" href="' + dest(q).replace(/&/g, '&amp;') + '">' + (q.dme ? '<i class="pgs-dme" aria-hidden="true"></i>' : '') + '<span><small>' + q.e + '</small><b>' + q.t + '</b><u>' + q.d + '</u></span><em aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h17M14 6l6 6-6 6"/></svg></em></a>';
             }).join('') + '</div>';
+            if (LOOP) d.classList.add('up', 'now');
             return (p.card = { el: d, rise: d.firstChild });
         }
         // The cards in use, in the mode's order: a photo card for every page, the bars where they stand.
@@ -231,7 +235,7 @@
         // The slides beside the bars fade out as the bars come to the middle, and in again as they leave it.
         function beside(i, sd) {
             var b = PAGES.findIndex(function (p) { return p.bars; }), side = i - b;
-            return b < 0 || Math.abs(side) !== 1 ? 1 : Math.max(0, Math.min(1, (.94 - side * sd) / .4));
+            return LOOP || b < 0 || Math.abs(side) !== 1 ? 1 : Math.max(0, Math.min(1, (.94 - side * sd) / .4));
         }
         function bind() {
             anims.forEach(function (a) { a.cancel(); }); anims = [];
@@ -240,6 +244,7 @@
             try {
                 cards.forEach(function (c, i) {
                     // the bars keep to the middle of the screen while the rail moves under them
+                    if (c.rise && LOOP) return anims.push(c.el.animate(F.A, span(c)));
                     if (c.rise) {
                         var at = center(i), end = rail.scrollWidth - RW;
                         return anims.push(c.rise.animate([{ transform: 'translateX(' + -at + 'px)' }, { transform: 'translateX(' + (end - at) + 'px)' }], { timeline: new ScrollTimeline({ source: rail, axis: 'x' }), fill: 'both', easing: 'linear' }));
@@ -256,14 +261,16 @@
             if (!tied) {
                 var mid = rail.scrollLeft + RW / 2;
                 cards.forEach(function (c, i) {
-                    if (c.rise) return;
-                    var sd = (CX[i] - mid) / (CW + GAP); set(c, sd, beside(i, sd));
+                    var sd = (CX[i] - mid) / (CW + GAP);
+                    if (c.rise) { if (LOOP) { var s = look(sd); c.el.style.transform = tCard(s); c.el.style.opacity = s.op; } return; }
+                    set(c, sd, beside(i, sd));
                 });
             }
             var b = best(); lift(b); setCap(b);
         }
         // The bars go up when their place is the nearest to the middle, and down again when it no longer is.
         function lift(i, now) {
+            if (LOOP) return;
             cards.forEach(function (c, k) {
                 if (!c.rise || c.el.classList.contains('up') === (k === i)) return;
                 c.el.classList.toggle('now', !!now || reduce); c.el.classList.toggle('up', k === i);
@@ -280,8 +287,8 @@
         var capT = 0, due = false;
         function name(still) {
             var p = PAGES[want], t = $('.pgs-t');
-            el.classList.toggle('at-bars', !!p.bars);
-            if (p.bars && t.textContent) return;                             // over the bars the words fade out as they are
+            el.classList.toggle(LOOP ? 'at-rows' : 'at-bars', !!p.bars);
+            if (!LOOP && p.bars && t.textContent) return;                             // over the bars the words fade out as they are
             $('.pgs-e').textContent = p.e; t.textContent = p.t;
             num.textContent = String(want % ONE + 1).padStart(2, '0') + ' / ' + String(ONE).padStart(2, '0');
             goBtn.textContent = p.t + ' \u2192';
