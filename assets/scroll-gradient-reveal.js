@@ -97,10 +97,16 @@
             c.uniform1f(u.uMask, am && ex > 0 && o.exitReveal ? 1 : 0);
             c.uniform1f(u.uBand, Math.max(0.02, soft)); c.uniform1f(u.uGrain, grain); c.uniform1f(u.uAlpha, am ? 1 : 0); c.drawArrays(c.TRIANGLES, 0, 3);
         }
+        // How far the hill has come at a place of the panel (px from its corner): 0 not there yet, 1 the last colour. The same sums as the shader's.
+        function toneAt(x, y) {
+            var r = revealOf(Math.min(shown, 1)); if (!g) return r;
+            var W = canvas.clientWidth || 1, H = canvas.clientHeight || 1, band = Math.max(0.02, soft), k = 1 - clamp01(r / 0.5), a = (x / W - pos) / Math.max(wid * Math.min(1.9, Math.max(1, 1.6 * H / W)), 0.01);
+            return smooth(0, 1, (Math.pow(r * r * (3 - 2 * r), 1.35) * (1.02 + band) + amp * (1 - k * k) * Math.exp(-a * a) - 1 + y / H) / band);
+        }
         function text() {
             var ex = Math.max(0, shown - 1), reveal = revealOf(Math.min(shown, 1)), inn = smooth(0.8, 1.0, reveal) * (1 - smooth(0, 0.45, ex));
             content.forEach(function (el) { el.style.opacity = String(inn); el.style.transform = inn < 1 ? 'translateY(' + ((1 - inn) * 24) + 'px)' : ''; el.style.pointerEvents = inn > 0.5 ? '' : 'none'; });
-            if (o.onProgress) o.onProgress(reveal, inn, ex);   // ex: how far the way out has gone (0..1)
+            if (o.onProgress) o.onProgress(reveal, inn, ex, toneAt);   // ex: how far the way out has gone (0..1)
         }
         function read() {
             var r = track.getBoundingClientRect(), vh = window.innerHeight || 800, exitLen = (o.exit || 0) * vh;
