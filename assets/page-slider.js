@@ -368,7 +368,7 @@
             el.classList.add('pgs-zoom');
             out.push(rail.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW, easing: 'cubic-bezier(' + (back ? OUT : IN).join(',') + ')', fill: 'both' }));
             // the words over and under it go
-            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 240 : 150, delay: back ? HOME - 180 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
+            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? HOME : 150, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
         // How far into the photo: DIVE, or a little further where the card's own sides would else stop short of the screen's.
@@ -402,11 +402,13 @@
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
                 document.documentElement.appendChild(L.el);
                 c.el.classList.add('gone');
+                // what is written on the page's hero comes up with the photo, out of the card's foot, and is there when the photo fills the screen
+                var w = window.veroHeroWordsOf && veroHeroWordsOf(p.url); L.words(w, { x: 0, y: 0, k: 1 }, 0); L.g = L.small(at.box); L.set(at);
                 moved = dolly(at, full.pic, false);
                 keepPlace(i);
                 // The page starts loading at once in the app (behind this one); in a browser, as the photo lands.
-                FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: z });
-                L.to(opened(at, full), GROW, IN, null, 0, veil(c), true);
+                FLY.put('pgs_open', { img: p.img, ar: k.ar, c: k.s.c, lq: k.s.lq, S: L.S, url: p.url, t: Date.now(), dur: GROW, z: z, w: w });
+                L.to(opened(at, full), GROW, IN, null, 0, veil(c), true, { g: { x: 0, y: 0, k: 1 }, on: 1 });
                 if (framed) requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { location.href = u; }, 30); }); }); else setTimeout(function () { leave(p, u); }, GROW - 30);
                 setTimeout(function () { if (opening && live === L && document.visibilityState === 'visible') reset(); }, 14000);    // the page never came (no network): the slider is back
             });
@@ -430,7 +432,7 @@
         function flyHome(bk, L) {
             var i = bk ? find(bk.img) : -1, c = cards[i];
             if (!bk || !FLY || reduce) { if (L) L.remove(); return; }
-            if (!L) { L = FLY.layer(bk); L.set({ box: bk.box, pic: bk.pic }); document.documentElement.appendChild(L.el); }
+            if (!L) L = FLY.last(bk);
             var r = c && c.el.getBoundingClientRect();
             if (!c || r.bottom < 40 || r.top > innerHeight - 40) { L.fade(200); return; }          // its card is not on the screen: it clears
             live = L; opening = true;
@@ -450,7 +452,7 @@
                 L.to(at, HOME, OUT, function () {
                     c.el.classList.remove('gone'); hold.forEach(function (a) { a.cancel(); }); el.classList.remove('pgs-zoom');
                     requestAnimationFrame(function () { requestAnimationFrame(function () { L.remove(); if (live === L) live = null; opening = false; frame(); }); });
-                }, 0, veil(c, true), true);
+                }, 0, veil(c, true), true, { g: L.small(at.box), on: 0 });                 // (the words go down with it, as they came)
             });
         }
         // The home page is on the screen (the page left has gone from over it).
