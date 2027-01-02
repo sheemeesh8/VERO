@@ -1061,10 +1061,6 @@ h3, h4, h5, h6, p,
         <!-- GENDER — photo tiles; choosing one filters the products below. -->
         <section class="pfx-sec pfx-gender" id="pfxGender" hidden>
             <div class="pfx-sec-head"><span>Shop by gender</span></div>
-            <!-- Edit the slides: their names and the pieces in each (store-slides.html). -->
-            <a class="pfx-gedit" href="store-slides.html" aria-label="Edit the slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></a>
-            <!-- Edit the store: add parts, move, hide (store-edit.html). -->
-            <a class="pfx-gedit pfx-gadd" href="store-edit.html#add" aria-label="Edit your store"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
             <div class="pfx-rail pfx-gender-rail" id="pfxGenderRail"></div>
         </section>
         <!-- The parts the seller added come here (renderBlocks), and all of them stand in
@@ -1271,16 +1267,14 @@ h3, h4, h5, h6, p,
                 const isOpen = h && o != null && c != null && mins >= o && mins < c;
                 parts.push('<span class="psl-status' + (isOpen ? '">Open' : ' is-closed">Closed') + '</span>');
             }
-            // Where the shop is: its own place, else the owner's; a tap opens the map. With neither filled in,
-            // the line is where to add it. (Not shown when the seller switched the location off.)
+            // Where the shop is: its own place, else the owner's; a tap opens the map. With neither filled in
+            // there is no such line. (Not shown when the seller switched the location off.)
             if (!(sell.show && sell.show.location === false)) {
                 let me = {};
                 try { me = JSON.parse(localStorage.getItem('vero_profile')) || {}; } catch (e) {}
                 const place = String(sell.location || store.city || store.location || me.location || me.city || '').trim();
                 const pin = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-                parts.push(place
-                    ? '<a class="psl-loc" data-place="' + esc(place) + '" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) + '" target="_blank" rel="noopener">' + pin + '<span>' + esc(place) + '</span></a>'
-                    : '<a class="psl-loc" href="store-edit.html#about">' + pin + '<span>Add location</span></a>');
+                if (place) parts.push('<a class="psl-loc" data-place="' + esc(place) + '" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place) + '" target="_blank" rel="noopener">' + pin + '<span>' + esc(place) + '</span></a>');
             }
             host.innerHTML = parts.join('');
             host.hidden = !parts.length;
@@ -1564,8 +1558,6 @@ h3, h4, h5, h6, p,
 
         // ---- Gender slider: photo tiles ----
         let pfxGenderSel = 'all', pfxCatSel = 'all';
-        // The pencil opens the editor on the slide that's showing.
-        document.addEventListener('click', e => { const a = e.target.closest('.pfx-gedit:not(.pfx-gadd)'); if (a) a.href = 'store-slides.html#slide=' + (pfxGenderSel === 'all' ? 'women' : pfxGenderSel); }, true);
         // The bars under the header turn solid with it (page-header.js sets .ph-stuck).
         (function () {
             const bars = document.getElementById('pfxBars'), hdr = document.querySelector('.page-header');
@@ -1743,7 +1735,7 @@ h3, h4, h5, h6, p,
             // A buyer's personal profile has no gender slider: only the pushed pieces and the cards.
             if (!PFX_SELLER) { host.hidden = true; return; }
             host.hidden = !PRODUCTS.length;
-            // The whole slider removed: only the seller's edit buttons stay (to bring it back).
+            // The whole slider removed: nothing of it stays here. It is brought back in the store's editor (store-edit.html, Slides).
             host.classList.toggle('pfx-goff', !GS.length);
             if (!GS.length) { rail.innerHTML = ''; rail.dataset.sig = ''; return; }
             const sig = GS.map(g => g.id + '|' + g.img.length + '|' + g.img.slice(-24)).join(',');
@@ -2378,22 +2370,8 @@ h3, h4, h5, h6, p,
     html.pfx-seller:not(.pfx-embed) .pfx-chips:not(#zz),
     html.pfx-seller:not(.pfx-embed) #pfxPromo .pfx-sec-head,
     html.pfx-seller:not(.pfx-embed) #pfxGender .pfx-sec-head { display: none !important; }
-    /* The pencil over the slides' top-right corner: edit their names and pieces. */
-    .pfx-gedit { display: none; }
-    html.pfx-seller:not(.pfx-embed) #pfxGender { position: relative; }
-    html.pfx-seller:not(.pfx-embed) .pfx-gedit { display: grid; place-items: center; position: absolute; z-index: 6; right: 18px; top: -6px; width: 38px; height: 38px;
-        border-radius: 50% !important; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.1), 0 0 0 1px rgba(22,21,15,.08); color: #16150f; }
-    html.pfx-seller:not(.pfx-embed) .pfx-gedit svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-    html.pfx-seller:not(.pfx-embed) .pfx-gedit:active { transform: scale(.92); }
-    html.pfx-seller:not(.pfx-embed) .pfx-gadd { right: 64px; }
-    /* Slider removed in store-slides.html: buyers see nothing; the seller keeps a slim
-       row with the edit buttons so it can be brought back. */
-    #pfxGender.pfx-goff .pfx-gender-rail, #pfxGender.pfx-goff .pfx-gcap { display: none !important; }
-    html:not(.pfx-seller) #pfxGender.pfx-goff, html.pfx-embed #pfxGender.pfx-goff { display: none !important; }
-    html.pfx-seller:not(.pfx-embed) #pfxGender.pfx-goff { min-height: 44px; padding: 0 22px; }
-    html.pfx-seller:not(.pfx-embed) #pfxGender.pfx-goff::before { content: 'Slider removed from your store'; display: block; padding-top: 6px;
-        font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: #8f8c86; }
-    html.pfx-seller:not(.pfx-embed):not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .pfx-gedit { border-radius: 50% !important; }
+    /* The whole slider removed in store-slides.html: nothing of it on the page. (No edit buttons here: the store is edited in its own area.) */
+    #pfxGender.pfx-goff:not(#a) { display: none !important; }
     /* ---- The seller's banners and sliders: a picture, darkened at the foot, with
        the title, a line and a link word on it; a slider snaps picture by picture. ---- */
     .pfx-blocks { display: none; }
@@ -2412,9 +2390,8 @@ h3, h4, h5, h6, p,
     .pfx-pc-rail::-webkit-scrollbar { display: none; }
     .pfx-pc-rail .pfx-duo-card { flex: 0 0 44%; max-width: 240px; scroll-snap-align: start; scroll-snap-stop: always; }
     /* The small phone in store-edit.html: what buyers see, without the seller's buttons. */
-    html.pfx-preview:not(#a) :is(.pfx-gedit, .pfx-bars, #pfxGender.pfx-goff) { display: none !important; }
+    html.pfx-preview:not(#a) .pfx-bars { display: none !important; }
     html.pfx-preview .wrap { animation: none !important; }
-    html.pfx-preview:not(#a) #pfxGender.pfx-sec:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h) { padding-bottom: 0 !important; }
     .pfx-bk-rail { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px; scroll-padding-inline: 16px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     .pfx-bk-rail::-webkit-scrollbar { display: none; }
     .pfx-bk { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 5; max-height: 72vh; overflow: hidden; background: #e9e7e3 center / cover; scroll-snap-align: start; scroll-snap-stop: always; color: #fff; text-decoration: none; }
@@ -2688,15 +2665,6 @@ h3, h4, h5, h6, p,
     .pfx-duo-dots:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { margin-top: 22px !important; }
     /* The banner rows inside the grid get the same breathing room. */
     #feed .pfx-banner-row:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g) { margin-top: 44px !important; margin-bottom: 44px !important; }
-</style>
-<style id="pfx-gender-tools">
-    /* The + and pencil sit in a row under the slider (left, under the chosen slide),
-       instead of over its top-right corner. */
-    html.pfx-seller:not(.pfx-embed) #pfxGender.pfx-sec:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h) { padding-bottom: 54px !important; }
-    html.pfx-seller:not(.pfx-embed) #pfxGender .pfx-gedit:not(#a):not(#b) { top: auto; bottom: 0; right: auto; left: 68px; }
-    html.pfx-seller:not(.pfx-embed) #pfxGender .pfx-gadd:not(#a):not(#b) { left: 22px; }
-    /* Slider removed: the row with the buttons stays, under the note. */
-    html.pfx-seller:not(.pfx-embed) #pfxGender.pfx-goff:not(#a):not(#b):not(#c):not(#d):not(#e):not(#f):not(#g):not(#h) { padding-bottom: 54px !important; }
 </style>
 <style id="pfx-embed-css">
     html.pfx-embed .wrap > *:not(#hero),
