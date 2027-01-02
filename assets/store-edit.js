@@ -40,11 +40,8 @@
         var c = read('vero_store_slides', {}), hid = c.hidden || {}, im = c.images || {}, lb = c.labels || {};
         return GENDERS.filter(function (g) { return !hid[g[0]]; }).map(function (g) { return { id: g[0], name: String(lb[g[0]] || '').trim() || g[1], img: im[g[0]] || 'assets/hero/' + g[2] }; });
     }
-    function booths() {
-        var m = read('vero_event_booths', {}) || {}, d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
-        var now = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate());
-        return Object.keys(m).map(function (k) { return m[k]; }).filter(function (e) { return e && e.date >= now; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).slice(0, 4);
-    }
+    // The events the shop's page shows: those marked "I'm going", and the ones they host.
+    var shopEvents = veroEvents.shop;
     var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     var many = function (n, one, more) { return n + ' ' + (n === 1 ? one : more || one + 's'); };
 
@@ -125,8 +122,8 @@
         var b = s.block, two = function (list, n) { return '<span class="se-th is-' + n + '">' + list.slice(0, n).map(function (u) { return '<em' + bg(u) + '></em>'; }).join('') + '</span>'; };
         var imgs = items.map(function (p) { return p.img; }).filter(Boolean);
         if (s.kind === 'events') {
-            var e = booths(), d = e[0] && e[0].date.split('-');
-            return ['<span class="se-th">' + (d ? '<i>' + +d[2] + '<small>' + MON[+d[1] - 1] + '</small></i>' : svg(P.cal)) + '</span>', e.length ? many(e.length, 'event') + ' coming up' : 'Shows once you join an event'];
+            var e = shopEvents(), d = e[0] && e[0].date.split('-');
+            return ['<span class="se-th">' + (d ? '<i>' + +d[2] + '<small>' + MON[+d[1] - 1] + '</small></i>' : svg(P.cal)) + '</span>', e.length ? many(e.length, 'event') + ' coming up' : 'Shows once you mark an event Going'];
         }
         if (s.kind === 'new') {
             var up = items.filter(function (p) { return p.up; });
@@ -389,9 +386,9 @@
 
     var EDIT = {
         events: function (b, id) {
-            var e = booths();
+            var e = shopEvents();
             fixed('Events', (e.length ? e.map(function (x) { var d = x.date.split('-'); return '<div class="se-ev"><i>' + +d[2] + '<small>' + MON[+d[1] - 1] + '</small></i><b>' + esc(x.title) + '<small>' + esc([x.time, x.place].filter(Boolean).join(' · ')) + '</small></b></div>'; }).join('') : '') +
-                '<p class="se-note">' + (e.length ? 'The events you take part in, so buyers know where to find you.' : 'Join an event and it shows here, so buyers know where to find you.') + '</p>' + big('events', 'Find an event') + big('host', 'Host your own', true), id);
+                '<p class="se-note">' + (e.length ? 'The events you marked Going, so buyers know where to find you.' : 'Tap “I’m going” on an event and it shows here, so buyers know where to find you.') + '</p>' + big('events', 'Find an event') + big('host', 'Host your own', true), id);
         },
         'new': function (b, id) {
             var up = items.filter(function (p) { return p.up; }), l = (up.length ? up : items.slice(0, 8)).map(function (p) { return p.img; }).filter(Boolean);
@@ -498,7 +495,7 @@
     // ---------- Start ----------
     quick(); draw();
     // Another page of the seller's changed something, or this one is shown again.
-    window.addEventListener('storage', function (e) { if (/^vero_(seller_profile|store_|event_booths)/.test(e.key || '') && !pan.classList.contains('on') && !list.classList.contains('is-moving')) { quick(); draw(); } });
+    window.addEventListener('storage', function (e) { if (/^vero_(seller_profile|store_|event)/.test(e.key || '') && !pan.classList.contains('on') && !list.classList.contains('is-moving')) { quick(); draw(); } });
     window.addEventListener('pageshow', function (e) { if (e.persisted) { quick(); draw(); redraw(); } });
     if (location.hash === '#add') add();
     if (location.hash === '#about') QUICK.about();

@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <!-- The computer’s layout: a wide screen with a mouse only. A phone never applies it. -->
     <link rel="stylesheet" href="assets/desktop.css?v=20270102e" media="(min-width: 1024px) and (hover: hover) and (pointer: fine)">
-    <script src="assets/desktop.js?v=20270102e" defer></script>
+    <script src="assets/desktop.js?v=20270102f" defer></script>
     <!-- The computer’s layout: a wide screen with a mouse only. A phone never applies it. -->
     <link rel="stylesheet" href="assets/desktop-rooms.css?v=20270102e" media="(min-width: 760px) and (hover: hover) and (pointer: fine)">
 <script src="assets/motion.js?v=20261228a"></script>
@@ -481,22 +481,6 @@
         .feed-title { font-size: 12.75px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 500; line-height: 1.2; }
         .feed-note  { font-size: 9.35px; letter-spacing: 0.5px; color: #41403c; }
         @media (max-width: 700px) { .feed-head { margin: 44px 20px 0; } .feed-title { font-size: 11.9px; } }
-        /* Storefront events — the seller's upcoming events. Theme-adaptive (uses
-           currentColor so it reads on both light and dark templates). */
-        .sf-events { margin: 44px 40px 0; }
-        .sf-events .feed-head { margin: 0; }
-        .sf-ev-list { display: flex; flex-direction: column; margin-top: 6px; }
-        .sf-ev { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 14px; padding: 15px 0; border-top: 1px solid; border-color: rgba(127,127,127,0.2); text-decoration: none; color: inherit; transition: opacity 0.2s; }
-        a.sf-ev:hover { opacity: 0.6; }
-        .sf-ev:last-child { border-bottom: 1px solid rgba(127,127,127,0.2); }
-        .sf-ev-date { text-align: center; }
-        .sf-ev-day { font-family: Involve, GoogleSansHe, sans-serif; font-weight: 500; font-size: 17px; line-height: 1; }
-        .sf-ev-mon { font-size: 7.5px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.55; margin-top: 4px; }
-        .sf-ev-title { font-size: 11.9px; }
-        .sf-ev-meta { font-size: 9.35px; opacity: 0.6; margin-top: 3px; display: flex; align-items: center; gap: 6px; }
-        .sf-ev-meta .d { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
-        .sf-ev-prods { font-size: 9.35px; opacity: 0.55; margin-top: 5px; }
-        .sf-ev-time { font-family: Involve, GoogleSansHe, sans-serif; font-size: 11.9px; white-space: nowrap; }
         .sf-draftbar {
             position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 90;
             background: #111; color: #fff; font-size: 10.2px; font-weight: 600; text-decoration: none;
@@ -887,7 +871,7 @@
             color: rgba(255,255,255,0.85); text-shadow: 0 1px 12px rgba(0,0,0,0.3); }
     </style>
     <script src="media-store.js"></script>
-    <script src="assets/store-layout.js?v=20261229a"></script>
+    <script src="assets/store-layout.js?v=20270102a"></script>
     <script src="assets/back-button.js?v=20261228a"></script>
     <script src="assets/footer.js?v=20261228a"></script>
     <script src="username.js"></script>
@@ -1038,10 +1022,10 @@ h3, h4, h5, h6, p,
             <button class="follow-btn" id="followBtn">Follow</button>
         </div>
 
-        <!-- Storefront events — the seller's upcoming events (from vero_events). -->
+        <!-- Where the shop will be: the events its seller is going to (veroEvents.shop). -->
         <section class="sf-events" id="sfEvents" hidden>
-            <div class="feed-head"><div class="feed-title">Upcoming events</div></div>
-            <div class="sf-ev-list" id="sfEvList"></div>
+            <b class="pfx-tx-h pfx-pc-h">Where to find us</b>
+            <div class="sfe-rail" id="sfEvList"></div>
         </section>
         <div class="feed-empty pfx-ev-empty" id="pfxEvEmpty">No upcoming events.</div>
 
@@ -1677,7 +1661,7 @@ h3, h4, h5, h6, p,
             const now = [].filter.call(end.parentNode.children, e => want.indexOf(e) > -1);
             if (!now.some((e, i) => e !== want[i])) return;
             // Moving an element sends its slider back to the start: put each back where it stood.
-            const at = [].map.call(end.parentNode.querySelectorAll('.pfx-duo, .pfx-rail, .pfx-bk-rail, .pfx-pc-rail'), r => [r, r.scrollLeft]);
+            const at = [].map.call(end.parentNode.querySelectorAll('.pfx-duo, .pfx-rail, .pfx-bk-rail, .pfx-pc-rail, .sfe-rail'), r => [r, r.scrollLeft]);
             want.forEach(e => end.parentNode.insertBefore(e, end));
             at.forEach(x => { if (x[1]) x[0].scrollTo({ left: x[1], behavior: 'instant' }); });
         }
@@ -2013,40 +1997,30 @@ h3, h4, h5, h6, p,
     <script src="vero-editor.js"></script>
     <script src="assets/didone-hairline.js"></script>
     <script src="nav-icons.js" defer></script>
-    <!-- Storefront events: the physical events this seller has a booth at
-         (from vero_event_booths), with the pieces they'll bring. -->
+    <!-- Where to find us: the coming events the seller marked "I'm going" (or hosts). -->
+    <script src="assets/events-data.js?v=20270102a"></script>
     <script>
-    (function storefrontEvents() {
-        var host = document.getElementById('sfEvents'), listEl = document.getElementById('sfEvList');
-        var titleEl = host && host.querySelector('.feed-title');
-        if (!host || !listEl) return;
-        var COLOR = { market: '#16150f', fair: '#5f5b54', meetup: '#8a857c', popup: '#6e1f2a' };
-        var TYPEN = { market: 'Market', fair: 'Fair', meetup: 'Meetup', popup: 'Pop-up' };
-        var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        var map;
-        try { map = JSON.parse(localStorage.getItem('vero_event_booths')); } catch (e) { map = null; }
-        if (!map || typeof map !== 'object') return;
-        var today = new Date(); today.setHours(0,0,0,0);
-        var iso = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
-        var up = Object.keys(map).map(function (k) { return map[k]; })
-                    .filter(function (e) { return e && e.date && e.date >= iso; })
-                    .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; })
-                    .slice(0, 4);
-        if (!up.length) return;
-        if (titleEl) titleEl.textContent = 'Where to find us';
-        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
-        listEl.innerHTML = up.map(function (e) {
-            var p = e.date.split('-');
-            var meta = '<span class="d" style="background:' + (COLOR[e.type] || '#888') + '"></span>' + esc(TYPEN[e.type] || e.type || '');
-            if (e.place) meta += ' · ' + esc(e.place);
-            var prods = (e.products && e.products.length) ? '<div class="sf-ev-prods">Bringing: ' + esc(e.products.slice(0, 4).join(' · ')) + '</div>' : '';
-            return '<a class="sf-ev" href="events.html?date=' + esc(e.date) + '">' +
-                '<div class="sf-ev-date"><div class="sf-ev-day">' + (+p[2]) + '</div><div class="sf-ev-mon">' + MON[+p[1]-1] + '</div></div>' +
-                '<div><div class="sf-ev-title">' + esc(e.title) + '</div><div class="sf-ev-meta">' + meta + '</div>' + prods + '</div>' +
-                '<div class="sf-ev-time">' + esc(e.time || '') + '</div>' +
-            '</a>';
-        }).join('');
-        host.hidden = false;
+    (function shopEvents() {
+        var host = document.getElementById('sfEvents'), rail = document.getElementById('sfEvList'), E = window.veroEvents, was = '';
+        if (!host || !E || !document.documentElement.classList.contains('pfx-seller')) return;
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+        function draw() {
+            var l = E.shop();
+            var h = l.map(function (e) {
+                var d = E.parse(e.date);
+                return '<a class="sfe" href="event.html?id=' + encodeURIComponent(e.id) + '" style="background-image:url(&quot;' + esc(E.pic(e)) + '&quot;)">' +
+                    '<div class="sfe-d"><b>' + d.getDate() + '</b><span>' + E.MON[d.getMonth()] + '</span></div>' +
+                    '<div class="sfe-w"><small>' + esc((E.TYPES[e.type] || { name: 'Event' }).name) + (e.own ? ' · hosted by us' : '') + '</small><b dir="auto">' + esc(e.title) + '</b>' +
+                    '<span dir="auto">' + esc([e.time || 'All day', e.place].filter(Boolean).join(' · ')) + '</span></div></a>';
+            }).join('');
+            host.hidden = !l.length;
+            if (h === was) return;
+            was = h; rail.innerHTML = h; rail.classList.toggle('is-many', l.length > 1);
+        }
+        draw();
+        // "I'm going" said (or taken back) on another page shows here at once.
+        window.addEventListener('storage', function (e) { if (/^vero_event/.test(e.key || '')) draw(); });
+        window.addEventListener('pageshow', function (e) { if (e.persisted) draw(); });
     })();
     </script>
 <script src="assets/line-icons.js"></script>
@@ -2139,7 +2113,24 @@ h3, h4, h5, h6, p,
     .pfx-soc svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.2px; stroke-linecap: round; stroke-linejoin: round; }
     /* Events (if any) sit under the description; the empty-state line is not needed. */
     .pfx-ev-empty:not(#zz) { display: none !important; }
-    .sf-events:not([hidden]) { max-width: 720px; margin: 18px auto 0 !important; padding: 0 22px; }
+    .sf-events:not([hidden]) { max-width: 720px; margin: 18px auto 0 !important; }
+    /* Each as its photo with its words on it, as where an event opens (.evp); more than one, a slider. */
+    .sfe-rail { display: flex; gap: 10px; overflow-x: auto; padding: 0 22px; scroll-padding-inline: 22px; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .sfe-rail::-webkit-scrollbar { display: none; }
+    .sf-events:not([hidden]) ~ #feedEmpty:not(#zz):not(#zz) { margin-top: 28px; }
+    .sfe { position: relative; flex: 0 0 100%; box-sizing: border-box; height: 232px; overflow: hidden; background: #cfcdc8 center / cover; scroll-snap-align: start; scroll-snap-stop: always; color: #fff; text-decoration: none; }
+    .sfe-rail.is-many .sfe { flex-basis: 84%; }
+    .sfe::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.06) 30%, rgba(0,0,0,.62)); }
+    .sfe-d { position: absolute; z-index: 1; top: 14px; left: 14px; width: 54px; padding: 8px 0 7px; background: rgba(255,255,255,.94); text-align: center; color: #16150f; }
+    .sfe-d b:not(#a):not(#b):not(#c) { display: block; font-size: 22px; font-weight: 300; line-height: 1; }
+    .sfe-d span:not(#a):not(#b) { display: block; margin-top: 3px; font-size: 11px; font-weight: 500; color: #6b665d; }
+    .sfe-w { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 16px; }
+    .sfe-w small:not(#a):not(#b) { display: block; font-size: 12px; font-weight: 500; letter-spacing: .01em; color: rgba(255,255,255,.9); }
+    .sfe-w b:not(#a):not(#b):not(#c) { display: block; margin-top: 5px; font-size: 23px; font-weight: 300; line-height: 1.12; color: #fff; }
+    .sfe-w span:not(#a):not(#b) { display: block; margin-top: 6px; font-size: 12px; font-weight: 300; line-height: 1.35; color: rgba(255,255,255,.92); }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .sfe { border-radius: 22px !important; }
+    html:not(#r0):not(#r1):not(#r2):not(#r3):not(#r4):not(#r5) .sfe-d { border-radius: 14px !important; }
+    @media (min-width: 701px) { .sfe { height: 264px; } .sfe-rail.is-many .sfe { flex-basis: calc(50% - 5px); } }
 
     /* The site squares every corner by default; this layout keeps its rounded
        avatar, buttons and pills like the reference. */
@@ -2616,7 +2607,7 @@ h3, h4, h5, h6, p,
         color: #16150f; box-shadow: 0 1px 0 #ececea; }
     .pfx-subnav[hidden] { display: none !important; }
     /* The categories appear only once the cover has scrolled under the header. */
-    html:is(.pfx-finding, .hq-page) :is(#pfxPromo, #pfxGender, .pfx-bars):not(#a) { display: none !important; }
+    html:is(.pfx-finding, .hq-page) :is(#sfEvents, #pfxPromo, #pfxGender, .pfx-bars):not(#a) { display: none !important; }
     html.hq-page :is(#feed, #feedEmpty):not(#a) { margin-top: 28px !important; }   /* searching: only the finds */
     .pfx-bars:not(.past-hero) .pfx-subnav { display: none !important; }
     .pfx-bars.past-hero .pfx-subnav { animation: pfxBarIn .3s ease both; }

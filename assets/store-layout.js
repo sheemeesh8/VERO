@@ -4,7 +4,7 @@
    itself out by it; the seller sets it in store-edit.html.
 
    Four parts every shop has:
-     events   where to find us (booths booked)
+     events   where to find us (the events the seller is going to)
      new      the promoted pieces, or the newest
      gender   the slides (vero_store_slides; `off` there hides them)
      grid     all the pieces — moves, never hidden

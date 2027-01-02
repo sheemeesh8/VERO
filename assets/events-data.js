@@ -17,6 +17,7 @@
      veroEvents.isGoing(id) / setGoing(id, on) → your "I'm going" (vero_event_going)
      veroEvents.goingCount(e)    → how many people are going (you included)
      veroEvents.mine()           → events you're going to or hosting
+     veroEvents.shop()           → the coming events your shop will be at (its page shows them)
 ------------------------------------------------------------------ */
 (function () {
     'use strict';
@@ -140,14 +141,9 @@
         return base + (isGoing(e.id) || e.own ? 1 : 0);
     }
     function mine() { return all().filter(function (e) { return e.own || isGoing(e.id); }); }
-    // A starter "going" list, once: the next two events, so My events never opens empty.
-    (function seedGoing() {
-        try {
-            if (localStorage.getItem('vero_event_going_seeded') || Object.keys(goingMap()).length) return;
-            var g = {}; upcoming(2).forEach(function (e) { g[e.id] = Date.now(); });
-            write('vero_event_going', g); localStorage.setItem('vero_event_going_seeded', '1');
-        } catch (e) {}
-    })();
+    // Where the shop will be: the coming events its seller marked "I'm going", the ones they host
+    // and any with a booth of theirs. Only what the seller chose: buyers see it on the shop's page.
+    function shop() { var b = booths(); return upcoming().filter(function (e) { return e.own || isGoing(e.id) || b[e.id]; }); }
 
     // The event's picture: the one its host added, else a photo from the site's own pictures by kind of event.
     var PICS = {
@@ -178,6 +174,6 @@
         addHosted: addHosted, removeHosted: removeHosted,
         booths: booths, setBooth: setBooth, attendees: attendees, hostOf: hostOf, hostPic: hostPic,
         ics: ics, downloadIcs: downloadIcs, mapsUrl: mapsUrl, pic: pic,
-        isGoing: isGoing, setGoing: setGoing, goingCount: goingCount, mine: mine
+        isGoing: isGoing, setGoing: setGoing, goingCount: goingCount, mine: mine, shop: shop
     };
 })();
