@@ -1,5 +1,5 @@
 /* html.bars-solid: the page (or its scroll container) has moved, OR a tab other than the first (the one with the cover) is open,
-   where the page behind the bars is white. */
+   or a page opened from it (the store's Shop setup): where the page behind the bars is white. */
 (function () {
     var root = document.documentElement, scrolled = false, onTab = false;
     function apply() { root.classList.toggle('bars-solid', scrolled || onTab); }
@@ -13,7 +13,7 @@
     function checkTab() {
         var act = document.querySelector('.area-tab.is-active, .sa-tab.is-active');
         var first = document.querySelector('.area-tab, .sa-tab');
-        onTab = !!(act && first && act !== first); apply();
+        onTab = !!(act && first && act !== first) || !!document.querySelector('.sa-settings.is-setup'); apply();
     }
     function init() {
         checkTab();
@@ -22,5 +22,6 @@
         else setTimeout(init, 400);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+    window.veroBarsSolid = checkTab;
     setInterval(checkTab, 600);
 })();

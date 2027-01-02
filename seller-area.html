@@ -235,8 +235,19 @@
 
         /* ---- My Store is the store's page alone; each group of details is a page of its own in the bar ---- */
         .sa-settings .sss-group:not(.is-on), .sa-settings:not(.is-part) .sss-note { display: none !important; }
-        .sa-settings.is-part > :is(.view-front-wrap, .sa-acct-link), .sa-settings.is-part .sss-meter, .sa-settings.is-part:not(.is-many) .sss-group:not(#zz):not(#zz):not(#zz) > .sss-head { display: none !important; }   /* (the header names the page) */
+        .sa-settings.is-part > :is(.view-front-wrap, .sa-acct-link), .sa-settings.is-part:not(.is-setup) .sss-meter, .sa-settings.is-part:not(.is-many) .sss-group:not(#zz):not(#zz):not(#zz) > .sss-head { display: none !important; }   /* (the header names the page) */
         .sss-group:not(.is-on) + .sss-group.is-on:not(#zz):not(#zz):not(#zz) > .sss-head { margin-top: 0 !important; padding-top: 0 !important; border-top: 0 !important; }
+
+        /* ---- Shop setup (a tap on the line): only what is still to be filled in, from all the store's details, and the line over it going on to 100% ---- */
+        .sss-meter.is-open { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .sss-meter-lbl { margin-right: auto; }
+        .sss-meter .sss-meter-go { display: none; flex: none; align-self: center; width: 15px; height: 15px; margin: 0 -4px 0 7px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+        .sa-settings:not(.is-part) .sss-meter.is-open .sss-meter-go { display: block; }
+        .sa-settings.is-setup .sss-meter:not(#zz):not(#zz):not(#zz) { position: sticky; z-index: 3; top: calc(var(--hd-h, 64px) - 4px); grid-column: 1 / -1; margin: 0 0 22px !important; padding: 16px 0 !important; background: #fff !important; cursor: default; }
+        .sa-settings.is-setup .sss-field:not(.is-todo), .sa-settings.is-setup .sss-cap, .sa-settings.is-setup [data-part="hours"] .sss-field > label { display: none !important; }
+        .sa-settings.is-setup .sss-body:not(#zz):not(#zz):not(#zz) { padding-top: 12px !important; }
+        .sa-settings.is-setup .sss-group.is-on ~ .sss-group.is-on:not(#zz):not(#zz):not(#zz) > .sss-head { margin-top: 36px !important; padding-top: 28px !important; border-top: 1px solid var(--a-line) !important; }
+        .sss-meter:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
 
         /* ---- Accordion category group ---- */
         .sss-group { border-top: 1px solid #ececec; }
@@ -367,7 +378,7 @@ h3, h4, h5, h6, p,
 </style>
 <style id="aharoni-headings">h1:not(#zz):not(#zz):not(#zz),h2:not(#zz):not(#zz):not(#zz),h3:not(#zz):not(#zz):not(#zz),h4:not(#zz):not(#zz):not(#zz),h5:not(#zz):not(#zz):not(#zz),h6:not(#zz):not(#zz):not(#zz),[class*="title"]:not(#zz):not(#zz):not(#zz),[class*="Title"]:not(#zz):not(#zz):not(#zz),[class*="heading"]:not(#zz):not(#zz):not(#zz),[class*="Heading"]:not(#zz):not(#zz):not(#zz),[class*="headline"]:not(#zz):not(#zz):not(#zz),[class*="Headline"]:not(#zz):not(#zz):not(#zz){font-family:Involve, GoogleSansHe, sans-serif !important;}</style>
     <link rel="stylesheet" href="assets/area-look/page-header.css?v=20270103b">
-    <link rel="stylesheet" href="assets/bars-solid.css?v=2"><script src="assets/bars-solid.js?v=2"></script>
+    <link rel="stylesheet" href="assets/bars-solid.css?v=2"><script src="assets/bars-solid.js?v=20270103a"></script>
     <script src="assets/page-header.js?v=20261230g"></script><script src="assets/hdr-contrast.js?v=2"></script>
     <!-- Bottom navigation bars: one size; section bars show icons, the tapped one its label. -->
     <link rel="stylesheet" href="assets/nav-bar.css?v=20261227i">
@@ -705,19 +716,25 @@ h3, h4, h5, h6, p,
                                settings: 'Settings', notifications: 'Notifications', privacy: 'Privacy' };
             // The store's details (shopSettings, below) and the app's settings (settings.html): a page each, the short ones together.
             var PARTS = { details: 'Store details', hours: 'Opening hours', contact: 'Contact & links', selling: 'Selling & policies' };
-            var SETTINGS = ['settings', 'notifications', 'privacy'];
+            // Shop setup is not in the bar: it opens from its line on My Store, and Back (or My Store) leads back there.
+            PARTS.setup = 'Shop setup';
+            var SETTINGS = ['settings', 'notifications', 'privacy'], inSetup = false, cameFrom = 0, back = document.querySelector('.ph-back');
             // A tap on another tab: the page slides sideways (assets/tab-slide.js).
             function slideTo(id) {
                 var at = tabs.findIndex(function (t) { return t.classList.contains('is-active'); });
                 var to = tabs.findIndex(function (t) { return t.dataset.id === id; });
-                var dir = to === at ? 0 : to > at ? 1 : -1;
+                var dir = id === 'setup' ? 1 : to === at ? (inSetup ? -1 : 0) : to > at ? 1 : -1;
                 if (window.veroTabSlide) veroTabSlide(dir, function (slid) { activate(id, { pin: true, instant: slid }); });
                 else activate(id, { pin: true });
             }
+            window.veroAreaGo = slideTo;
             function activate(id, opts) {
                 opts = opts || {};
+                var home = inSetup && id === 'shop'; inSetup = id === 'setup';
+                if (inSetup && sc) cameFrom = sc.scrollTop;                 // (Back is to the line, where it was tapped)
+                if (back) { if (inSetup) back.setAttribute('data-back-target', '.sa-tab[data-id="shop"]'); else back.removeAttribute('data-back-target'); }
                 if (opts.pin) navPinned = true;
-                tabs.forEach(function (t) { t.classList.toggle('is-active', t.dataset.id === id); });
+                tabs.forEach(function (t) { t.classList.toggle('is-active', t.dataset.id === (inSetup ? 'shop' : id)); });
                 // Slide the bar so the open tab sits in the middle, its neighbours beside it.
                 if (showTab) showTab(nav.querySelector('.sa-tab.is-active'), !opts.instant);
                 // On Luxury, Statistics is black, the bars above it too (assets/motion.js).
@@ -730,9 +747,11 @@ h3, h4, h5, h6, p,
                 if (id === 'shop' || PARTS[id]) {
                     if (overlay) overlay.classList.remove('open');
                     if (settings) {
-                        settings.style.display = ''; settings.classList.toggle('is-part', id !== 'shop');
+                        settings.style.display = ''; settings.classList.toggle('is-part', id !== 'shop'); settings.classList.toggle('is-setup', inSetup);
+                        if (inSetup && window.veroSetupTodo) veroSetupTodo();
+                        if (window.veroBarsSolid) veroBarsSolid();
                         var on = 0;
-                        settings.querySelectorAll('.sss-group').forEach(function (g) { var is = g.dataset.part === id; g.classList.toggle('is-on', is); on += is; });
+                        settings.querySelectorAll('.sss-group').forEach(function (g) { var is = inSetup ? !!g.querySelector('.is-todo') : g.dataset.part === id; g.classList.toggle('is-on', is); on += is; });
                         settings.classList.toggle('is-many', on > 1);
                     }
                     if (id === 'shop' && window.veroFrontShown) window.veroFrontShown();
@@ -759,7 +778,11 @@ h3, h4, h5, h6, p,
                 // seller starts on the hero with the bar hidden until they cross it.
                 if (sc && opts.scroll !== false) {
                     var target = (id === 'shop' || PARTS[id]) ? settings : overlay;
-                    if (target) sc.scrollTo({ top: target.offsetTop, behavior: opts.instant ? 'instant' : 'smooth' });
+                    if (home) (function again(n) {            // (the page is not as tall as it was before it is laid out again)
+                        sc.scrollTo({ top: cameFrom, behavior: 'instant' });
+                        if (n && sc.scrollTop < cameFrom - 2) requestAnimationFrame(function () { again(n - 1); });
+                    })(12);
+                    else if (target) sc.scrollTo({ top: target.offsetTop, behavior: opts.instant || inSetup ? 'instant' : 'smooth' });
                 }
                 if (typeof updateReveal === 'function') updateReveal();
             }
@@ -1097,29 +1120,43 @@ h3, h4, h5, h6, p,
         var updateMeter;
         (function meter() {
             var bar = document.createElement('div');
-            bar.className = 'sss-meter';
+            bar.className = 'sss-meter'; bar.setAttribute('data-own-buttons', '');     // (a line to tap, not the site's button)
             bar.innerHTML =
                 '<div class="sss-meter-top"><span class="sss-meter-lbl">Shop setup</span>' +
-                '<span class="sss-meter-pct" id="sssPct">0%</span></div>' +
+                '<span class="sss-meter-pct" id="sssPct">0%</span><svg class="sss-meter-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></div>' +
                 '<div class="sss-meter-bar"><div class="sss-meter-fill" id="sssFill"></div></div>';
             host.insertBefore(bar, host.firstChild);
             var fill = bar.querySelector('#sssFill'), pctEl = bar.querySelector('#sssPct');
+            // What makes up the 100%: each with the place it is filled in.
+            var some = function (o) { return !!o && Object.keys(o).some(function (k) { return o[k]; }); };
+            var checks = ['name', 'handle', 'bio', 'tags', 'email', 'phone', 'location', 'policies'].map(function (k) {
+                return { at: '[data-k="' + k + '"]', ok: function () { return !!data[k]; } };
+            }).concat([
+                { at: '[data-seg="category"]', ok: function () { return !!data.category; } },
+                { at: '[data-seg="delivery"]', ok: function () { return !!data.delivery; } },
+                { at: '[data-chip="payments"]', ok: function () { return !!(data.payments && data.payments.length); } },
+                { at: '#sssSocials', ok: function () { return some(data.socials); } },
+                { at: '.hours-row', ok: function () { return some(store.hours); } }
+            ]);
+            var left = function () { return checks.filter(function (c) { return !c.ok(); }); };
 
             updateMeter = function () {
-                var checks = [
-                    data.name, data.handle, data.bio, data.category, data.tags,
-                    data.email, data.phone, data.location, data.policies,
-                    (data.socials && Object.keys(data.socials).some(function (k) { return data.socials[k]; })),
-                    (data.payments && data.payments.length),
-                    data.delivery,
-                    (store.hours && Object.keys(store.hours).some(function (d) { return store.hours[d]; }))
-                ];
-                var filled = checks.filter(function (v) { return !!v; }).length;
-                var pct = Math.round(filled / checks.length * 100);
+                var n = left().length, pct = Math.round((checks.length - n) / checks.length * 100);
                 fill.style.width = pct + '%';
                 pctEl.textContent = pct + '%';
+                bar.classList.toggle('is-open', n > 0);
+                if (n) { bar.setAttribute('role', 'button'); bar.tabIndex = 0; bar.setAttribute('aria-label', 'Shop setup, ' + pct + '%. See what is left to fill in'); }
+                else { bar.removeAttribute('role'); bar.removeAttribute('tabindex'); bar.removeAttribute('aria-label'); }
             };
             updateMeter();
+            // A tap on it: a page with all that is still to be filled in, and nothing else. What is filled in there stays in its place until the page is left.
+            window.veroSetupTodo = function () {
+                host.querySelectorAll('.is-todo').forEach(function (e) { e.classList.remove('is-todo'); });
+                left().forEach(function (c) { var e = host.querySelector(c.at); e = e && (e.closest('.sss-field') || e); if (e) e.classList.add('is-todo'); });
+            };
+            var go = function () { if (bar.classList.contains('is-open') && !bar.closest('.is-setup') && window.veroAreaGo) { bar.blur(); veroAreaGo('setup'); } };
+            bar.addEventListener('click', go);
+            bar.addEventListener('keydown', function (e) { if (e.target === bar && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); go(); } });
         })();
         // Edited elsewhere (the Edit store tab, store-edit.html): take it in, so the next
         // change here doesn't write the old details back over it.
@@ -1200,7 +1237,7 @@ h3, h4, h5, h6, p,
             fr.style.marginTop = ''; fr.style.marginLeft = ''; fr.style.width = '';
             var bar = document.querySelector('.page-header');
             var r = fr.getBoundingClientRect();
-            var top = r.top + (window.scrollY || 0);
+            var top = r.top + (window.scrollY || 0) + (document.querySelector('.sa-scroll') || { scrollTop: 0 }).scrollTop;   // (wherever the page is scrolled to)
             var under = bar ? Math.round(bar.getBoundingClientRect().bottom) : 0;   // how much the headers cover
             fr.style.width = document.documentElement.clientWidth + 'px';
             fr.style.marginLeft = (-r.left) + 'px';
