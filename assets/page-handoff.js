@@ -208,7 +208,7 @@
             var H = L.S[3], top = next && next.length ? next[0].getBoundingClientRect().top : H;
             if (!im || !box || !next.length || scrollY > 4 || (H - top < 24 && !box.classList.contains('hx-full'))) {
                 // no photo of its own to stay in: on into the picture as it clears, and the page comes up
-                end(); L.fade(560, null, 1.12); rise([document.querySelector('main')], 90, 0, true); return;
+                end(); L.fade(320, null, 1.12); rise([document.querySelector('main')], 90, 0, true); return;
             }
             // We are inside the picture now: the page's photo is set exactly as the flying one (still, no
             // stepping back), and the rest of the site comes up over it from below.
@@ -224,23 +224,23 @@
             box.insertBefore(L.el, box.querySelector('.cat-hero-copy')); L.el.style.zIndex = 1;
             L.shade(box, RISE * .8);
             end();
-            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 150); }
-            rise(words, 40, 170, true);
+            if (H - top >= 24) { rise(next, H - top, 0); rise([].slice.call(next[0].children), 46, 70); }
+            rise(words, 40, 80, true);
             var head = document.querySelector('.page-header, #siteHeader');
-            if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 200, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
-            var out = false, leave = function () { if (out) return; out = true; removeEventListener('scroll', leave); L.fade(160); };
+            if (head && !reduce) head.animate([{ translate: '0 -16px', filter: 'opacity(0)' }, { translate: '0 0', filter: 'opacity(1)' }], { duration: RISE * .8, delay: 90, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
+            var out = false, leave = function () { if (out) return; out = true; removeEventListener('scroll', leave); L.fade(110); };
             addEventListener('scroll', leave, { passive: true });
             L.to({ box: [0, 0, L.S[2], Math.min(top, H)], pic: L.at.pic }, RISE, UP, leave);
         }
     }
     // The page's parts come up from below into their places, one a little after the other.
-    var RISE = 820, UP = [.32, 0, .12, 1];
+    var RISE = 460, UP = [.32, 0, .12, 1];
     function rise(list, by, delay, fade) {
         if (reduce) return;
         list.filter(function (el) { return el && el.animate && el.getClientRects().length && getComputedStyle(el).position !== 'fixed'; }).slice(0, 8).forEach(function (el, k) {
             var from = { translate: '0 ' + by + 'px' }, to = { translate: '0 0' };
             if (fade) { from.filter = 'opacity(0)'; to.filter = 'opacity(1)'; }      // (some words hold their opacity with !important)
-            el.animate([from, to], { duration: RISE, delay: delay + k * 60, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
+            el.animate([from, to], { duration: RISE, delay: delay + k * 35, easing: 'cubic-bezier(' + UP.join(',') + ')', fill: 'backwards' });
         });
     }
     // The hero's picture (cover in its box) moved and scaled to lie exactly where the flying one is. By `transform`,
@@ -249,7 +249,11 @@
         var cur = picOf(im, ar), r = im.getBoundingClientRect(), a = r.width / (im.offsetWidth || r.width), s = want[3] / cur[3];
         var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         var x = (want[0] + want[2] / 2 - cx - s * (cur[0] + cur[2] / 2 - cx)) / a, y = (want[1] + want[3] / 2 - cy - s * (cur[1] + cur[3] / 2 - cy)) / a;
-        [].forEach.call(box.querySelectorAll('.cat-hero-img, .lh-pic'), function (m) { m.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + s.toFixed(5) + ')'; });
+        // A wide screen: the photo is far taller than its box and the box cuts it, so moving the box would leave the hero's foot
+        // without a picture. The photo is moved inside its box instead (object-position).
+        var py = cur[3] - r.height > 2 ? (want[1] - (cy - s * r.height / 2)) / (s * (r.height - cur[3])) : -1, pos = '';
+        if (py >= 0 && py <= 1) { y = 0; pos = getComputedStyle(im).objectPosition.split(' ')[0] + ' ' + (py * 100).toFixed(3) + '%'; }
+        [].forEach.call(box.querySelectorAll('.cat-hero-img, .lh-pic'), function (m) { if (pos) m.style.setProperty('object-position', pos, 'important'); m.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + s.toFixed(5) + ')'; });
     }
     // The page's hero photo, if it is the slider's.
     function hero(src) {

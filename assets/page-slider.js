@@ -61,7 +61,7 @@
     var FLY = window.veroFly || null;
     var reduce = FLY ? FLY.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
     var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-    var GROW = 780, HOME = 620, DIVE = 1.08;     // DIVE: how far into the photo the way in goes
+    var GROW = 440, HOME = 620, DIVE = 1.08;     // DIVE: how far into the photo the way in goes
 
     // The page a card opens, carrying the card's own photo (ph=) so the page's hero is that same photo.
     function dest(p) { return p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'ph=' + encodeURIComponent(p.img); }
@@ -368,7 +368,7 @@
             el.classList.add('pgs-zoom');
             out.push(rail.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW, easing: 'cubic-bezier(' + (back ? OUT : IN).join(',') + ')', fill: 'both' }));
             // the words over and under it go
-            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 220, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
+            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 150, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
         // How far into the photo: DIVE, or a little further where the card's own sides would else stop short of the screen's.
@@ -396,7 +396,7 @@
             prepare(i); opening = true;
             var k = pre; pre = null;
             document.documentElement.classList.add('pgs-opening');
-            Promise.race([k.ok, wait(160)]).then(function () {
+            Promise.race([k.ok, wait(80)]).then(function () {
                 if (!opening) return;
                 var L = live = k.L, at = flight(c, p).at, z = depth(at, L), full = L.full(z); L.set(at);
                 L.el.style.pointerEvents = 'auto'; L.el.style.touchAction = 'none';
