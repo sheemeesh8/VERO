@@ -65,7 +65,7 @@
     function start() {
         var a = tab.querySelector('svg').getBoundingClientRect(), y = a.top + a.height / 2 - (parseFloat(getComputedStyle(root).getPropertyValue('--vv-top')) || 0);
         root.style.setProperty('--hq-y', y + 'px');
-        root.style.setProperty('--hq-h', y + (parseFloat(getComputedStyle(root).getPropertyValue('--hd-h')) < 72 ? 25 : 33) + 'px');   // the header's own foot
+        root.style.setProperty('--hq-h', y + 33 + 'px');
         form.classList.add('is-set');
         var r = row.getBoundingClientRect(), mid = a.left + a.width / 2, iw = row.querySelector('.hq-ico').getBoundingClientRect().width;
         row.style.setProperty('--l', mid - r.left - r.height / 2 + 'px');       // a circle around the magnifier

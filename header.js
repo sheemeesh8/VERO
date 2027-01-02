@@ -101,9 +101,6 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             box-shadow: none;
             transition: background 0.35s ease, box-shadow 0.35s ease, border-color 0.35s ease;
         }
-        /* (the same two lines as in assets/page-header.css) */
-        :root { --hd-h: 72px; --hd-t: 20px; --hd-b: 14px; }
-        @media (max-width: 759.98px), (hover: none), (pointer: coarse) { :root { --hd-h: 54px; --hd-t: 10px; --hd-b: 6px; } }
         /* Sticky header, pinned at the top. At the top of the page the bar is
            transparent and all icons are white; once you scroll it gains a solid
            white background and every icon flips to black. */
@@ -112,8 +109,8 @@ document.addEventListener('focusin',lift,true);document.addEventListener('focuso
             /* Icons sit clearly below the phone's camera punch-hole (the frame's island
                spans ~13–26px; on a real device the notch is covered by the safe-area
                inset). Extra top offset keeps every header clear of the camera line. */
-            padding-top: calc(env(safe-area-inset-top, 0px) + var(--hd-t));
-            padding-bottom: var(--hd-b);
+            padding-top: calc(env(safe-area-inset-top, 0px) + 20px);
+            padding-bottom: 14px;
             background: transparent;
             border-bottom: none;
         }
