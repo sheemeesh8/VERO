@@ -61,7 +61,7 @@
     var FLY = window.veroFly || null;
     var reduce = FLY ? FLY.reduce : matchMedia('(prefers-reduced-motion: reduce)').matches;
     var framed = false; try { framed = window.self !== window.top; } catch (e) { framed = true; }
-    var GROW = 440, HOME = 620, DIVE = 1.08;     // DIVE: how far into the photo the way in goes
+    var GROW = 440, HOME = 360, DIVE = 1.08;     // DIVE: how far into the photo the way in goes
 
     // The page a card opens, carrying the card's own photo (ph=) so the page's hero is that same photo.
     function dest(p) { return p.url + (p.url.indexOf('?') < 0 ? '?' : '&') + 'ph=' + encodeURIComponent(p.img); }
@@ -368,7 +368,7 @@
             el.classList.add('pgs-zoom');
             out.push(rail.animate(back ? f.reverse() : f, { duration: back ? HOME : GROW, easing: 'cubic-bezier(' + (back ? OUT : IN).join(',') + ')', fill: 'both' }));
             // the words over and under it go
-            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 420 : 150, delay: back ? HOME - 260 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
+            [cap, num, goBtn].forEach(function (n) { var f = [{ opacity: 1 }, { opacity: 0 }]; out.push(n.animate(back ? f.reverse() : f, { duration: back ? 240 : 150, delay: back ? HOME - 180 : 0, easing: 'ease', fill: back ? 'backwards' : 'forwards' })); });
             return out;
         }
         // How far into the photo: DIVE, or a little further where the card's own sides would else stop short of the screen's.
@@ -432,7 +432,7 @@
             if (!bk || !FLY || reduce) { if (L) L.remove(); return; }
             if (!L) { L = FLY.layer(bk); L.set({ box: bk.box, pic: bk.pic }); document.documentElement.appendChild(L.el); }
             var r = c && c.el.getBoundingClientRect();
-            if (!c || r.bottom < 40 || r.top > innerHeight - 40) { L.fade(320); return; }          // its card is not on the screen: it clears
+            if (!c || r.bottom < 40 || r.top > innerHeight - 40) { L.fade(200); return; }          // its card is not on the screen: it clears
             live = L; opening = true;
             if (i !== cur) jump(i);
             c.el.classList.add('gone');

@@ -147,7 +147,8 @@
         // Browser's own page change: the page left stays whole on the screen until the photo is up on the new one.
         'html.pgs-arriving::view-transition-old(root){animation:pgsHold .09s step-end both;mix-blend-mode:normal;z-index:2}' +
         'html.pgs-arriving::view-transition-group(root){animation-duration:.09s}' +
-        'html.pgs-return::view-transition-old(root){animation:pgsHold .2s ease both;mix-blend-mode:normal;z-index:2}' +
+        'html.pgs-return::view-transition-group(root){animation-duration:.1s}' +
+        'html.pgs-return::view-transition-old(root){animation:pgsHold .1s ease both;mix-blend-mode:normal;z-index:2}' +
         'html:is(.pgs-arriving,.pgs-return)::view-transition-new(root){animation:none;opacity:1;mix-blend-mode:normal}' +
         'html:is(.pgs-arriving,.pgs-return) #siteHeader{view-transition-name:none!important}' +
         'html:is(.pgs-arriving,.pgs-return)::view-transition-group(vero-header){display:none}' +
